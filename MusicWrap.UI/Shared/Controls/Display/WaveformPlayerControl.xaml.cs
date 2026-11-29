@@ -197,10 +197,6 @@ namespace MusicWrap.UI.Controls
                 _duration = _musicService.Duration;
                 SyncBaseline();
 
-                _waveformData = [];
-                _loadedTrackId = 0;
-                _loadedPoints = 0;
-
                 Refreshwaveform();
                 UpdateProgressVisual(0);
                 UpdateFormattedPosition(0);
@@ -237,20 +233,18 @@ namespace MusicWrap.UI.Controls
                 return;
             }
 
-            if (_waveformCts is not null &&
-                _requestedTrackId == trackId &&
-                _requestedPoints == points)
-            {
-                return;
-            }
-
-            CancelWaveformRequest();
-
             // instant fallback
             _waveformData = CreateFlatWaveform(points);
             _loadedTrackId = 0;
             _loadedPoints = 0;
             DrawWaveform();
+
+            if (_waveformCts is not null && _requestedTrackId == trackId && _requestedPoints == points)
+            {
+                return;
+            }
+
+            CancelWaveformRequest();
 
             // request new waveform
             var cts = new CancellationTokenSource();

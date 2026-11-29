@@ -191,4 +191,173 @@
 
     <Style TargetType="controls:AppMenuItem" BasedOn="{StaticResource CompactMenuItem}">
     </Style>
+
+    <Style TargetType="controls:AppMenuItem"
+       BasedOn="{StaticResource CompactMenuItem}"
+       x:Key="ForegroundTintedMenuItem">
+
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="controls:AppMenuItem">
+                    <Grid x:Name="RootGrid">
+
+                        <Border x:Name="TintLayer"
+                            Background="{TemplateBinding Foreground}"
+                            CornerRadius="4"
+                            Opacity="0"
+                            IsHitTestVisible="False"/>
+
+                        <Border x:Name="Bd"
+                            Background="{TemplateBinding Background}"
+                            Padding="{TemplateBinding Padding}"
+                            CornerRadius="4">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" SharedSizeGroup="MenuItemCheckColumn"/>
+                                    <ColumnDefinition Width="Auto" SharedSizeGroup="MenuItemIconColumn"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto" SharedSizeGroup="MenuItemSubMenuIndicatorColumn"/>
+                                </Grid.ColumnDefinitions>
+
+                                <TextBlock x:Name="Checkmark"
+                                Grid.Column="0"
+                                Text="&#xE73E;"
+                                FontFamily="Segoe Fluent Icons"
+                                FontSize="14"
+                                Margin="0,0,8,0"
+                                VerticalAlignment="Center">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+
+                                <ContentPresenter x:Name="IconHost"
+                                  Grid.Column="1"
+                                  ContentSource="Icon"
+                                  VerticalAlignment="Center">
+                                    <ContentPresenter.Style>
+                                        <Style TargetType="ContentPresenter">
+                                            <Setter Property="Margin" Value="0,0,8,0"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Content, RelativeSource={RelativeSource Self}}" Value="{x:Null}">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                    <Setter Property="Margin" Value="0"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ContentPresenter.Style>
+                                </ContentPresenter>
+
+                                <ContentPresenter Grid.Column="2"
+                                              ContentSource="Header"
+                                              RecognizesAccessKey="True"
+                                              VerticalAlignment="Center"
+                                              TextElement.FontSize="13"/>
+
+                                <TextBlock x:Name="Chevron"
+                                Grid.Column="3"
+                                Text="&#xE76C;"
+                                FontFamily="Segoe Fluent Icons"
+                                FontSize="14"
+                                Margin="12,0,0,0"
+                                VerticalAlignment="Center">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+                        </Border>
+
+                        <Popup x:Name="PART_Popup"
+                           Placement="Bottom"
+                           IsOpen="{TemplateBinding IsSubmenuOpen}"
+                           AllowsTransparency="True"
+                           Focusable="False"
+                           PopupAnimation="None">
+                            <Border Background="{DynamicResource BackgroundFloating}"
+                                BorderBrush="{DynamicResource StrokeFloating}"
+                                CornerRadius="8"
+                                BorderThickness="1"
+                                MinWidth="100">
+                                <Grid IsSharedSizeScope="True" Margin="0,2">
+                                    <ItemsPresenter/>
+                                </Grid>
+                            </Border>
+                        </Popup>
+                    </Grid>
+
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsHighlighted" Value="True">
+                            <Setter TargetName="TintLayer" Property="Opacity" Value="0.15"/>
+                        </Trigger>
+
+                        <Trigger Property="IsSubmenuOpen" Value="True">
+                            <Setter TargetName="TintLayer" Property="Opacity" Value="0.25"/>
+                        </Trigger>
+
+                        <Trigger Property="IsCheckable" Value="True">
+                            <Setter TargetName="Checkmark" Property="Visibility" Value="Hidden"/>
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Checkmark" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+
+                        <Trigger Property="Role" Value="SubmenuHeader">
+                            <Setter TargetName="Chevron" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+
+                        <Trigger Property="Role" Value="TopLevelItem">
+                            <Setter TargetName="PART_Popup" Property="Placement" Value="Bottom"/>
+                        </Trigger>
+                        <Trigger Property="Role" Value="TopLevelHeader">
+                            <Setter TargetName="PART_Popup" Property="Placement" Value="Bottom"/>
+                        </Trigger>
+                        <Trigger Property="Role" Value="SubmenuHeader">
+                            <Setter TargetName="PART_Popup" Property="Placement" Value="Right"/>
+                        </Trigger>
+                        <Trigger Property="Role" Value="SubmenuItem">
+                            <Setter TargetName="PART_Popup" Property="Placement" Value="Right"/>
+                        </Trigger>
+
+                        <Trigger Property="Role" Value="TopLevelItem">
+                            <Setter TargetName="Bd" Property="Margin" Value="2,0"/>
+                            <Setter TargetName="TintLayer" Property="Margin" Value="2,0"/>
+                        </Trigger>
+                        <Trigger Property="Role" Value="TopLevelHeader">
+                            <Setter TargetName="Bd" Property="Margin" Value="2,0"/>
+                            <Setter TargetName="TintLayer" Property="Margin" Value="2,0"/>
+                        </Trigger>
+                        <Trigger Property="Role" Value="SubmenuItem">
+                            <Setter TargetName="Bd" Property="Margin" Value="4,2"/>
+                            <Setter TargetName="TintLayer" Property="Margin" Value="4,2"/>
+                        </Trigger>
+                        <Trigger Property="Role" Value="SubmenuHeader">
+                            <Setter TargetName="Bd" Property="Margin" Value="4,2"/>
+                            <Setter TargetName="TintLayer" Property="Margin" Value="4,2"/>
+                        </Trigger>
+
+                        <Trigger Property="Header" Value="{x:Null}">
+                            <Setter TargetName="IconHost" Property="Margin" Value="0"/>
+                            <Setter TargetName="IconHost" Property="Grid.ColumnSpan" Value="3"/>
+                            <Setter TargetName="IconHost" Property="HorizontalAlignment" Value="Center"/>
+                        </Trigger>
+                        <Trigger Property="Header" Value="">
+                            <Setter TargetName="IconHost" Property="Margin" Value="0"/>
+                            <Setter TargetName="IconHost" Property="Grid.ColumnSpan" Value="3"/>
+                            <Setter TargetName="IconHost" Property="HorizontalAlignment" Value="Center"/>
+                        </Trigger>
+
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="TintLayer" Property="Opacity" Value="0"/>
+                            <Setter TargetName="Bd" Property="Opacity" Value="0.7"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
 </ResourceDictionary>

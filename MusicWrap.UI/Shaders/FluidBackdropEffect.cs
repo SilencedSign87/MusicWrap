@@ -82,27 +82,31 @@ namespace MusicWrap.UI.Shaders
 
 
 
-        public static readonly DependencyProperty AcrylicParametersProperty =
-            DependencyProperty.Register(
-                nameof(AcrylicParameters),
-                typeof(Point4D),
-                typeof(FluidBackdropEffect),
-                new UIPropertyMetadata(
-                    // x = Tint opacity
-                    // y = Tint luminosity opacity
-                    // z = 1: use TintLuminosityOpacity, 0: auto
-                    // w = Global Opacity of the noise
-                    new Point4D(
-                        0.145,
-                        0.775,
-                        0.0,
-                        0.05),
-                    PixelShaderConstantCallback(3)));
+        public static readonly DependencyProperty TintOpacityProperty =
+           DependencyProperty.Register(
+               nameof(TintOpacity),
+               typeof(double),
+               typeof(FluidBackdropEffect),
+               new UIPropertyMetadata(0.8, PixelShaderConstantCallback(3)));
 
-        public Point4D AcrylicParameters
+        public double TintOpacity
         {
-            get => (Point4D)GetValue(AcrylicParametersProperty);
-            set => SetValue(AcrylicParametersProperty, value);
+            get => (double)GetValue(TintOpacityProperty);
+            set => SetValue(TintOpacityProperty, value);
+        }
+
+
+        public static readonly DependencyProperty NoiseOpacityProperty =
+            DependencyProperty.Register(
+                nameof(NoiseOpacity),
+                typeof(double),
+                typeof(FluidBackdropEffect),
+                new UIPropertyMetadata(0.075, PixelShaderConstantCallback(4)));
+
+        public double NoiseOpacity
+        {
+            get => (double)GetValue(NoiseOpacityProperty);
+            set => SetValue(NoiseOpacityProperty, value);
         }
 
         public static readonly DependencyProperty SeedsProperty =
@@ -113,7 +117,7 @@ namespace MusicWrap.UI.Shaders
                 new UIPropertyMetadata(
                     // random seeds
                     new Point4D(0.0, 0.0, 0.0, 0.0),
-                    PixelShaderConstantCallback(4)));
+                    PixelShaderConstantCallback(5)));
 
         public Point4D Seeds
         {
@@ -132,7 +136,8 @@ namespace MusicWrap.UI.Shaders
             UpdateShaderValue(TimeProperty);
             UpdateShaderValue(StrengthProperty);
             UpdateShaderValue(TintColorProperty);
-            UpdateShaderValue(AcrylicParametersProperty);
+            UpdateShaderValue(TintOpacityProperty);
+            UpdateShaderValue(NoiseOpacityProperty);
             UpdateShaderValue(SeedsProperty);
         }
 

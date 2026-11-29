@@ -117,7 +117,8 @@
                         TintColor="{
                             Binding PlayerViewModel.CurrentTrackDominantColorHex, 
                             Converter={StaticResource HexToColorConverter}}"
-                        AcrylicParameters="0.5,0.3,0.0,0.05"
+                        TintOpacity="0.8"
+                        NoiseOpacity="0.05"
                         />
 
                 </Border.Effect>
@@ -213,6 +214,7 @@
                                 <controls:AppMenuItem 
                                     Icon="{ex:Icon Glyph=E712, FontSize=14}" 
                                     Height="40" Width="40"
+                                    Style="{StaticResource ForegroundTintedMenuItem}"
                                     >
                                     <controls:AppMenuItem
                                         Icon="{ex:Icon Glyph=E790}"
@@ -358,7 +360,7 @@
                             </Button>
                             <Grid Grid.Column="0">
                                 <Button x:Name="VolumeButton" Click="VolumeButton_Click" Style="{StaticResource PlayerButton}" Padding="0" ToolTip="Volume" HorizontalAlignment="Left">
-                                    <TextBlock FontFamily="Segoe Fluent Icons" Text="&#xE767;" FontSize="14"/>
+                                    <TextBlock FontFamily="Segoe Fluent Icons" Text="&#xE767;" FontSize="16"/>
                                 </Button>
                             </Grid>
                             <Popup
