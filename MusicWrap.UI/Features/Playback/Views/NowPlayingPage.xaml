@@ -1,0 +1,83 @@
+﻿<UserControl x:Class="MusicWrap.UI.Features.Playback.Views.NowPlayingPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:local="clr-namespace:MusicWrap.UI.Features.Playback.Views"
+             xmlns:vm="clr-namespace:MusicWrap.UI.ViewModels"
+             xmlns:controls="clr-namespace:MusicWrap.UI.Controls"
+             mc:Ignorable="d" 
+             d:DesignHeight="450" d:DesignWidth="800"
+             d:DataContext="{d:DesignInstance Type=vm:PlayerViewModel}"
+             Foreground="{Binding CurrentTrackHighlightColorHex}"
+             Background="{Binding CurrentTrackDominantColorHex}"
+             >
+    <DockPanel 
+        x:Name="LayoutRoot"
+        >
+
+        <Border
+            x:Name="InfoBorder"
+            DockPanel.Dock="Bottom"
+            Padding="8"
+            Visibility="Collapsed"
+            >
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock 
+                    Text="{Binding CurrentTrackTitle}"
+                    FontSize="24"
+                    FontWeight="DemiBold"
+                    TextWrapping="Wrap"
+                    TextAlignment="Center"
+                    />
+                <TextBlock 
+                    Text="{Binding CurrentTrackArtists}"
+                    FontSize="16"
+                    FontWeight="Normal"
+                    TextWrapping="Wrap"
+                    TextAlignment="Center"
+                    Opacity="0.5"
+                    />
+                <TextBlock 
+                    Text="{Binding CurrentTrackAlbum}"
+                    FontSize="20"
+                    FontWeight="Medium"
+                    TextAlignment="Center"
+                    TextWrapping="Wrap"
+                    Opacity="0.75"
+                    Margin="0,18,0,0"
+                    />
+                <TextBlock 
+                    Text="{Binding CurrentTrackAlbumArtists}"
+                    FontSize="16"
+                    FontWeight="Normal"
+                    TextWrapping="Wrap"
+                    TextAlignment="Center"
+                    Opacity="0.5"
+                    />
+                <TextBlock 
+                    Text="{Binding CurrentTrackYear}"
+                    FontSize="16"
+                    FontWeight="Normal"
+                    TextAlignment="Center"
+                    Margin="0,8,0,0"
+                    Opacity="0.75"
+                    />
+            </StackPanel>
+        </Border>
+
+        <Border x:Name="ArtworkHost" Padding="8">
+            <Image
+                x:Name="ArtworkImage"
+                Source="{Binding CurrentTrackImagePath,
+                                Converter={StaticResource PathToImageConverter},
+                                ConverterParameter=original:1080,
+                                NotifyOnTargetUpdated=True}"
+                TargetUpdated="ArtworkImage_TargetUpdated"
+                RenderOptions.BitmapScalingMode="HighQuality"
+                Stretch="Uniform"
+                />
+        </Border>
+
+    </DockPanel>
+</UserControl>

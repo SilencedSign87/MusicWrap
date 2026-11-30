@@ -61,6 +61,10 @@ namespace MusicWrap.UI.ViewModels
         [ObservableProperty]
         private string currentTrackImagePath = string.Empty;
         [ObservableProperty]
+        private string currentTrackYear = string.Empty;
+        [ObservableProperty]
+        private string currentTrackAlbumArtists = string.Empty;
+        [ObservableProperty]
         private string? currentTrackDominantColorHex;
         [ObservableProperty]
         private string? currentTackDominantForegroundColorHex;
@@ -250,11 +254,17 @@ namespace MusicWrap.UI.ViewModels
             if (album is not null)
             {
                 CurrentTrackAlbum = album.Title;
+                // get album artists
+                CurrentTrackAlbumArtists = AppStringPool.Intern(string.Join(", ", _libraryService.GetArtistNamesByIds(album.ArtistIds)))
+                      ?? string.Join(", ", _libraryService.GetArtistNamesByIds(album.ArtistIds));
+
+                CurrentTrackYear = album.Year > 0 ? album.Year.ToString() : string.Empty;
             }
 
             // Get artists
             CurrentTrackArtists = AppStringPool.Intern(string.Join(", ", _libraryService.GetArtistNamesByIds(track.ArtistIds)))
                       ?? string.Join(", ", _libraryService.GetArtistNamesByIds(track.ArtistIds));
+
 
             // Get cover
             int coverId = track.CoverId;

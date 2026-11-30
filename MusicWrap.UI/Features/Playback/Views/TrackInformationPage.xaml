@@ -19,7 +19,7 @@
         <Border CornerRadius="6" ClipToBounds="True" Grid.Row="0"
                     Background="{Binding DominantColorHex}">
             <Image Source="{Binding TrackImagePath, Converter={StaticResource PathToImageConverter}, ConverterParameter=large:300}"
-                       RenderOptions.BitmapScalingMode="HighQuality"
+                       RenderOptions.BitmapScalingMode="Linear"
                        Stretch="UniformToFill"/>
         </Border>
 
