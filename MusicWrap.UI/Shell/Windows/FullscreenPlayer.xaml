@@ -147,15 +147,15 @@
                         Width="640" 
                         Height="640" 
                         Source="{Binding PlayerViewModel.CurrentTrackImagePath, Converter={StaticResource PathToImageConverter}, ConverterParameter=original:900}"
-                        CornerRadius="4"
+                        CornerRadius="2"
                         BorderThickness="0"
                         >
                         <controls:ImageContainer.Effect>
                             <DropShadowEffect
-                                BlurRadius="24"
-                                ShadowDepth="8"
+                                BlurRadius="32"
+                                ShadowDepth="16"
                                 Direction="270"
-                                Opacity="0.3" 
+                                Opacity="0.24" 
                                 />
                         </controls:ImageContainer.Effect>
                     </controls:ImageContainer>

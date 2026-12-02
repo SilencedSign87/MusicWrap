@@ -14,6 +14,7 @@ namespace MusicWrap.UI.Features.Lyrics.View
 {
     public partial class LyricsView : UserControl
     {
+        private Window? _hostWindow;
         private bool _isActive;
 
         private const float VerticalLyricsMarginPercent = 0.2f;
@@ -127,15 +128,33 @@ namespace MusicWrap.UI.Features.Lyrics.View
         private void OnLoaded(object sender, RoutedEventArgs e)
         {
             _viewModel.PropertyChanged += OnViewmodelPropertyChanged;
-            SetActive(IsVisible);
-        }
+            _hostWindow = Window.GetWindow(this);
 
+            _hostWindow = Window.GetWindow(this);
+            if (_hostWindow is not null)
+            {
+                _hostWindow.IsVisibleChanged -= OnHostWindowIsVisibleChanged;
+                _hostWindow.IsVisibleChanged += OnHostWindowIsVisibleChanged;
+            }
+
+            UpdateActivation();
+        }
         private void OnUnloaded(object sender, RoutedEventArgs e)
         {
             _viewModel.PropertyChanged -=
                 OnViewmodelPropertyChanged;
+
+            _hostWindow?.IsVisibleChanged -= OnHostWindowIsVisibleChanged;
+            _hostWindow = null;
+
             SetActive(false);
+
         }
+
+
+        private void OnHostWindowIsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e) => UpdateActivation();
+        private void UpdateActivation() => SetActive(_hostWindow is { IsVisible: true });
+
         private void OnViewmodelPropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
             switch (e.PropertyName)
@@ -437,8 +456,6 @@ namespace MusicWrap.UI.Features.Lyrics.View
 
         private void LyricsViewRoot_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
         {
-            SetActive(IsVisible);
-
             if (!IsVisible) return;
 
             var animate = _hasBeenShown;
