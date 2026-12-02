@@ -7,6 +7,7 @@
              xmlns:mw="clr-namespace:MusicWrap.UI.Features.Playback.Views"
              xmlns:controls="clr-namespace:MusicWrap.UI.Controls"
              xmlns:vm="clr-namespace:MusicWrap.UI.ViewModels"
+             xmlns:nav="clr-namespace:MusicWrap.UI.Shared.Controls.Navigation"
              xmlns:lrc="clr-namespace:MusicWrap.UI.Features.Lyrics.View"
              x:Name="MusicWrapCompactWindow"
              d:DataContext="{d:DesignInstance Type=vm:PlayerViewModel}"
@@ -46,13 +47,14 @@
         <!--Artwork-->
         <Grid Grid.Row="0" x:Name="ArtworkArea">
             <controls:SquarePanel>
-                <Image
-                    x:Name="ArtworkImage"
-                    Source="{Binding CurrentTrackImagePath , Converter={StaticResource PathToImageConverter}, ConverterParameter=large:250}"
-                    Width="250"
-                    Stretch="Uniform"
-                    RenderOptions.BitmapScalingMode="HighQuality"
-                    />
+                <Border>
+                    <Border.Background>
+                        <ImageBrush
+                            ImageSource="{Binding CurrentTrackImagePath , Converter={StaticResource PathToImageConverter}, ConverterParameter=large:250}"
+                            Stretch="UniformToFill"
+                            />
+                    </Border.Background>
+                </Border>
             </controls:SquarePanel>
             <controls:HiddenPanel
                     Height="32"
@@ -103,7 +105,11 @@
                             VerticalAlignment="Center"/>
                     <Grid Grid.Column="1" Margin="8,4">
                         <controls:WaveformPlayerControl
-                                x:Name="WaveFormPlayer"
+                            x:Name="WaveFormPlayer"
+                            Height="18"
+                            WavePoints="100"
+                            RenderMode="Continuous"
+                            MirrorRender="True"
                             />
                     </Grid>
                     <TextBlock Grid.Column="2" 
@@ -174,23 +180,21 @@
             <!-- Bottom Panel -->
 
             <Grid
-                    Grid.Row="1"
-                    x:Name="QueuePanel"
-                    Visibility="Collapsed"
-                    d:Visibility="Visible"
-                    Background="{DynamicResource BackgroundSolid2}"
-                    >
-                <TabControl Style="{StaticResource SubtleTabControl}">
-                    <TabItem x:Name="QueueTab" Style="{StaticResource SubtleTabItem}" Header="Queue" >
-
-                    </TabItem>
-                    <TabItem x:Name="LyricsTab" Style="{StaticResource SubtleTabItem}" Header="Lyrics">
+                Grid.Row="1"
+                x:Name="QueuePanel"
+                Visibility="Collapsed"
+                d:Visibility="Visible"
+                >
+                <nav:ShellTabControl Style="{StaticResource SubtleShellTabControl}">
+                    <nav:ShellTabItem x:Name="QueueTab" Style="{StaticResource SubtleShellTabItem}" Header="Queue" FontSize="13" >
+                    </nav:ShellTabItem>
+                    <nav:ShellTabItem x:Name="LyricsTab" Style="{StaticResource SubtleShellTabItem}" Header="Lyrics" FontSize="13">
                         <lrc:LyricsView AllowScroll="True" AllowSeek="True" FontSize="16" LyricsPadding="12" LyricsVerticalAlignment="Top" />
-                    </TabItem>
-                    <TabItem x:Name="LibraryTab" Style="{StaticResource SubtleTabItem}" Header="Library">
+                    </nav:ShellTabItem>
+                    <nav:ShellTabItem x:Name="LibraryTab" Style="{StaticResource SubtleShellTabItem}" Header="Library" FontSize="13">
 
-                    </TabItem>
-                </TabControl>
+                    </nav:ShellTabItem>
+                </nav:ShellTabControl>
             </Grid>
         </Grid>
     </Grid>

@@ -200,10 +200,13 @@ namespace MusicWrap.UI.Shell.Windows
             switch (e.Key)
             {
                 case Key.F11:
+                    Mouse.OverrideCursor = null; // ensure cursor is visible if we are in the middle of a transition
+
                     if (CurrentMode == PlayerMode.MainPlayer)
                         _windowManager.SwitchToFullScreenPlayer();
                     else if (CurrentMode == PlayerMode.FullScreenPlayer)
                         _windowManager.SwitchToMainPlayer();
+                    
                     e.Handled = true;
                     return;
                 case Key.K:

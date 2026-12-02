@@ -5,6 +5,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:local="clr-namespace:MusicWrap.UI.Shell.Windows"
              xmlns:controls="clr-namespace:MusicWrap.UI.Controls"
+             xmlns:nav="clr-namespace:MusicWrap.UI.Shared.Controls.Navigation"
              xmlns:lyrics="clr-namespace:MusicWrap.UI.Features.Lyrics.View"
              xmlns:ex="clr-namespace:MusicWrap.UI.Helpers"
              xmlns:vm="clr-namespace:MusicWrap.UI.Shell.ViewModel"
@@ -146,10 +147,18 @@
                         Width="640" 
                         Height="640" 
                         Source="{Binding PlayerViewModel.CurrentTrackImagePath, Converter={StaticResource PathToImageConverter}, ConverterParameter=original:900}"
-                        CornerRadius="12"
+                        CornerRadius="4"
                         BorderThickness="0"
-                        SnapsToDevicePixels="True" 
-                        />
+                        >
+                        <controls:ImageContainer.Effect>
+                            <DropShadowEffect
+                                BlurRadius="24"
+                                ShadowDepth="8"
+                                Direction="270"
+                                Opacity="0.3" 
+                                />
+                        </controls:ImageContainer.Effect>
+                    </controls:ImageContainer>
 
                     <TextBlock 
                         Text="{Binding PlayerViewModel.CurrentTrackTitle}" 
@@ -176,6 +185,7 @@
                     <Grid x:Name="Mediacontrols" RowDefinitions="*,*" ColumnDefinitions="*" Margin="0,24,0,0" MaxWidth="400">
                         <Grid Grid.Row="0" ColumnDefinitions="auto,*,auto" Height="24">
                             <TextBlock 
+                                x:Name="CurrentPositionTextblock"
                                 Grid.Column="0" 
                                 Text="{Binding FormattedPosition, ElementName=ProgressBar, Mode=OneWay}" 
                                 FontSize="16" 
@@ -188,6 +198,7 @@
                                 RenderMode="{Binding WaveformMode}"
                                 MirrorRender="{Binding MirrorWaveformMode}"
                                 WavePoints="100"
+                                SnapsToDevicePixels="True"
                                 >
                                 <controls:WaveformPlayerControl.Style>
                                     <Style TargetType="controls:WaveformPlayerControl">
@@ -202,13 +213,14 @@
                                 </controls:WaveformPlayerControl.Style>
                             </controls:WaveformPlayerControl>
                             <TextBlock 
+                                x:Name="TotalDurationTextblock"
                                 Grid.Column="2" 
                                 Text="{Binding FormattedDuration, ElementName=ProgressBar, Mode=OneWay}" 
                                 FontSize="16"
                                 Opacity="0.9"
                                 />
                         </Grid>
-                        <Grid Grid.Row="1" Grid.Column="0" ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto,*" HorizontalAlignment="Stretch" Margin="0,8,0,0">
+                        <Grid x:Name="PLaybackControlContainer" Grid.Row="1" Grid.Column="0" ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto,*" HorizontalAlignment="Stretch" Margin="0,8,0,0">
 
                             <controls:AppMenu Grid.Column="6"  HorizontalAlignment="Right">
                                 <controls:AppMenuItem 
@@ -288,7 +300,7 @@
                                             IsChecked="{Binding PreferredSpectrumType, Converter={StaticResource EnumComparisonConverter}, ConverterParameter=Centered}"
                                             />
                                     </controls:AppMenuItem>
-                                    <controls:AppMenuItem Icon="{ex:Icon Glyph=E90D}"  Header="Panel" Foreground="{DynamicResource TextPrimaryBrush}">
+                                    <!--<controls:AppMenuItem Icon="{ex:Icon Glyph=E90D}"  Header="Panel" Foreground="{DynamicResource TextPrimaryBrush}">
                                         <controls:AppMenuItem 
                                             Icon="{ex:Icon Glyph=F5A6}"
                                             Header="None" 
@@ -313,7 +325,7 @@
                                             CommandParameter="Queue"
                                             IsChecked="{Binding ActivePanel, Converter={StaticResource EnumComparisonConverter}, ConverterParameter=Queue}"
                                             />
-                                    </controls:AppMenuItem>
+                                    </controls:AppMenuItem>-->
                                     <Separator/>
                                     <controls:AppMenuItem 
                                         Icon="{ex:Icon Glyph=&#xE90F;}" 
@@ -418,55 +430,33 @@
             </Border>
 
 
-            <Grid HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8">
-                <controls:AppButton 
-                    Style="{StaticResource PlayerButton}" 
-                    Command="{Binding ExitFullScreenCommand}"
-                    ToolTip="Exit fullscreen"
-                    Icon="&#xE73F;"
-                    IconFontSize="20"
-                    Opacity="0.75"
-                />
-            </Grid>
-
-            <!--<Border Panel.ZIndex="100"
-                    HorizontalAlignment="Left" VerticalAlignment="Top"
-                    Margin="16" Padding="12,8"
-                    CornerRadius="8"
-                    Background="#D9000000"
-                    BorderBrush="#33FFFFFF" BorderThickness="1">
-                <StackPanel Width="240">
-                    <CheckBox x:Name="ShaderDebugToggle"
-                  Content="Shader debug"
-                  IsChecked="True"
-                  Foreground="White"
-                  Margin="0,0,0,4"/>
-
-                    <StackPanel Visibility="{Binding IsChecked, ElementName=ShaderDebugToggle,
-                                Converter={StaticResource BooleanToVisibilityConverter}}">
-
-                        <TextBlock Text="Strength" Foreground="#CCC" FontSize="11" Margin="0,4,0,0"/>
-                        <Slider x:Name="SldStrength" Minimum="0" Maximum="3" Value="1"
-                    ValueChanged="ShaderSlider_ValueChanged"/>
-
-                        <TextBlock Text="Tint opacity" Foreground="#CCC" FontSize="11" Margin="0,4,0,0"/>
-                        <Slider x:Name="SldTint" Minimum="0" Maximum="1" Value="0.5"
-                    ValueChanged="ShaderSlider_ValueChanged"/>
-
-                        <TextBlock Text="Luminosity opacity" Foreground="#CCC" FontSize="11" Margin="0,4,0,0"/>
-                        <Slider x:Name="SldLum" Minimum="0" Maximum="1" Value="0.1"
-                    ValueChanged="ShaderSlider_ValueChanged"/>
-
-                        <TextBlock Text="Noise opacity" Foreground="#CCC" FontSize="11" Margin="0,4,0,0"/>
-                        <Slider x:Name="SldNoise" Minimum="0" Maximum="0.2" Value="0.025"
-                    ValueChanged="ShaderSlider_ValueChanged"/>
-
-                        <Button Content="Print values" Margin="0,8,0,0"
-                    Click="ShaderDebugPrint_Click"/>
-                    </StackPanel>
+            <Grid 
+                x:Name="WindowTopbar"
+                HorizontalAlignment="Right" 
+                VerticalAlignment="Top" 
+                Margin="8" 
+                >
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <nav:ShellTabControl 
+                        Style="{StaticResource SubtleShellTabControl}"
+                        SelectedIndex="{Binding ActivePanelIndex}"
+                        >
+                        <nav:ShellTabItem Header="None" TabIndex="0" Style="{StaticResource SubtleShellTabItem}" />
+                        <nav:ShellTabItem Icon="&#xE8E4;" Header="Lyrics" TabIndex="1" Style="{StaticResource SubtleShellTabItem}" />
+                        <nav:ShellTabItem Icon="&#xE90B;" Header="Queue" TabIndex="2" Style="{StaticResource SubtleShellTabItem}" />
+                    </nav:ShellTabControl>
+                    
+                    <controls:AppButton 
+                        Style="{StaticResource PlayerButton}" 
+                        Command="{Binding ExitFullScreenCommand}"
+                        ToolTip="Exit fullscreen"
+                        Icon="&#xE73F;"
+                        IconFontSize="20"
+                        Opacity="0.75"
+                        Margin="12,0,0,0"
+                        />
                 </StackPanel>
-            </Border>-->
-
+            </Grid>
         </Grid>
     </Grid>
 

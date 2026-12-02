@@ -2,6 +2,8 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:local="clr-namespace:MusicWrap.UI.Shared.Controls.Navigation">
 
+    <!-- Default Styles -->
+
     <!-- ShellTabControl style -->
     <Style TargetType="local:ShellTabControl">
         <Setter Property="Background" Value="Transparent"/>
@@ -76,6 +78,88 @@
                             <Setter TargetName="ContentSite" Property="Opacity" Value="1"/>
                             <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource AccentBrush100}" />
                             <Setter TargetName="Root" Property="Background" Value="{DynamicResource BackgroundControlPressed}"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Root" Property="Opacity" Value="0.4"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+
+
+    <!-- Subtle Style -->
+    <Style x:Key="SubtleShellTabControl" TargetType="local:ShellTabControl"  BasedOn="{StaticResource {x:Type local:ShellTabControl}}">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="local:ShellTabControl">
+                    <Grid KeyboardNavigation.TabNavigation="Local">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Indicator -->
+                        <Grid Grid.Row="0" VerticalAlignment="Bottom" HorizontalAlignment="Stretch">
+                            <Border 
+                                Height="1"
+                                Background="{TemplateBinding Foreground}"
+                                Opacity="0.2"
+                                />
+                        </Grid>
+
+                        <!-- Header area -->
+                        <Grid Grid.Row="0">
+                            <StackPanel x:Name="HeaderPanel"
+                                IsItemsHost="True"
+                                Orientation="Horizontal"
+                                Background="Transparent"
+                                />
+                        </Grid>
+
+                        <!-- Content area -->
+                        <ContentPresenter 
+                            x:Name="ContentHost"
+                            Grid.Row="1"
+                            Content="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=SelectedContent}"
+                            ContentTemplate="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=SelectedContentTemplate}"
+                            ContentTemplateSelector="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=SelectedContentTemplateSelector}"
+                            SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
+                            HorizontalAlignment="Stretch"
+                            VerticalAlignment="Stretch"/>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="SubtleShellTabItem" TargetType="local:ShellTabItem"  BasedOn="{StaticResource {x:Type local:ShellTabItem}}">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="local:ShellTabItem">
+                    <Border x:Name="Root"
+                    Background="Transparent"
+                    BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}"
+                    CornerRadius="4,4,0,0"
+                    UseLayoutRounding="True">
+                        <ContentPresenter x:Name="ContentSite"
+                                  ContentSource="Header"
+                                  Margin="{TemplateBinding Padding}"
+                                  HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                  RecognizesAccessKey="True"
+                                  Opacity="0.6"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="ContentSite" Property="Opacity" Value="1"/>
+                            <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource StrokeSurface}"/>
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="ContentSite" Property="Opacity" Value="1"/>
+                            <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource AccentBrush100}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="Root" Property="Opacity" Value="0.4"/>

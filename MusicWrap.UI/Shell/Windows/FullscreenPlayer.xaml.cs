@@ -7,6 +7,7 @@ using MusicWrap.UI.ViewModels;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Media3D;
@@ -25,6 +26,10 @@ namespace MusicWrap.UI.Shell.Windows
         private readonly Grid _panelHost = new();
         private readonly TranslateTransform _panelSlide = new();
         private UIElement? _openPanelChild;
+
+        // hide mouse cursor after a few seconds of inactivity
+        private readonly DispatcherTimer _inactivityTimer;
+        private bool _isCursorHidden;
 
 
         public FullScreenWindow(FullscreenWindowViewModel viewmodel, QueueListPage queueListPage)
@@ -45,7 +50,8 @@ namespace MusicWrap.UI.Shell.Windows
                 LyricsAligment = TextAlignment.Left,
                 Visibility = Visibility.Collapsed,
                 Margin = new Thickness(0, 52, 52, 0),
-                BlurLyrics = true
+                BlurLyrics = true,
+                IsHitTestVisible = false
             };
 
             QueueListPage.Visibility = Visibility.Collapsed;
@@ -55,9 +61,26 @@ namespace MusicWrap.UI.Shell.Windows
             PanelContainer.Child = _panelHost;
 
             DataContext = viewmodel;
-            //viewmodel.PropertyChanged += OnViewmodelPropertyChanged;
 
             SizeChanged += (_, _) => ApplyProgress();
+
+
+            _inactivityTimer = new DispatcherTimer
+            {
+                Interval = TimeSpan.FromSeconds(3)
+            };
+            _inactivityTimer.Tick += OnInactivityTimerTick;
+
+            PreviewMouseMove += OnPreviewMouseMove;
+            MouseLeave += OnMouseLeave;
+
+            Unloaded += (_, _) =>
+            {
+                _inactivityTimer.Stop();
+                _inactivityTimer.Tick -= OnInactivityTimerTick;
+                PreviewMouseMove -= OnPreviewMouseMove;
+                MouseLeave -= OnMouseLeave;
+            };
 
         }
 
@@ -207,7 +230,7 @@ namespace MusicWrap.UI.Shell.Windows
 
         private bool ShouldShowPanel(FullscreenWindowViewModel vm) => vm.ActivePanel switch
         {
-            FullscreenPlayerPanel.Lyrics => LyricsView.HasLyrics,
+            FullscreenPlayerPanel.Lyrics => LyricsView.HasLyrics && LyricsView.HasSyncedLyrics,
             FullscreenPlayerPanel.Queue => true,
             _ => false
         };
@@ -301,27 +324,71 @@ namespace MusicWrap.UI.Shell.Windows
            }, DispatcherPriority.ContextIdle);
         }
 
-        //private void ShaderSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
-        //{
-        //    // Durante InitializeComponent algunos campos aún no existen; los defaults ya coinciden.
-        //    if (FluidShader is null || SldStrength is null || SldTint is null || SldLum is null || SldNoise is null)
-        //        return;
+        private void OnMouseLeave(object sender, System.Windows.Input.MouseEventArgs e)
+        {
+            if (_isCursorHidden)
+            {
+                ApplyActivityState();
+            }
+        }
 
-        //    FluidShader.Strength = SldStrength.Value;
-        //    FluidShader.AcrylicParameters = new Point4D(
-        //        SldTint.Value,
-        //        SldLum.Value,
-        //        1.0,              // z = usar luminosidad explícita
-        //        SldNoise.Value);
-        //}
+        private void OnPreviewMouseMove(object sender, System.Windows.Input.MouseEventArgs e)
+        {
+            if (_isCursorHidden)
+            {
+                ApplyActivityState();
+            }
 
-        //private void ShaderDebugPrint_Click(object sender, RoutedEventArgs e)
-        //{
-        //    System.Diagnostics.Debug.WriteLine(
-        //        $"Strength={FluidShader.Strength:F3} " +
-        //        $"Tint={FluidShader.AcrylicParameters.X:F3} " +
-        //        $"Lum={FluidShader.AcrylicParameters.Y:F3} " +
-        //        $"Noise={FluidShader.AcrylicParameters.W:F3}");
-        //}
+            _inactivityTimer.Stop();
+            _inactivityTimer.Start();
+        }
+
+        private void OnInactivityTimerTick(object? sender, EventArgs e)
+        {
+            _inactivityTimer.Stop();
+
+            if (!_isCursorHidden)
+            {
+                ApplyInactivityState();
+            }
+        }
+
+        private void ApplyInactivityState()
+        {
+            Mouse.OverrideCursor = Cursors.None;
+            AnimateOpacityOfElement(WindowTopbar, 0d, fadeIn: false);
+            AnimateOpacityOfElement(PLaybackControlContainer, 0d, fadeIn: false);
+            AnimateOpacityOfElement(CurrentPositionTextblock, 0d, fadeIn: false);
+            AnimateOpacityOfElement(TotalDurationTextblock, 0d, fadeIn: false);
+
+            _isCursorHidden = true;
+        }
+        private void ApplyActivityState()
+        {
+            Mouse.OverrideCursor = null;
+            AnimateOpacityOfElement(WindowTopbar, 1d, fadeIn: true);
+            AnimateOpacityOfElement(PLaybackControlContainer, 1d, fadeIn: true);
+            AnimateOpacityOfElement(CurrentPositionTextblock, 1d, fadeIn: true);
+            AnimateOpacityOfElement(TotalDurationTextblock, 1d, fadeIn: true);
+
+
+            _isCursorHidden = false;
+        }
+
+        private void AnimateOpacityOfElement(UIElement element, double targetOpacity, bool fadeIn)
+        {
+            var anim = new DoubleAnimation
+            {
+                From = element.Opacity,
+                To = targetOpacity,
+                Duration = PanelAnimationDuration,
+                EasingFunction = new QuadraticEase
+                {
+                    EasingMode = fadeIn ? EasingMode.EaseOut : EasingMode.EaseIn
+                },
+                FillBehavior = FillBehavior.HoldEnd
+            };
+            element.BeginAnimation(UIElement.OpacityProperty, anim);
+        }
     }
 }

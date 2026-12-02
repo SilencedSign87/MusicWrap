@@ -27,7 +27,15 @@ namespace MusicWrap.UI.Shell.ViewModel
         public partial bool MirrorWaveformMode { get; set; } = true;
         [ObservableProperty]
         [NotifyCanExecuteChangedFor(nameof(SetPanelCommand))]
+        [NotifyPropertyChangedFor(nameof(ActivePanelIndex))]
         public partial FullscreenPlayerPanel ActivePanel { get; set; } = FullscreenPlayerPanel.None;
+
+        public int ActivePanelIndex
+        {
+            get => (int)ActivePanel;
+            set => ActivePanel = (FullscreenPlayerPanel)value;
+        }
+
         [ObservableProperty]
         [NotifyCanExecuteChangedFor(nameof(SetVisualizerCommand))]
         [NotifyPropertyChangedFor(nameof(IsVisualizerVisible))]
