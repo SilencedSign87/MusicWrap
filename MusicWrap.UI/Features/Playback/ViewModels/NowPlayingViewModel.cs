@@ -219,7 +219,6 @@ namespace MusicWrap.UI.Features.Playback.ViewModels
         {
             if (_disposed) return;
             _disposed = true;
-            (LyricsViewModel as IDisposable)?.Dispose();
             _musicPlayerService.TrackChanged -= OnTrackChanged;
         }
     }

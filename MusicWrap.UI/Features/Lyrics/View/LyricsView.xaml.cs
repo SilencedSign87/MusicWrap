@@ -14,6 +14,8 @@ namespace MusicWrap.UI.Features.Lyrics.View
 {
     public partial class LyricsView : UserControl
     {
+        private bool _isActive;
+
         private const float VerticalLyricsMarginPercent = 0.2f;
         private bool _followLyrics = true;
         private readonly LyricsViewModel _viewModel;
@@ -125,12 +127,14 @@ namespace MusicWrap.UI.Features.Lyrics.View
         private void OnLoaded(object sender, RoutedEventArgs e)
         {
             _viewModel.PropertyChanged += OnViewmodelPropertyChanged;
+            SetActive(IsVisible);
         }
 
         private void OnUnloaded(object sender, RoutedEventArgs e)
         {
             _viewModel.PropertyChanged -=
                 OnViewmodelPropertyChanged;
+            SetActive(false);
         }
         private void OnViewmodelPropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
@@ -433,6 +437,8 @@ namespace MusicWrap.UI.Features.Lyrics.View
 
         private void LyricsViewRoot_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
         {
+            SetActive(IsVisible);
+
             if (!IsVisible) return;
 
             var animate = _hasBeenShown;
@@ -447,6 +453,14 @@ namespace MusicWrap.UI.Features.Lyrics.View
                     AlignLyrics(animate);
                 }));
 
+        }
+
+        private void SetActive(bool active)
+        {
+            if (_isActive == active) return;
+            _isActive = active;
+            if (active) _viewModel.Activate();
+            else _viewModel.Deactivate();
         }
     }
     public enum LyricsVerticalAlignment

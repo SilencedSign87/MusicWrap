@@ -16,6 +16,10 @@ namespace MusicWrap.UI.Features.Lyrics.Viewmodel
 {
     public partial class LyricsViewModel : ObservableObject, IDisposable
     {
+        private int _activeConsumers;
+        private bool _subscribed;
+        private bool _disposed;
+
         private readonly LyricsProviderService _provider;
         private readonly MusicPlayerService _player;
         private readonly IUIDispatcher _dispatcher;
@@ -34,7 +38,6 @@ namespace MusicWrap.UI.Features.Lyrics.Viewmodel
         private int _loadVersion;
 
 
-        private bool _disposed;
 
         [ObservableProperty, NotifyPropertyChangedFor(nameof(Lines))]
         public partial ParsedLyrics? Lyrics { get; set; }
@@ -65,16 +68,54 @@ namespace MusicWrap.UI.Features.Lyrics.Viewmodel
             _trackActionService = trackActionService;
 
             _scheduler = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
-            _scheduler.Tick += OnSchedulerTick; ;
+            _scheduler.Tick += OnSchedulerTick;
+
+            //_player.PositionChanged += OnPositionChanged;
+            //_player.TrackChanged += OnTrackChanged;
+            //_player.PlaybackStateChanged += OnPlaybackStateChanged;
+
+            //_isPlaying = _player.IsPlaying;
+            //_duration = _player.Duration;
+            //SyncBaseline();
+
+            //_ = LoadAsync();
+        }
+        public void Activate()
+        {
+            if (_disposed) return;
+            if (++_activeConsumers > 1) return;
+
+            Subscribe();
+            _ = LoadAsync();
+        }
+
+        public void Deactivate()
+        {
+            if (_disposed || _activeConsumers == 0) return;
+            if (--_activeConsumers > 0) return;
+
+            Unsubscribe();
+            _scheduler.Stop();
+            _loadVersion++;
+        }
+
+        private void Subscribe()
+        {
+            if (_subscribed) return;
+            _subscribed = true;
             _player.PositionChanged += OnPositionChanged;
             _player.TrackChanged += OnTrackChanged;
             _player.PlaybackStateChanged += OnPlaybackStateChanged;
-
-            _isPlaying = _player.IsPlaying;
-            _duration = _player.Duration;
             SyncBaseline();
+        }
 
-            _ = LoadAsync();
+        private void Unsubscribe()
+        {
+            if (!_subscribed) return;
+            _subscribed = false;
+            _player.PositionChanged -= OnPositionChanged;
+            _player.TrackChanged -= OnTrackChanged;
+            _player.PlaybackStateChanged -= OnPlaybackStateChanged;
         }
         public void SeekToIndex(int index)
         {
@@ -100,7 +141,7 @@ namespace MusicWrap.UI.Features.Lyrics.Viewmodel
             var currentTrack = _player.CurrentTrackId;
             if (currentTrack > 0)
             {
-                _trackActionService.ShowTrackInformationDialog([currentTrack],3);
+                _trackActionService.ShowTrackInformationDialog([currentTrack], 3);
             }
         }
         #endregion
@@ -109,12 +150,14 @@ namespace MusicWrap.UI.Features.Lyrics.Viewmodel
 
         private async Task LoadAsync()
         {
+            if (_disposed || _activeConsumers == 0) return;
+
             var version = ++_loadVersion;
             var result = await _provider.GetCurrentAsync();
 
             _dispatcher.Invoke(() =>
             {
-                if (version != _loadVersion || _disposed) return;
+                if (version != _loadVersion || _disposed || _activeConsumers == 0) return;
 
                 Apply(result);
             });
@@ -189,7 +232,7 @@ namespace MusicWrap.UI.Features.Lyrics.Viewmodel
             {
                 _suppressSelection = false;
             }
-           
+
         }
         private void UpdateActiveIndexImmediate()
         {
@@ -236,13 +279,10 @@ namespace MusicWrap.UI.Features.Lyrics.Viewmodel
         public void Dispose()
         {
             if (_disposed) return;
-            _loadVersion++;
             _disposed = true;
-            _scheduler.Stop(); _scheduler.Tick -= OnSchedulerTick; 
-            _player.PositionChanged -= OnPositionChanged;
-            _player.TrackChanged -= OnTrackChanged;
-            _player.PlaybackStateChanged -= OnPlaybackStateChanged;
-            //_messenger.UnregisterAll(this);
+            Unsubscribe();
+            _scheduler.Stop();
+            _scheduler.Tick -= OnSchedulerTick;
         }
     }
 }
