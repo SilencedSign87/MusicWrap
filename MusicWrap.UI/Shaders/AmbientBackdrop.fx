@@ -186,6 +186,13 @@ float Saturation(float3 c)
     return hi > 1e-6 ? (hi - lo) / hi : 0.0;
 }
 
+float3 Overlay(float3 base, float3 blend)
+{
+    float3 lo = 2.0 * base * blend;
+    float3 hi = 1.0 - 2.0 * (1.0 - base) * (1.0 - blend);
+    return lerp(lo, hi, step(0.5, base));
+}
+
 float DetailPreservation(float3 color)
 {
     float satWeight = smoothstep(0.15, 0.60, Saturation(color));
@@ -221,10 +228,10 @@ float4 main(float2 uv : TEXCOORD) : COLOR
     backdrop = lerp(backdrop, TintColor.rgb, tintBlend);
 
     // noise
-    float noise = random(uv) - 0.5;
-    float noiseWeight = smoothstep(0.0, 0.70, Lum(backdrop));
-
-    float3 result = backdrop + noise * NoiseOpacity.x * noiseWeight;
+    float n = random(uv);
+    float3 noiseColor = float3(n, n, n);
+    float3 overlaid = Overlay(backdrop, noiseColor);
+    float3 result = lerp(backdrop, overlaid, NoiseOpacity.x);
 
     return float4(saturate(result), 1.0);
 

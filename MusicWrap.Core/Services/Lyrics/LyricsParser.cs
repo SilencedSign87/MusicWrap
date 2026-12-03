@@ -8,6 +8,7 @@ namespace MusicWrap.Core.Services.Lyrics
 {
     public static class LyricsParser
     {
+        private const string InitialLineFallback = "♪";
         private static readonly Regex TimeTagRegex = new(@"\[(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?\]", RegexOptions.Compiled);
         private static readonly Regex OffsetRegex = new(@"\[offset:\s*([+-]?\d+)\]", RegexOptions.IgnoreCase | RegexOptions.Compiled);
         private static readonly HashSet<string> IgnoredHeaders = new(StringComparer.OrdinalIgnoreCase) { "ti", "ar", "al", "by", "ve", "length" };
@@ -59,7 +60,9 @@ namespace MusicWrap.Core.Services.Lyrics
                 }
             }
             if (!anySync) return new ParsedLyrics(false, Array.Empty<LyricLine>(), raw, source, offsetMs);
-            lines.Sort((a, b) => a.Timestamp.CompareTo(b.Timestamp));
+            //lines.Sort((a, b) => a.Timestamp.CompareTo(b.Timestamp));
+            if (lines[0].Timestamp > TimeSpan.Zero)
+                lines.Insert(0, new LyricLine(TimeSpan.Zero, InitialLineFallback));
             lines = ClearLines(lines);
             return new ParsedLyrics(true, lines, raw, source, offsetMs);
         }

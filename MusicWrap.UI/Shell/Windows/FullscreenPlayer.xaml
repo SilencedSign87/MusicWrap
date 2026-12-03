@@ -119,7 +119,7 @@
                             Binding PlayerViewModel.CurrentTrackDominantColorHex, 
                             Converter={StaticResource HexToColorConverter}}"
                         TintOpacity="0.8"
-                        NoiseOpacity="0.05"
+                        NoiseOpacity="0.075"
                         />
 
                 </Border.Effect>
@@ -153,7 +153,7 @@
                         <controls:ImageContainer.Effect>
                             <DropShadowEffect
                                 BlurRadius="32"
-                                ShadowDepth="16"
+                                ShadowDepth="8"
                                 Direction="270"
                                 Opacity="0.24" 
                                 />
@@ -440,10 +440,12 @@
                     <nav:ShellTabControl 
                         Style="{StaticResource SubtleShellTabControl}"
                         SelectedIndex="{Binding ActivePanelIndex}"
+                        Height="40"
+                        VerticalAlignment="Bottom"
                         >
-                        <nav:ShellTabItem Header="None" TabIndex="0" Style="{StaticResource SubtleShellTabItem}" />
-                        <nav:ShellTabItem Icon="&#xE8E4;" Header="Lyrics" TabIndex="1" Style="{StaticResource SubtleShellTabItem}" />
-                        <nav:ShellTabItem Icon="&#xE90B;" Header="Queue" TabIndex="2" Style="{StaticResource SubtleShellTabItem}" />
+                        <nav:ShellTabItem TabIndex="0" Text="None" TextSize="14" IconSize="14" Spacing="8" Style="{StaticResource SubtleShellTabItem}" />
+                        <nav:ShellTabItem TabIndex="1" Icon="&#xE8E4;" Text="Lyrics" TextSize="14" IconSize="14" Spacing="8" Style="{StaticResource SubtleShellTabItem}" />
+                        <nav:ShellTabItem TabIndex="2" Icon="&#xE90B;" Text="Queue" TextSize="14" IconSize="14" Spacing="8" Style="{StaticResource SubtleShellTabItem}" />
                     </nav:ShellTabControl>
                     
                     <controls:AppButton 

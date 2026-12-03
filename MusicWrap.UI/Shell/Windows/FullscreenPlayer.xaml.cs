@@ -44,6 +44,7 @@ namespace MusicWrap.UI.Shell.Windows
             LyricsView = new LyricsView
             {
                 FontSize = 36,
+                LyricsPadding = new Thickness(0, 16, 0, 16),
                 AllowScroll = false,
                 AllowSeek = false,
                 ShowToolbar = false,
