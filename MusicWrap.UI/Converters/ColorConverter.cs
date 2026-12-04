@@ -9,7 +9,18 @@ namespace MusicWrap.UI.Converters
     {
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
-            if (value is not string hex || System.Windows.Media.ColorConverter.ConvertFromString(hex) is not Color color)
+            Color color;
+
+            if (value is Color directColor)
+            {
+                color = directColor;
+            }
+            else if (value is string hex &&
+                     System.Windows.Media.ColorConverter.ConvertFromString(hex) is Color parsed)
+            {
+                color = parsed;
+            }
+            else
             {
                 return Colors.Transparent;
             }
@@ -60,7 +71,7 @@ namespace MusicWrap.UI.Converters
             {
                 var token = raw.Trim();
 
-                if (float.TryParse(token, out float alphaValue))
+                if (float.TryParse(token, NumberStyles.Float, CultureInfo.InvariantCulture, out float alphaValue))
                 {
                     alpha = Math.Clamp(alphaValue, 0f, 1f);
                     continue;

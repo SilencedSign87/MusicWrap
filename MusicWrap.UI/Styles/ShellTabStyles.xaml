@@ -137,7 +137,10 @@
     <Style x:Key="SubtleShellTabItem" TargetType="local:ShellTabItem"  BasedOn="{StaticResource {x:Type local:ShellTabItem}}">
         <Setter Property="Template">
             <Setter.Value>
-                <ControlTemplate TargetType="local:ShellTabItem">
+                <ControlTemplate 
+                    x:Name="RootTemplate"
+                    TargetType="local:ShellTabItem"
+                    >
                     <Border x:Name="Root"
                     Background="Transparent"
                     BorderBrush="{TemplateBinding BorderBrush}"
@@ -155,11 +158,19 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="ContentSite" Property="Opacity" Value="1"/>
-                            <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource StrokeSurface}"/>
+                            <Setter TargetName="Root" Property="BorderBrush">
+                                <Setter.Value>
+                                    <SolidColorBrush Color="{Binding Foreground.Color, RelativeSource={RelativeSource TemplatedParent}}" Opacity="0.5"/>
+                                </Setter.Value>
+                            </Setter>
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
                             <Setter TargetName="ContentSite" Property="Opacity" Value="1"/>
-                            <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource AccentBrush100}" />
+                             <Setter TargetName="Root" Property="BorderBrush">
+                                <Setter.Value>
+                                    <SolidColorBrush Color="{Binding Foreground.Color, RelativeSource={RelativeSource TemplatedParent}}" />
+                                </Setter.Value>
+                            </Setter>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="Root" Property="Opacity" Value="0.4"/>
