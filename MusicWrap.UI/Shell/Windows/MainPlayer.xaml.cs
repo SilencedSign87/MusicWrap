@@ -3,6 +3,7 @@ using MusicWrap.UI.Features.Library.Views;
 using MusicWrap.UI.Features.Playback.Views;
 using MusicWrap.UI.Features.Playlist.Views;
 using MusicWrap.UI.Features.Providers.Views;
+using MusicWrap.UI.Features.Stats.View;
 using MusicWrap.UI.Shell.ViewModel;
 using System.Windows;
 using System.Windows.Controls;
@@ -124,7 +125,8 @@ namespace MusicWrap.UI.Shell.Windows
         {
             1 => _serviceProvider.GetRequiredService<PlaylistPage>(),
             2 => _serviceProvider.GetRequiredService<ServicesPage>(),
-            3=> _serviceProvider.GetRequiredService<NowPlayingPage>(),
+            3 => _serviceProvider.GetRequiredService<StatsPage>(),
+            4 => _serviceProvider.GetRequiredService<NowPlayingPage>(),
             _ => _cachedLibraryPage ??= _serviceProvider.GetRequiredService<LibraryPage>()
         };
 

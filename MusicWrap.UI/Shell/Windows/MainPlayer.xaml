@@ -48,7 +48,8 @@
                         <nav:ShellTabItem Icon="&#xe8f1;" Text="Library" TextSize="14" IconSize="14" Spacing="8" TabIndex="0" ToolTip="Library" FontWeight="Regular"/>
                         <nav:ShellTabItem Icon="&#xe90b;" Text="Playlists" TextSize="14" IconSize="14" Spacing="8" TabIndex="1" ToolTip="Playlists" FontWeight="Regular"/>
                         <nav:ShellTabItem Icon="&#xECAA;" Text="Services" TextSize="14" IconSize="14" Spacing="8" TabIndex="2" ToolTip="Services" FontWeight="Regular"/>
-                        <nav:ShellTabItem Icon="&#xE7F4;" Text="Now playing" TextSize="14" IconSize="14" Spacing="8" TabIndex="3" ToolTip="Now playing" FontWeight="Regular"/>
+                        <nav:ShellTabItem Icon="&#xE9D2;" Text="Stats" TextSize="14" IconSize="14" Spacing="8" TabIndex="3" ToolTip="Stats" FontWeight="Regular"/>
+                        <nav:ShellTabItem Icon="&#xE7F4;" Text="Now playing" TextSize="14" IconSize="14" Spacing="8" TabIndex="4" ToolTip="Now playing" FontWeight="Regular"/>
                     </nav:ShellTabControl>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Grid.Column="1" ClipToBounds="True" WindowChrome.IsHitTestVisibleInChrome="True">

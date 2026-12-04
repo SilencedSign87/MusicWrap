@@ -18,6 +18,7 @@ using MusicWrap.UI.Features.Providers.ViewModels;
 using MusicWrap.UI.Features.Providers.Views;
 using MusicWrap.UI.Features.Settings.ViewModels;
 using MusicWrap.UI.Features.Settings.Views;
+using MusicWrap.UI.Features.Stats.View;
 using MusicWrap.UI.Services;
 using MusicWrap.UI.Shared.Controls.ViewModel;
 using MusicWrap.UI.Shared.Services;
@@ -117,6 +118,7 @@ public static class ServiceRegistration
         services.AddTransient<PlaylistPage>();
         services.AddTransient<ServicesPage>();
         services.AddTransient<NowPlayingPage>();
+        services.AddTransient<StatsPage>();
 
         services.AddTransient<YoutubeProviderPage>();
 
