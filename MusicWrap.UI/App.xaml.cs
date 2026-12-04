@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using MusicWrap.Core.Saving;
+using MusicWrap.Core.Services.Stats;
 using MusicWrap.UI.Bootstrap;
 using MusicWrap.UI.Services;
 using MusicWrap.UI.Shared.Services;
@@ -62,20 +63,34 @@ namespace MusicWrap.UI
         }
         protected override void OnExit(ExitEventArgs e)
         {
-            var WindowManager = Services.GetRequiredService<WindowManagerService>();
-            WindowManager.IsShuttingDown = true;
-
             try
             {
-                var coordinator = Services.GetRequiredService<ISaveCoordinator>();
-                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-                coordinator.FlushAsync(cts.Token).GetAwaiter().GetResult();
+                if (Services is not null)
+                {
+                    var windowManager = Services.GetRequiredService<WindowManagerService>();
+                    windowManager.IsShuttingDown = true;
 
-                Services.GetService<TrayService>()?.Dispose();
+                    // UI
+                    Services.GetService<TrayService>()?.Dispose();
+                    Services.GetService<GlobalHotkeyService>()?.Dispose();
+                    Services.GetService<TaskbarController>()?.Dispose();
+
+                    // Flush
+                    using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+                    Services.GetRequiredService<ISaveCoordinator>()
+                            .FlushAsync(cts.Token)
+                            .GetAwaiter().GetResult();
+
+                    // Event Flush
+                    Services.GetRequiredService<PlaybackEventsService>()
+                            .DisposeAsync()
+                            .AsTask()
+                            .GetAwaiter().GetResult();
+                }
             }
             catch (Exception ex)
             {
-                Log.Error(ex, "Error while saving data on exit");
+                Log.Error(ex, "Error during shutdown");
             }
             finally
             {

@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using MusicWrap.Core.Queue;
 using MusicWrap.Core.Saving;
+using MusicWrap.Core.Services.Stats;
 using MusicWrap.Core.Sources.Contracts;
 using MusicWrap.Core.Sources.Providers.Queue;
 using MusicWrap.Core.Threading;
@@ -27,6 +28,14 @@ namespace MusicWrap.Core.Services.Playback
         private readonly IUIDispatcher _dispatcher;
         private readonly MusicWrapSettings _userSettings;
         private ISaveCoordinator? _saveCoordinator;
+
+
+        private readonly PlaybackEventsService _playbackEventsService;
+        private int _eventTrackId;
+        private long _eventLastPositionMs;
+        private bool _eventTrackCompleted;
+        private bool _suppressPlaybackEvents;
+
 
         private const int MaxErrorCount = 5;
         private int _errorCount;
@@ -126,7 +135,7 @@ namespace MusicWrap.Core.Services.Playback
         public string CurrentTrackPath => _queue.CurrentItem?.Source ?? string.Empty;
 
         public int QueueCount => _queue.Items.Count;
-        public Data.Library.Models.RepeatMode RepeatMode
+        public RepeatMode RepeatMode
         {
             get => _userSettings.Playback.RepeatMode;
             set
@@ -143,7 +152,7 @@ namespace MusicWrap.Core.Services.Playback
 
         public bool IsShuffleEnabled => _userSettings.Playback.IsShuffleEnabled;
 
-        public Data.Library.Models.ContinueMode ContinueMode
+        public ContinueMode ContinueMode
         {
             get => _userSettings.Playback.ContinueMode;
             set
@@ -181,7 +190,8 @@ namespace MusicWrap.Core.Services.Playback
             IServiceProvider serviceProvider,
             ILogger<MusicPlayerService> logger,
             IUIDispatcher dispatcher,
-            MusicWrapSettings userSettings
+            MusicWrapSettings userSettings,
+            PlaybackEventsService playbackEventsService
             )
         {
             _library = library;
@@ -192,6 +202,7 @@ namespace MusicWrap.Core.Services.Playback
             _logger = logger;
             _dispatcher = dispatcher;
             _userSettings = userSettings;
+            _playbackEventsService = playbackEventsService;
 
             _audioEngine = new AudioEngine();
 
@@ -358,7 +369,10 @@ namespace MusicWrap.Core.Services.Playback
 
             _audioEngine.StartMixer();
             _trackedPositionUtc = DateTime.UtcNow;
+            bool wasPaused = _playbackState == PlaybackState.Paused;
             SetPlaybackState(PlaybackState.Playing);
+
+            if (wasPaused) PublishPlaybackEvent(PlaybackEventType.TrackResumed);
 
             EnqueueSave(SaveKind.Playback);
         }
@@ -372,6 +386,7 @@ namespace MusicWrap.Core.Services.Playback
             _trackedPositon = GetEffectivePosition();
             _dispatcher.Invoke(() => PositionChanged?.Invoke(this, _trackedPositon));
             SetPlaybackState(PlaybackState.Paused);
+            PublishPlaybackEvent(PlaybackEventType.TrackPaused);
             EnqueueSave(SaveKind.Playback);
         }
 
@@ -389,31 +404,43 @@ namespace MusicWrap.Core.Services.Playback
 
         public void Stop(bool hardStop = false)
         {
-            Pause();
-            Seek(0.0);
-            SetPlaybackState(PlaybackState.Stopped);
+            var previousSuppress = _suppressPlaybackEvents;
+            _suppressPlaybackEvents = true;
 
-            if (hardStop)
+            try
             {
-                _trackedPositon = 0.0;
-                _trackedPositionUtc = DateTime.MinValue;
 
-                int currentStream;
-                int preloadedStream;
-                lock (_audioStateLock)
+                Pause();
+                Seek(0.0);
+                SetPlaybackState(PlaybackState.Stopped);
+
+                if (hardStop)
                 {
-                    currentStream = _currentStream;
-                    _currentStream = 0;
-                    preloadedStream = _preloadedStream;
-                    _preloadedStream = 0;
-                    _preloadedQueueItem = null;
-                }
-                if (currentStream != 0) _audioEngine.DetachTrack(currentStream);
-                FreeStream(currentStream);
-                _currentTrackDuration = 0.0;
-                FreeStream(preloadedStream);
+                    _trackedPositon = 0.0;
+                    _trackedPositionUtc = DateTime.MinValue;
 
-                _audioEngine.StopMixer();
+                    int currentStream;
+                    int preloadedStream;
+                    lock (_audioStateLock)
+                    {
+                        currentStream = _currentStream;
+                        _currentStream = 0;
+                        preloadedStream = _preloadedStream;
+                        _preloadedStream = 0;
+                        _preloadedQueueItem = null;
+                    }
+                    if (currentStream != 0) _audioEngine.DetachTrack(currentStream);
+                    FreeStream(currentStream);
+                    _currentTrackDuration = 0.0;
+                    FreeStream(preloadedStream);
+
+                    _audioEngine.StopMixer();
+                }
+
+            }
+            finally
+            {
+                _suppressPlaybackEvents = previousSuppress;
             }
 
             EnqueueSave(SaveKind.Playback);
@@ -478,6 +505,7 @@ namespace MusicWrap.Core.Services.Playback
                 _trackedPositionUtc = DateTime.UtcNow;
 
                 _dispatcher.Invoke(() => PositionChanged?.Invoke(this, target)); // update position immediately after seek
+                PublishPlaybackEvent(PlaybackEventType.TrackSeeked);
                 EnqueueSave(SaveKind.Playback);
             }
             else
@@ -1006,16 +1034,54 @@ namespace MusicWrap.Core.Services.Playback
 
         private void EnqueueSave(SaveKind kind)
         {
-
-            if (_saveCoordinator is null)
-            {
-                _saveCoordinator = _serviceProvider.GetRequiredService<ISaveCoordinator>();
-            }
+            _saveCoordinator ??= _serviceProvider.GetRequiredService<ISaveCoordinator>();
             _saveCoordinator?.Enqueue(kind);
         }
 
+        #region Playback Logs
+        private void CapturePlaybackEventPosition() => _eventLastPositionMs = (long)Math.Round(Math.Max(0, CurrentPosition) * 1000);
+        private void BeginPlaybackEventTrack()
+        {
+            if (_suppressPlaybackEvents || _disposed) return;
+
+            int trackId = CurrentTrackId;
+            if (trackId <= 0) return;
+
+            if (_eventTrackId > 0 && !_eventTrackCompleted && _eventTrackId != trackId)
+                PublishPlaybackEvent(PlaybackEventType.TrackSkipped, _eventTrackId, _eventLastPositionMs);
+
+            _eventTrackId = trackId;
+            _eventTrackCompleted = false;
+            PublishPlaybackEvent(PlaybackEventType.TrackStarted, trackId, 0);
+        }
+
+        private void CompletePlaybackEventTrack()
+        {
+            if (_suppressPlaybackEvents || _disposed || _eventTrackId <= 0) return;
+
+            _eventTrackCompleted = true;
+            PublishPlaybackEvent(PlaybackEventType.TrackCompleted);
+        }
+
+        private void PublishPlaybackEvent(PlaybackEventType type)
+        {
+            if (_suppressPlaybackEvents || _disposed || _eventTrackId <= 0) return;
+
+            CapturePlaybackEventPosition();
+            PublishPlaybackEvent(type, _eventTrackId, _eventLastPositionMs);
+        }
+
+        private void PublishPlaybackEvent(PlaybackEventType type, int trackId, long positionMs)
+        {
+            if (trackId <= 0) return;
+            _playbackEventsService.Publish(PlaybackEvent.Create(type, trackId, positionMs));
+        }
+        #endregion
+
+
         private void StartPlaybackOfCurrent(bool autoplay = true)
         {
+            CapturePlaybackEventPosition();
 
             var item = _queue.CurrentItem;
 
@@ -1111,6 +1177,7 @@ namespace MusicWrap.Core.Services.Playback
             });
 
             _errorCount = 0; // Reset error count on successful playback
+            BeginPlaybackEventTrack();
             EnqueueSave(SaveKind.Playback);
         }
 
@@ -1148,6 +1215,8 @@ namespace MusicWrap.Core.Services.Playback
         private void OnTrackEndedInternal(int handle, int channel, int data, IntPtr user)
         {
             if (channel != _currentStream) return;
+
+            CompletePlaybackEventTrack();
 
             _ = _dispatcher.InvokeAsync(() => TrackEnded?.Invoke(this, EventArgs.Empty));
 
@@ -1208,6 +1277,7 @@ namespace MusicWrap.Core.Services.Playback
                 if (_currentStream == 0) return;
                 _audioEngine.SetPosition(_currentStream, 0.0);
                 PositionChanged?.Invoke(this, 0.0);
+                BeginPlaybackEventTrack();
                 ArmPreloadSync();
             }
         }
@@ -1284,6 +1354,7 @@ namespace MusicWrap.Core.Services.Playback
                 });
 
                 UpdateSelectedTrackState();
+                BeginPlaybackEventTrack();
                 EnqueueSave(SaveKind.Playback);
                 return;
             }

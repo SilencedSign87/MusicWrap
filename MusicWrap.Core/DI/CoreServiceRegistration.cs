@@ -1,5 +1,6 @@
 ﻿using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using MusicWrap.Core.Metadata;
 using MusicWrap.Core.Queue;
 using MusicWrap.Core.Saving;
@@ -12,12 +13,14 @@ using MusicWrap.Core.Services.Playback;
 using MusicWrap.Core.Services.Playlists;
 using MusicWrap.Core.Services.Providers.Youtube;
 using MusicWrap.Core.Services.Search;
+using MusicWrap.Core.Services.Stats;
 using MusicWrap.Core.Sources.Contracts;
 using MusicWrap.Core.Sources.Providers.Local;
 using MusicWrap.Core.Sources.Providers.Queue;
 using MusicWrap.Core.Sources.Providers.Runtime;
 using MusicWrap.Core.Sources.Providers.Youtube;
 using MusicWrap.Core.Threading;
+using MusicWrap.Data.Infrastructure;
 using MusicWrap.Data.Library;
 using MusicWrap.Data.Player;
 using MusicWrap.Data.Playlist;
@@ -85,6 +88,17 @@ namespace MusicWrap.Core.DI
             services.AddSingleton<IStartupInitializer>(sp =>
                 (IStartupInitializer)sp.GetRequiredService<ILibraryIntegrityService>()
                 );
+
+            // stats
+            var databasePath = Path.Combine(MusicWrapDirectories.ApplicationDirectory, "Stats", "playback_events.db");
+
+            Directory.CreateDirectory(Path.GetDirectoryName(databasePath)!);
+            var connectionString = $"Data Source={databasePath};Pooling=True";
+
+            services.AddSingleton<PlaybackEventWorker>(
+                sp => new PlaybackEventWorker(connectionString, sp.GetRequiredService<ILogger<PlaybackEventWorker>>())
+            );
+            services.AddSingleton<PlaybackEventsService>();
 
 
             return services;
