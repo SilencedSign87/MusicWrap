@@ -269,13 +269,58 @@ namespace MusicWrap.Core.Services.Lyrics
                 .ThenByDescending(x => x.Tag)
                 .ToList();
 
-            foreach(var lyricsEntry in lyrics.Where(x => x.Origin == LyricsOrigin.Embedded))
+            foreach (var lyricsEntry in lyrics.Where(x => x.Origin == LyricsOrigin.Embedded))
             {
                 lyricsEntry.LyricsText = GetLyricsForTrackId(id).RawText;
             }
 
             return lyrics;
         }
+
+        public async Task<bool> SaveLyricsAsync(
+            IReadOnlyList<int> trackIds,
+            IReadOnlyList<LyricsEdit> edits,
+            CancellationToken ct = default
+            )
+        {
+            if (trackIds.Count == 0 || edits.Count == 0) return false;
+
+            bool anyChange = false;
+
+            foreach (var edit in edits)
+            {
+                if (edit.Delete)
+                {
+                    foreach (var source in edit.Sources)
+                        if (await DeleteEntryAsync(source, ct))
+                            anyChange = true;
+
+                    continue;
+                }
+
+                if (edit.Sources.Count == 0)
+                {
+                    // new entry
+                    foreach (var trackId in trackIds)
+                        if (await InsertEntryAsync(trackId, edit, ct))
+                            anyChange = true;
+                    continue;
+                }
+
+                // existing entry
+                foreach (var source in edit.Sources)
+                    if (await UpdateEntryAsync(source, edit, ct))
+                        anyChange = true;
+            }
+
+            if (!anyChange) return false;
+
+            _saveCoordinator.Enqueue(SaveKind.Lyrics);
+            Invalidate();
+            return true;
+
+        }
+
 
         public void Invalidate() { _cachedTrackId = -1; }
 
@@ -326,6 +371,90 @@ namespace MusicWrap.Core.Services.Lyrics
 
             return LyricsParser.Parse(raw, source);
         }
+
+        private async Task<bool> InsertEntryAsync(int trackId, LyricsEdit edit, CancellationToken ct)
+        {
+            var track = _library.GetTrackById(trackId);
+            if (track is null || string.IsNullOrWhiteSpace(track.Path)) return false;
+
+            if (edit.Origin == LyricsOrigin.Embedded &&
+                !await TryEmbedAsync(track, edit.RawLyrics, ct))
+                return false;
+
+            var model = new lyricsModel
+            {
+                Id = _lyricsLibrary.GenerateLyricsId(),
+                TrackId = trackId,
+                Tag = edit.Tag,
+                Origin = edit.Origin,
+                Type = ResolveType(edit.RawLyrics, LyricsType.plain),
+                Provider = edit.Origin == LyricsOrigin.Embedded ? track.Path : edit.Provider ?? string.Empty,
+                LyricsText = edit.Origin == LyricsOrigin.Manual ? edit.RawLyrics : null,
+            };
+
+            _lyricsLibrary.Lyrics.Add(model);
+
+            if (!_lyricsLibrary.TrackSelectedLyrics.ContainsKey(trackId))
+                _lyricsLibrary.TrackSelectedLyrics[trackId] = model.Id;
+
+            return true;
+        }
+
+        private async Task<bool> UpdateEntryAsync(LyricsRef source, LyricsEdit edit, CancellationToken ct)
+        {
+            var model = _lyricsLibrary.Lyrics.FirstOrDefault(l => l.Id == source.LyricsId && l.TrackId == source.TrackId);
+            if (model is null) return false;
+
+            var track = _library.GetTrackById(source.TrackId);
+            if (track is null || string.IsNullOrWhiteSpace(track.Path)) return false;
+
+            if (edit.Origin == LyricsOrigin.Embedded &&
+                !await TryEmbedAsync(track, edit.RawLyrics, ct))
+                return false;
+
+            model.Tag = edit.Tag;
+            model.Origin = edit.Origin;
+            model.Provider = edit.Origin == LyricsOrigin.Embedded ? track.Path : edit.Provider ?? string.Empty;
+            model.Type = ResolveType(edit.RawLyrics, model.Type);
+            model.LyricsText = edit.Origin == LyricsOrigin.Manual ? edit.RawLyrics : null;
+            return true;
+        }
+
+        private async Task<bool> DeleteEntryAsync(LyricsRef source, CancellationToken ct)
+        {
+            var model = _lyricsLibrary.Lyrics.FirstOrDefault(l => l.Id == source.LyricsId && l.TrackId == source.TrackId);
+            if (model is null) return false;
+
+            if (model.Origin == LyricsOrigin.Embedded)
+            {
+                var track = _library.GetTrackById(source.TrackId);
+                if (track is not null && !string.IsNullOrWhiteSpace(track.Path))
+                    await _metadataEditorService.EditTagAsync(
+                        source.TrackId, tag => tag.Lyrics = string.Empty, ct);
+            }
+
+            _lyricsLibrary.Lyrics.Remove(model);
+            return true;
+        }
+
+        private async Task<bool> TryEmbedAsync(Track track, string? rawLyrics, CancellationToken ct)
+        {
+            var currentRaw = await ReadEmbeddedLyricsAsync(track.Path, ct) ?? string.Empty;
+            var nextRaw = rawLyrics ?? string.Empty;
+
+            if (string.Equals(currentRaw, nextRaw, StringComparison.Ordinal))
+                return true;
+
+            if (await _metadataEditorService.EditTagAsync(track.Id, tag => tag.Lyrics = nextRaw, ct))
+                return true;
+
+            _logger.LogWarning("Failed to embed lyrics for track {Path}", track.Path);
+            return false;
+        }
+        private static LyricsType ResolveType(string? rawLyrics, LyricsType fallback) =>
+            string.IsNullOrEmpty(rawLyrics)
+            ? fallback
+            : LyricsParser.Parse(rawLyrics).IsSynced ? LyricsType.synced : LyricsType.plain;
 
         private async Task<string?> ReadExternalFileAsync(string trackPath, CancellationToken ct)
         {
@@ -392,7 +521,17 @@ namespace MusicWrap.Core.Services.Lyrics
 
         #endregion
     }
+
     #region Models
+    public sealed record LyricsRef(int TrackId, int LyricsId);
+    public sealed record LyricsEdit(
+        IReadOnlyList<LyricsRef> Sources,
+        string Tag,
+        LyricsOrigin Origin,
+        string? Provider,
+        string? RawLyrics,
+        bool Delete
+        );
     public sealed record TrackLyricsResult(
         ParsedLyrics ParsedLyrics,
         IReadOnlyList<lyricsModel> AvailableLyrics,

@@ -70,7 +70,11 @@ namespace MusicWrap.UI.Features.Metadata.Viewmodels
             else
             {
                 HasMultipleValues = false;
-                BuildLyrics(flattenedLyrics);
+                var perTrack = _workspace.TrackIds
+                    .Select(id => (TrackId: id, Lyrics: lyricsByTrackId[id]))
+                    .ToList();
+
+                BuildLyrics(flattenedLyrics, perTrack);
             }
         }
 
@@ -87,11 +91,18 @@ namespace MusicWrap.UI.Features.Metadata.Viewmodels
             CancelChangesCommand.NotifyCanExecuteChanged();
         }
 
-        private void BuildLyrics(IReadOnlyList<lyricsModel> Lyrics)
+        private void BuildLyrics(IReadOnlyList<lyricsModel> reference, IReadOnlyList<(int TrackId, List<lyricsModel> Lyrics)> perTrack)
         {
             CurrentLyrics.Clear();
-            foreach (var lyric in Lyrics)
-                CurrentLyrics.Add(LyricsEntryViewModel.FromModel(lyric));
+            for (int i = 0; i < reference.Count; i++)
+            {
+                var sources = perTrack
+                    .Where(t => i < t.Lyrics.Count)
+                    .Select(t => new LyricsRef(t.TrackId, t.Lyrics[i].Id))
+                    .ToList();
+
+                CurrentLyrics.Add(LyricsEntryViewModel.FromModel(reference[i], sources));
+            }
         }
 
         #region Relay Commands
@@ -107,11 +118,22 @@ namespace MusicWrap.UI.Features.Metadata.Viewmodels
             else
                 CurrentLyrics.Remove(entry);
         }
-        
-        [RelayCommand(CanExecute = nameof(HasChanges))]
-        private void SaveChanges()
-        {
 
+        [RelayCommand(CanExecute = nameof(HasChanges))]
+        private async Task SaveChanges()
+        {
+            if (_workspace.TrackIds.Count == 0) return;
+
+            var edits = CurrentLyrics
+                .Where(v => v.HasChanged)
+                .Select(v => new LyricsEdit(
+                    v.Sources, v.Tag, v.Origin, v.Provider, v.RawLyrics, v.Delete))
+                .ToList();
+
+            if (edits.Count == 0) return;
+
+            if (await _lyricsService.SaveLyricsAsync(_workspace.TrackIds, edits))
+                Load();
         }
 
         [RelayCommand(CanExecute = nameof(HasChanges))]
@@ -181,10 +203,13 @@ namespace MusicWrap.UI.Features.Metadata.Viewmodels
     {
         // Indexed data
         private int? InternalLyricsIds { get; set; }
+        public IReadOnlyList<LyricsRef> Sources { get; init; } = [];
         private string? InternalLyricsTag { get; set; }
         private LyricsOrigin? InternalLyricsOrigin { get; set; }
         private string? InternalLyricsProvider { get; set; }
         private string? InternalLyricsRawLyrics { get; set; }
+
+        public int? SourceId => InternalLyricsIds;
 
         // Editable data
         [ObservableProperty][NotifyPropertyChangedFor(nameof(HasChanged))] public partial string Tag { get; set; } = string.Empty;
@@ -203,7 +228,7 @@ namespace MusicWrap.UI.Features.Metadata.Viewmodels
             (InternalLyricsRawLyrics is not null && InternalLyricsRawLyrics != RawLyrics) ||
             Delete;
 
-        public bool ExistsInDatabase => InternalLyricsIds is not null;
+        public bool ExistsInDatabase => Sources.Count > 0;
 
         [RelayCommand]
         private void SelectExternalFile()
@@ -228,7 +253,7 @@ namespace MusicWrap.UI.Features.Metadata.Viewmodels
         }
 
         // Factory
-        public static LyricsEntryViewModel FromModel(lyricsModel model) => new()
+        public static LyricsEntryViewModel FromModel(lyricsModel model, IReadOnlyList<LyricsRef> sources) => new()
         {
             InternalLyricsIds = model.Id,
             InternalLyricsTag = model.Tag,
@@ -238,7 +263,8 @@ namespace MusicWrap.UI.Features.Metadata.Viewmodels
             Tag = model.Tag,
             Origin = model.Origin,
             Provider = model.Provider,
-            RawLyrics = model.LyricsText
+            RawLyrics = model.LyricsText,
+            Sources = sources
         };
         public static LyricsEntryViewModel New() => new()
         {
