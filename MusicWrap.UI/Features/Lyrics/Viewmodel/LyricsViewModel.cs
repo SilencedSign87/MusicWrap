@@ -14,7 +14,7 @@ using LyricsModel = MusicWrap.Data.Library.Models.Lyrics;
 
 namespace MusicWrap.UI.Features.Lyrics.Viewmodel
 {
-    public partial class LyricsViewModel : ObservableObject, IDisposable
+    public partial class LyricsViewModel : ObservableObject, IRecipient<TrackLyricsChangedMessage>, IDisposable
     {
         private int _activeConsumers;
         private bool _subscribed;
@@ -24,6 +24,7 @@ namespace MusicWrap.UI.Features.Lyrics.Viewmodel
         private readonly MusicPlayerService _player;
         private readonly IUIDispatcher _dispatcher;
         private readonly TrackActionService _trackActionService;
+        private readonly IMessenger _messenger;
 
         // lyrics sync state
         private readonly DispatcherTimer _scheduler;
@@ -60,15 +61,31 @@ namespace MusicWrap.UI.Features.Lyrics.Viewmodel
 
         public IReadOnlyList<LyricLine> Lines => Lyrics?.Lines ?? [];
 
-        public LyricsViewModel(LyricsProviderService provider, MusicPlayerService player, TrackActionService trackActionService, IUIDispatcher dispatcher)
+        public LyricsViewModel(LyricsProviderService provider, MusicPlayerService player, TrackActionService trackActionService, IUIDispatcher dispatcher, IMessenger messenger)
         {
             _provider = provider;
             _player = player;
             _dispatcher = dispatcher;
             _trackActionService = trackActionService;
+            _messenger = messenger;
 
             _scheduler = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
             _scheduler.Tick += OnSchedulerTick;
+
+            _messenger.Register<TrackLyricsChangedMessage>(this);
+        }
+        public void Receive(TrackLyricsChangedMessage message)
+        {
+            if (_disposed) return;
+            if (message.TrackId != _player.CurrentTrackId) return;
+
+            _dispatcher.Invoke(() =>
+            {
+                if (_disposed || message.TrackId != _player.CurrentTrackId) return;
+
+                _provider.Invalidate();
+                _ = LoadAsync();
+            });
         }
         public void Activate()
         {
@@ -270,6 +287,8 @@ namespace MusicWrap.UI.Features.Lyrics.Viewmodel
         {
             if (_disposed) return;
             _disposed = true;
+            
+            _messenger.UnregisterAll(this);
             Unsubscribe();
             _scheduler.Stop();
             _scheduler.Tick -= OnSchedulerTick;

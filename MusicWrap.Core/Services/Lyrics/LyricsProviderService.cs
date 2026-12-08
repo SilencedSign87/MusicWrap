@@ -20,6 +20,7 @@ namespace MusicWrap.Core.Services.Lyrics
         private readonly ILogger<LyricsProviderService> _logger;
         private readonly LyricsData _lyricsLibrary;
         private readonly ISaveCoordinator _saveCoordinator;
+        private readonly IMessenger _messenger;
 
 
         private readonly SemaphoreSlim _gate = new(1, 1);
@@ -38,7 +39,9 @@ namespace MusicWrap.Core.Services.Lyrics
             ILogger<LyricsProviderService> logger,
             MetadataEditorService metadataEditorService,
             LyricsData lyrics,
-            ISaveCoordinator saveCoordinator)
+            ISaveCoordinator saveCoordinator,
+            IMessenger messenger
+            )
         {
             _player = player;
             _library = library;
@@ -46,6 +49,7 @@ namespace MusicWrap.Core.Services.Lyrics
             _metadataEditorService = metadataEditorService;
             _lyricsLibrary = lyrics;
             _saveCoordinator = saveCoordinator;
+            _messenger = messenger;
         }
 
         public async Task<TrackLyricsResult> GetCurrentAsync(CancellationToken ct = default)
@@ -221,7 +225,7 @@ namespace MusicWrap.Core.Services.Lyrics
                 _lyricsLibrary.TrackSelectedLyrics.Remove(trackId);
             }
 
-            var defaultLyrics = _lyricsLibrary.Lyrics.FirstOrDefault();
+            var defaultLyrics = LoadLyricsByTrackId(trackId).FirstOrDefault();
 
             if (defaultLyrics is not null)
             {
@@ -317,6 +321,10 @@ namespace MusicWrap.Core.Services.Lyrics
 
             _saveCoordinator.Enqueue(SaveKind.Lyrics);
             Invalidate();
+
+            foreach (var trackId in trackIds)
+                _messenger.Send(new TrackLyricsChangedMessage(trackId, LyricsChangeType.Reload));
+
             return true;
 
         }

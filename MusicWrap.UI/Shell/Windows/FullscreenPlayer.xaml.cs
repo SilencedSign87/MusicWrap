@@ -30,6 +30,8 @@ namespace MusicWrap.UI.Shell.Windows
         // hide mouse cursor after a few seconds of inactivity
         private readonly DispatcherTimer _inactivityTimer;
         private bool _isCursorHidden;
+        private int _openSubmenuCount;
+        private Window? _hostWindow;
 
 
         public FullScreenWindow(FullscreenWindowViewModel viewmodel, QueueListPage queueListPage)
@@ -73,14 +75,6 @@ namespace MusicWrap.UI.Shell.Windows
 
             PreviewMouseMove += OnPreviewMouseMove;
             MouseLeave += OnMouseLeave;
-
-            Unloaded += (_, _) =>
-            {
-                _inactivityTimer.Stop();
-                _inactivityTimer.Tick -= OnInactivityTimerTick;
-                PreviewMouseMove -= OnPreviewMouseMove;
-                MouseLeave -= OnMouseLeave;
-            };
 
         }
 
@@ -265,6 +259,20 @@ namespace MusicWrap.UI.Shell.Windows
             ApplyPanelState(animate: false);
             ApplyProgress();
             ScaleUIElements();
+
+            RemoveHandler(MenuItem.SubmenuOpenedEvent, new RoutedEventHandler(OnAnySubmenuOpened));
+            AddHandler(MenuItem.SubmenuOpenedEvent, new RoutedEventHandler(OnAnySubmenuOpened));
+            RemoveHandler(MenuItem.SubmenuClosedEvent, new RoutedEventHandler(OnAnySubmenuClosed));
+            AddHandler(MenuItem.SubmenuClosedEvent, new RoutedEventHandler(OnAnySubmenuClosed));
+
+            _hostWindow = Window.GetWindow(this);
+            if (_hostWindow is not null)
+            {
+                _hostWindow.Activated -= OnHostWindowActivated;
+                _hostWindow.Activated += OnHostWindowActivated;
+                _hostWindow.Deactivated -= OnHostWindowDeactivated;
+                _hostWindow.Deactivated += OnHostWindowDeactivated;
+            }
         }
         private void RootFullScreenWindow_Unloaded(object sender, RoutedEventArgs e)
         {
@@ -273,8 +281,25 @@ namespace MusicWrap.UI.Shell.Windows
                 vm.PlayerViewModel.PropertyChanged -= OnPlayerViewModelPropertyChanged;
                 vm.PropertyChanged -= OnViewmodelPropertyChanged;
             }
+            
+            _inactivityTimer.Stop();
+            _inactivityTimer.Tick -= OnInactivityTimerTick;
+            PreviewMouseMove -= OnPreviewMouseMove;
+            MouseLeave -= OnMouseLeave;
 
             LyricsView.LyricsStateChanged -= LyricsControl_LyricsStateChanged;
+
+            RemoveHandler(MenuItem.SubmenuOpenedEvent, new RoutedEventHandler(OnAnySubmenuOpened));
+            RemoveHandler(MenuItem.SubmenuClosedEvent, new RoutedEventHandler(OnAnySubmenuClosed));
+
+            if (_hostWindow is not null)
+            {
+                _hostWindow.Activated -= OnHostWindowActivated;
+                _hostWindow.Deactivated -= OnHostWindowDeactivated;
+                _hostWindow = null;
+            }
+
+            Mouse.OverrideCursor = null;
         }
         private void OnPlayerViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
@@ -347,10 +372,10 @@ namespace MusicWrap.UI.Shell.Windows
         {
             _inactivityTimer.Stop();
 
-            if (!_isCursorHidden)
-            {
-                ApplyInactivityState();
-            }
+            if (_openSubmenuCount > 0) return;
+            if (_hostWindow is { IsActive: false }) return;
+
+            if (!_isCursorHidden) ApplyInactivityState();
         }
 
         private void ApplyInactivityState()
@@ -389,6 +414,37 @@ namespace MusicWrap.UI.Shell.Windows
                 FillBehavior = FillBehavior.HoldEnd
             };
             element.BeginAnimation(UIElement.OpacityProperty, anim);
+        }
+
+        private void OnAnySubmenuOpened(object sender, RoutedEventArgs e)
+        {
+            _openSubmenuCount++;
+            _inactivityTimer.Stop();
+
+            if (_isCursorHidden) ApplyActivityState();
+        }
+
+        private void OnAnySubmenuClosed(object sender, RoutedEventArgs e)
+        {
+            if (_openSubmenuCount > 0) _openSubmenuCount--;
+            if (_openSubmenuCount > 0) return;
+
+            _inactivityTimer.Stop();
+            _inactivityTimer.Start();
+        }
+
+        private void OnHostWindowActivated(object? sender, EventArgs e)
+        {
+            if (_isCursorHidden) ApplyActivityState();
+
+            _inactivityTimer.Stop();
+            _inactivityTimer.Start();
+        }
+
+        private void OnHostWindowDeactivated(object? sender, EventArgs e)
+        {
+            _inactivityTimer.Stop();
+            if (_isCursorHidden) ApplyActivityState();
         }
     }
 }
