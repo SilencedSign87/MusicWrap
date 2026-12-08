@@ -3,6 +3,7 @@ using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Win32;
+using MusicWrap.Core.Services.Library;
 using MusicWrap.Core.Services.Lyrics;
 using MusicWrap.Data.Library.Models;
 using MusicWrap.UI.Features.Metadata.Services;
@@ -16,22 +17,28 @@ namespace MusicWrap.UI.Features.Metadata.Viewmodels
     {
         private readonly LyricsProviderService _lyricsService;
         private readonly MetadataEditorWorkspace _workspace;
+        private readonly LyricsWebSearchService _lyricsWebSearchService;
 
         public List<LyricsOrigin> Origins => [.. Enum.GetValues<LyricsOrigin>()];
 
 
         // State
+        [ObservableProperty] public partial bool IsLoading { get; set; } = false;
         public ObservableCollection<LyricsEntryViewModel> CurrentLyrics { get; } = [];
         [ObservableProperty] public partial bool HasMultipleValues { get; set; } = false;
 
 
+        // tokens
+        private CancellationTokenSource? loadingCTS;
+
         // flags
         public bool HasChanges => CurrentLyrics.Any(v => v.HasChanged);
 
-        public MetadataLyricsEditorViewmodel(MetadataEditorWorkspace workspace, LyricsProviderService lyricsProvider)
+        public MetadataLyricsEditorViewmodel(MetadataEditorWorkspace workspace, LyricsProviderService lyricsProvider, LyricsWebSearchService lyricsWebSearchService)
         {
             _workspace = workspace;
             _lyricsService = lyricsProvider;
+            _lyricsWebSearchService = lyricsWebSearchService;
 
             CurrentLyrics.CollectionChanged += (_, e) =>
             {
@@ -157,6 +164,44 @@ namespace MusicWrap.UI.Features.Metadata.Viewmodels
                 newEntry.Provider = dialog.FileName;
                 CurrentLyrics.Add(newEntry);
             }
+        }
+        [RelayCommand]
+        private async Task SearchOnWeb()
+        {
+            loadingCTS?.Cancel();
+            loadingCTS?.Dispose();
+            loadingCTS = new CancellationTokenSource();
+
+            IsLoading = true;
+            try
+            {
+                var query = _lyricsService.BuildWebSearchForTrackIds(_workspace.TrackIds);
+                if (query is null) return;
+                var result = await _lyricsWebSearchService.SearchBestMatchAsync(query, cancellationToken: loadingCTS!.Token);
+                if (result is null) return;
+
+                var newentry = new LyricsEntryViewModel
+                {
+                    Tag = "Web Search",
+                    Origin = LyricsOrigin.Manual,
+                    RawLyrics = result.SyncType switch
+                    {
+                        LyricsType.enhanced => result.SyncedLyrics,
+                        LyricsType.synced => result.SyncedLyrics,
+                        LyricsType.plain => result.PlainLyrics,
+                        _ => null
+                    },
+                };
+
+                CurrentLyrics.Add(newentry);
+            }
+            finally
+            {
+                loadingCTS?.Dispose();
+                loadingCTS = null;
+                IsLoading = false;
+            }
+
         }
         #endregion
 

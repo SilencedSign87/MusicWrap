@@ -1,6 +1,7 @@
 ﻿using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Http;
 using MusicWrap.Core.Metadata;
 using MusicWrap.Core.Queue;
 using MusicWrap.Core.Saving;
@@ -48,6 +49,16 @@ namespace MusicWrap.Core.DI
             services.AddSingleton(sp => sp.GetRequiredService<PlaylistRepository>().Load());
             services.AddSingleton<ILibraryService, LibraryService>();
 
+            // Http client
+            services.AddHttpClient("LRCLIB", client =>
+            {
+                client.BaseAddress = new Uri("https://lrclib.net");
+                client.DefaultRequestHeaders.UserAgent.ParseAdd(
+                    "MusicWrap/0.1 (https://github.com/SilencedSign87/MusicWrap)"
+                    );
+
+            });
+
             // Core Services
             services.AddSingleton<ImageProcessor>();
             services.AddSingleton<ActivityService>();
@@ -64,6 +75,7 @@ namespace MusicWrap.Core.DI
             services.AddSingleton<ISearchQueryProvider, SearchService>(
                 sp => sp.GetRequiredService<SearchService>());
             services.AddSingleton<LyricsProviderService>();
+            services.AddSingleton<LyricsWebSearchService>();
 
             // Providers
             services.AddTransient<IQueueItemPlaybackResolver, QueueItemPlaybackResolver>();

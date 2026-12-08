@@ -139,6 +139,16 @@
     </UserControl.Resources>
 
     <Grid RowDefinitions="*,48">
+        <ProgressBar
+            Grid.Row="0"
+            VerticalAlignment="Top"
+            Margin="0,-5,0,0"
+            IsIndeterminate="True"
+            Foreground="{StaticResource AccentBrush80}"
+            Background="Transparent"
+            Focusable="False"
+            Visibility="{Binding IsLoading, Converter={StaticResource BooleanToVisibilityConverter}}"
+            />
         <ScrollViewer 
             Grid.Row="0"
             HorizontalScrollBarVisibility="Disabled"
@@ -222,7 +232,9 @@
                             <controls:AppDropdownButton.Menu>
                                 <ContextMenu>
                                     <MenuItem Icon="{ex:Icon Glyph=E8E5}" Header="Import from file" Command="{Binding SelectExternalFileCommand}" />
-                                    <MenuItem Icon="{ex:Icon Glyph=F6FA}" Header="Search on the internet" />
+                                    <Separator/>
+                                    <MenuItem Icon="{ex:Icon Glyph=F6FA}" Header="Search best match" Command="{Binding SearchOnWebCommand}" />
+                                    <MenuItem Icon="{ex:Icon Glyph=F6FA}" Header="Open web search" />
                                 </ContextMenu>
                             </controls:AppDropdownButton.Menu>
                         </controls:AppDropdownButton>

@@ -321,6 +321,21 @@ namespace MusicWrap.Core.Services.Lyrics
 
         }
 
+        public LyricsSearchQuery? BuildWebSearchForTrackIds(IReadOnlyList<int> trackIds)
+        {
+            if (trackIds is null || trackIds.Count != 1) return null;
+
+            var track = _library.GetTrackById(trackIds[0]);
+            var album = _library.GetAlbumById(track?.AlbumId ?? 0);
+            var artist = _library.GetArtistNamesByIds(track?.ArtistIds ?? [0]);
+            return new LyricsSearchQuery(
+                SongTitle: track?.Title ?? "",
+                ArtistName: artist[0],
+                AlbumName: album?.Title ?? "",
+                DurationSeconds: track?.Duration ?? 0
+                );
+        }
+
 
         public void Invalidate() { _cachedTrackId = -1; }
 
