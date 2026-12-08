@@ -130,6 +130,8 @@ namespace MusicWrap.Core.Services.Lyrics
 
         private static LyricsSearchResult MapLRCLibResult(LRCLibDto result, LyricsSearchQuery query)
         {
+            var lrc = LyricsFileConverter.ToLRC(result.LyricsFile);
+
             return new LyricsSearchResult(
                 Provider: "LRCLIB",
                 ProviderId: result.Id.ToString(),
@@ -139,7 +141,7 @@ namespace MusicWrap.Core.Services.Lyrics
                 DurationSeconds: (int)Math.Round(result.Duration),
                 SyncType: GetSyncType(result),
                 PlainLyrics: result.PlainLyrics,
-                SyncedLyrics: result.SyncedLyrics,
+                SyncedLyrics: lrc ?? result.SyncedLyrics,
                 RawLyricsFile: result.LyricsFile,
                 MatchScore: CalculateMatchScore(result, query)
                 );

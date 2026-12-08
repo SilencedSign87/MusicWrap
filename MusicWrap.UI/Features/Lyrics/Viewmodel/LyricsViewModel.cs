@@ -108,29 +108,6 @@ namespace MusicWrap.UI.Features.Lyrics.Viewmodel
             _scheduler.Stop();
             _loadVersion++;
         }
-
-        public double GetActiveWordProgress()
-        {
-            if (Lyrics == null) return 1;
-
-            var idx = ActiveIndex;
-            var wi = ActiveWordIndex;
-            if (idx < 0 || idx >= Lyrics.Lines.Count) return 1;
-
-            var line = Lyrics.Lines[idx];
-            if (wi < 0 || wi >= line.Words.Count) return 1;
-
-            var start = line.Words[wi].Timestamp;
-            var end = wi + 1 < line.Words.Count
-                ? line.Words[wi + 1].Timestamp
-                : (idx + 1 < Lyrics.Lines.Count ? Lyrics.Lines[idx + 1].Timestamp : start);
-
-            var duration = (end - start).TotalSeconds;
-            if (duration <= 0) return 1;
-
-            return Math.Clamp((PredictedPosition() - start.TotalSeconds) / duration, 0, 1);
-        }
-
         private void Subscribe()
         {
             if (_subscribed) return;

@@ -476,8 +476,12 @@ namespace MusicWrap.Core.Services.Lyrics
         }
         private static LyricsType ResolveType(string? rawLyrics, LyricsType fallback) =>
             string.IsNullOrEmpty(rawLyrics)
-            ? fallback
-            : LyricsParser.Parse(rawLyrics).IsSynced ? LyricsType.synced : LyricsType.plain;
+                ? fallback
+                : ResolveType(LyricsParser.Parse(rawLyrics));
+        private static LyricsType ResolveType(ParsedLyrics parsed) =>
+            parsed.HasWordSync ? LyricsType.enhanced
+            : parsed.IsSynced ? LyricsType.synced
+                               : LyricsType.plain;
 
         private async Task<string?> ReadExternalFileAsync(string trackPath, CancellationToken ct)
         {

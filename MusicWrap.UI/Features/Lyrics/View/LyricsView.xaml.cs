@@ -4,6 +4,7 @@ using MusicWrap.UI.Features.Lyrics.Viewmodel;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -20,7 +21,6 @@ namespace MusicWrap.UI.Features.Lyrics.View
         private const float VerticalLyricsMarginPercent = 0.2f;
         private bool _followLyrics = true;
         private readonly LyricsViewModel _viewModel;
-        //private readonly BlurEffect _textBlurEffect = new() { Radius = 4 };
 
         public bool HasLyrics => _viewModel?.HasLyrics ?? false;
         public bool HasSyncedLyrics => _viewModel?.HasSyncedLyrics ?? false;
@@ -28,11 +28,13 @@ namespace MusicWrap.UI.Features.Lyrics.View
 
         private bool _hasBeenShown;
 
-        private SolidColorBrush _brightBrush = null!;
-        private SolidColorBrush _dimBrush = null!;
-        private SolidColorBrush _activeBrush = null!;
-        private Color _brightColor;
-        private Color _dimColor;
+        private const double DimWordOpacity = 0.25;
+        private const int LineAnimationDuration = 400;
+        private const int WordAnimationDuration = 100;
+
+        private readonly SolidColorBrush _brightBrush = new();
+        private readonly SolidColorBrush _dimBrush = new();
+        private readonly SolidColorBrush _activeBrush = new();
 
         public LyricsView()
         {
@@ -132,12 +134,10 @@ namespace MusicWrap.UI.Features.Lyrics.View
 
             UpdateActivation();
 
-            CompositionTarget.Rendering += OnRendering;
             Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(RenderAllLines));
         }
         private void OnUnloaded(object sender, RoutedEventArgs e)
         {
-            CompositionTarget.Rendering -= OnRendering;
             _viewModel.PropertyChanged -=
                 OnViewmodelPropertyChanged;
 
@@ -147,7 +147,6 @@ namespace MusicWrap.UI.Features.Lyrics.View
             SetActive(false);
 
         }
-
 
         private void OnHostWindowIsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e) => UpdateActivation();
         private void UpdateActivation() => SetActive(_hostWindow is { IsVisible: true });
@@ -402,27 +401,34 @@ namespace MusicWrap.UI.Features.Lyrics.View
                 if (LyricsItems.ItemContainerGenerator
                     .ContainerFromIndex(i) is FrameworkElement container)
                 {
-                    container.Opacity = i == activeIdx ? 1.0 : 0.3;
+                    container.Opacity = i == activeIdx ? 1.0 : DimWordOpacity;
                 }
             }
         }
+
         private void InitializeBrushes()
         {
-            var baseColor = (Foreground as SolidColorBrush)?.Color ?? Colors.White;
+            _brightBrush.Opacity = 1.0;
+            _dimBrush.Opacity = DimWordOpacity;
+            _activeBrush.Opacity = 1.0;
 
-            _brightColor = baseColor;
-            _dimColor = Color.FromArgb(90, baseColor.R, baseColor.G, baseColor.B);
-
-            _brightBrush = new SolidColorBrush(_brightColor);
-            _dimBrush = new SolidColorBrush(_dimColor);
-            _activeBrush = new SolidColorBrush(_dimColor);
+            BindForegroundColor(_brightBrush);
+            BindForegroundColor(_dimBrush);
+            BindForegroundColor(_activeBrush);
         }
-        private static Color Lerp(Color a, Color b, double t)
+
+        private void BindForegroundColor(SolidColorBrush target)
         {
-            t = Math.Clamp(t, 0, 1);
-            byte Mix(byte x, byte y) => (byte)(x + (y - x) * t);
-            return Color.FromArgb(Mix(a.A, b.A), Mix(a.R, b.R), Mix(a.G, b.G), Mix(a.B, b.B));
+            BindingOperations.SetBinding(
+                target,
+                SolidColorBrush.ColorProperty,
+                new Binding("Foreground.Color")
+                {
+                    Source = this,
+                    Mode = BindingMode.OneWay
+                });
         }
+
         private void RenderAllLines()
         {
             var lines = _viewModel?.Lines;
@@ -485,19 +491,23 @@ namespace MusicWrap.UI.Features.Lyrics.View
             }
 
             if (activeWord >= 0)
-                _activeBrush.Color = Lerp(_dimColor, _brightColor, _viewModel.GetActiveWordProgress());
+                AnimateActiveWord();
         }
-
-        private void OnRendering(object? sender, EventArgs e)
+        private void AnimateActiveWord()
         {
-            if (!_isActive || !IsVisible) return;
 
-            var idx = _viewModel.ActiveIndex;
-            var lines = _viewModel.Lines;
-            if (idx < 0 || idx >= lines.Count) return;
-            if (lines[idx].Words.Count <= 1) return;
+            _activeBrush.BeginAnimation(SolidColorBrush.OpacityProperty, null);
+            _activeBrush.Opacity = 1.0;
 
-            _activeBrush.Color = Lerp(_dimColor, _brightColor, _viewModel.GetActiveWordProgress());
+            _activeBrush.BeginAnimation(
+                SolidColorBrush.OpacityProperty,
+                new DoubleAnimation
+                {
+                    From = DimWordOpacity,
+                    To = 1.0,
+                    Duration = TimeSpan.FromMilliseconds(WordAnimationDuration),
+                    FillBehavior = FillBehavior.Stop
+                });
         }
 
         private static TextBlock? FindTextBlock(DependencyObject root)
@@ -525,7 +535,7 @@ namespace MusicWrap.UI.Features.Lyrics.View
             {
                 From = LyricsScrollViewer.VerticalOffset,
                 To = targetOffset,
-                Duration = TimeSpan.FromMilliseconds(400),
+                Duration = TimeSpan.FromMilliseconds(LineAnimationDuration),
                 EasingFunction = new CircleEase
                 {
                     EasingMode = EasingMode.EaseOut
