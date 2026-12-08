@@ -25,7 +25,7 @@
                     SelectionChanged="ShellTabControl_SelectionChanged"
                     VerticalAlignment="Bottom"
                     CompactWidthThreshold="0">
-                        <nav:ShellTabItem Icon="&#xE90B;" IconSize="20" Spacing="0" TabIndex="0" ToolTip="Queue"/>
+                        <nav:ShellTabItem Icon="&#xE8FD;" IconSize="20" Spacing="0" TabIndex="0" ToolTip="Queue"/>
                         <nav:ShellTabItem Icon="&#xEC4F;" IconSize="20" Spacing="0" TabIndex="1" ToolTip="Lyrics"/>
                         <nav:ShellTabItem Icon="&#xE93C;" IconSize="20" Spacing="0" TabIndex="2" ToolTip="Information"/>
                     </nav:ShellTabControl>

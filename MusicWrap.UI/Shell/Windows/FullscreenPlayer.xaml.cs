@@ -44,14 +44,13 @@ namespace MusicWrap.UI.Shell.Windows
             LyricsView = new LyricsView
             {
                 FontSize = 36,
-                LyricsPadding = new Thickness(0, 16, 0, 16),
+                LyricsPadding = new Thickness(0, 24, 0, 24),
                 AllowScroll = false,
                 AllowSeek = false,
                 ShowToolbar = false,
                 LyricsAligment = TextAlignment.Left,
                 Visibility = Visibility.Collapsed,
                 Margin = new Thickness(0, 52, 52, 0),
-                BlurLyrics = true,
                 IsHitTestVisible = false
             };
 

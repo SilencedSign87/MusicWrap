@@ -136,7 +136,7 @@
                             <ComboBox.ItemTemplate>
                                 <DataTemplate>
                                     <TextBlock FontSize="11" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis">
-                                        <Run Text="{Binding Language}" />
+                                        <Run Text="{Binding Tag}" />
                                         <Run Text=" • " />
                                         <Run Text="{Binding Origin, Converter={StaticResource EnumToDisplayNameConverter}}" />
                                         <Run Text=" • " />

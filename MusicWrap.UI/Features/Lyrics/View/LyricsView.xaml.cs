@@ -20,7 +20,7 @@ namespace MusicWrap.UI.Features.Lyrics.View
         private const float VerticalLyricsMarginPercent = 0.2f;
         private bool _followLyrics = true;
         private readonly LyricsViewModel _viewModel;
-        private readonly BlurEffect _textBlurEffect = new() { Radius = 4 };
+        //private readonly BlurEffect _textBlurEffect = new() { Radius = 4 };
 
         public bool HasLyrics => _viewModel?.HasLyrics ?? false;
         public bool HasSyncedLyrics => _viewModel?.HasSyncedLyrics ?? false;
@@ -49,15 +49,15 @@ namespace MusicWrap.UI.Features.Lyrics.View
 
 
 
-        public bool BlurLyrics
-        {
-            get { return (bool)GetValue(BlurLyricsProperty); }
-            set { SetValue(BlurLyricsProperty, value); }
-        }
+        //public bool BlurLyrics
+        //{
+        //    get { return (bool)GetValue(BlurLyricsProperty); }
+        //    set { SetValue(BlurLyricsProperty, value); }
+        //}
 
-        // Using a DependencyProperty as the backing store for BlurLyrics.  This enables animation, styling, binding, etc...
-        public static readonly DependencyProperty BlurLyricsProperty =
-            DependencyProperty.Register(nameof(BlurLyrics), typeof(bool), typeof(LyricsView), new PropertyMetadata(false));
+        //// Using a DependencyProperty as the backing store for BlurLyrics.  This enables animation, styling, binding, etc...
+        //public static readonly DependencyProperty BlurLyricsProperty =
+        //    DependencyProperty.Register(nameof(BlurLyrics), typeof(bool), typeof(LyricsView), new PropertyMetadata(false));
 
 
 
@@ -401,8 +401,8 @@ namespace MusicWrap.UI.Features.Lyrics.View
                     .ContainerFromIndex(i) is FrameworkElement container)
                 {
                     container.Opacity = i == activeIdx ? 1.0 : 0.3;
-                    if (BlurLyrics)
-                        container.Effect = _followLyrics ? (i == activeIdx ? null : _textBlurEffect) : null;
+                    //if (BlurLyrics)
+                    //    container.Effect = _followLyrics ? (i == activeIdx ? null : _textBlurEffect) : null;
                 }
             }
         }
@@ -420,7 +420,7 @@ namespace MusicWrap.UI.Features.Lyrics.View
                 From = LyricsScrollViewer.VerticalOffset,
                 To = targetOffset,
                 Duration = TimeSpan.FromMilliseconds(400),
-                EasingFunction = new CubicEase
+                EasingFunction = new CircleEase
                 {
                     EasingMode = EasingMode.EaseOut
                 }

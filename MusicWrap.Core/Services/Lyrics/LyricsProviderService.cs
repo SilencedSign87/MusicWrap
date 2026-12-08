@@ -32,8 +32,6 @@ namespace MusicWrap.Core.Services.Lyrics
 
         public ParsedLyrics Current => _current;
 
-        // public event EventHandler<ParsedLyrics>? LyricsChanged;
-
         public LyricsProviderService(
             MusicPlayerService player,
             ILibraryService library,
@@ -96,8 +94,7 @@ namespace MusicWrap.Core.Services.Lyrics
                                 tag: "Original",
                                 type: parsed.IsSynced ? LyricsType.synced : LyricsType.plain,
                                 origin: LyricsOrigin.File,
-                                provider: externalPath,
-                                makeDefault: true
+                                provider: externalPath
                                 );
 
                             _saveCoordinator.Enqueue(SaveKind.Lyrics);
@@ -120,8 +117,7 @@ namespace MusicWrap.Core.Services.Lyrics
                             tag: "Original",
                             type: parsed.IsSynced ? LyricsType.synced : LyricsType.plain,
                             origin: LyricsOrigin.Embedded,
-                            provider: path,
-                            makeDefault: true
+                            provider: path
                             );
                         _saveCoordinator.Enqueue(SaveKind.Lyrics);
                     }
@@ -225,13 +221,15 @@ namespace MusicWrap.Core.Services.Lyrics
                 _lyricsLibrary.TrackSelectedLyrics.Remove(trackId);
             }
 
-            var defaultLyrics = _lyricsLibrary.Lyrics
-                .FirstOrDefault(l => l.TrackId == trackId && l.Default);
+            var defaultLyrics = _lyricsLibrary.Lyrics.FirstOrDefault();
 
             if (defaultLyrics is not null)
+            {
                 _lyricsLibrary.TrackSelectedLyrics[trackId] = defaultLyrics.Id;
+                return defaultLyrics;
+            }
 
-            return defaultLyrics;
+            return null;
         }
 
         public void SelectLyrics(int trackId, int lyricsId)
@@ -241,17 +239,10 @@ namespace MusicWrap.Core.Services.Lyrics
                 l.Id == lyricsId && l.TrackId == trackId);
 
             if (selected is null) return;
-            // check if already selected
-            if (selected.Default &&
-                _lyricsLibrary.TrackSelectedLyrics.TryGetValue(trackId, out var current) &&
-                current == lyricsId)
-                return;
 
-            foreach (var lyrics in _lyricsLibrary.Lyrics.Where(l => l.TrackId == trackId))
-                lyrics.Default = false;
-
-            selected.Default = true;
+            // setted as selected for this track
             _lyricsLibrary.TrackSelectedLyrics[trackId] = selected.Id;
+
             _saveCoordinator.Enqueue(SaveKind.Lyrics);
             Invalidate();
 
@@ -261,9 +252,27 @@ namespace MusicWrap.Core.Services.Lyrics
         {
             var lyrics = _lyricsLibrary.Lyrics
                 .FindAll(x => x.TrackId == id)
-                .OrderByDescending(x => x.Default)
+                .OrderByDescending(x => x.Origin)
                 .ThenByDescending(x => x.Type)
+                .ThenByDescending(x => x.Tag)
                 .ToList();
+
+            return lyrics;
+        }
+
+        public List<lyricsModel> LoadLyricsByTrackIdWithEmbedded(int id)
+        {
+            var lyrics = _lyricsLibrary.Lyrics
+                .FindAll(x => x.TrackId == id)
+                .OrderByDescending(x => x.Origin)
+                .ThenByDescending(x => x.Type)
+                .ThenByDescending(x => x.Tag)
+                .ToList();
+
+            foreach(var lyricsEntry in lyrics.Where(x => x.Origin == LyricsOrigin.Embedded))
+            {
+                lyricsEntry.LyricsText = GetLyricsForTrackId(id).RawText;
+            }
 
             return lyrics;
         }
@@ -274,7 +283,6 @@ namespace MusicWrap.Core.Services.Lyrics
         {
             if (_disposed) return;
             _disposed = true;
-            //_player.TrackChanged -= OnTrackChanged;
             _gate.Dispose();
         }
 
@@ -353,14 +361,13 @@ namespace MusicWrap.Core.Services.Lyrics
             return p;
         }
 
-        private void RegisterLyricsForTrack(int trackId, string tag, LyricsType type, LyricsOrigin origin, string provider, bool makeDefault = false, string? userEditedLyrics = null)
+        private void RegisterLyricsForTrack(int trackId, string tag, LyricsType type, LyricsOrigin origin, string provider, string? userEditedLyrics = null)
         {
             var existing = _lyricsLibrary.Lyrics.FirstOrDefault(l => l.TrackId == trackId && l.Provider == provider && l.Origin == origin);
 
             if (existing is not null)
             {
-                existing.Default = makeDefault;
-                existing.Language = tag;
+                existing.Tag = tag;
                 existing.Type = type;
                 existing.LyricsText = userEditedLyrics;
 
@@ -372,19 +379,12 @@ namespace MusicWrap.Core.Services.Lyrics
             {
                 Id = _lyricsLibrary.GenerateLyricsId(),
                 TrackId = trackId,
-                Default = makeDefault,
-                Language = tag,
+                Tag = tag,
                 Origin = origin,
                 Type = type,
                 Provider = provider,
                 LyricsText = origin == LyricsOrigin.Manual ? userEditedLyrics : null,
             };
-
-            if (makeDefault)
-            {
-                foreach (var lyrics in _lyricsLibrary.Lyrics.Where(l => l.TrackId == trackId))
-                    lyrics.Default = false;
-            }
 
             _lyricsLibrary.Lyrics.Add(newLyrics);
             _lyricsLibrary.TrackSelectedLyrics[trackId] = newLyrics.Id;

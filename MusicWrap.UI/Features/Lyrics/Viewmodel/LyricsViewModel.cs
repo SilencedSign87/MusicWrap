@@ -69,16 +69,6 @@ namespace MusicWrap.UI.Features.Lyrics.Viewmodel
 
             _scheduler = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
             _scheduler.Tick += OnSchedulerTick;
-
-            //_player.PositionChanged += OnPositionChanged;
-            //_player.TrackChanged += OnTrackChanged;
-            //_player.PlaybackStateChanged += OnPlaybackStateChanged;
-
-            //_isPlaying = _player.IsPlaying;
-            //_duration = _player.Duration;
-            //SyncBaseline();
-
-            //_ = LoadAsync();
         }
         public void Activate()
         {

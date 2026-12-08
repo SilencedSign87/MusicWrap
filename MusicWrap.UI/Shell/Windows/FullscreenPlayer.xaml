@@ -300,32 +300,6 @@
                                             IsChecked="{Binding PreferredSpectrumType, Converter={StaticResource EnumComparisonConverter}, ConverterParameter=Centered}"
                                             />
                                     </controls:AppMenuItem>
-                                    <!--<controls:AppMenuItem Icon="{ex:Icon Glyph=E90D}"  Header="Panel" Foreground="{DynamicResource TextPrimaryBrush}">
-                                        <controls:AppMenuItem 
-                                            Icon="{ex:Icon Glyph=F5A6}"
-                                            Header="None" 
-                                            IsCheckable="True" 
-                                            Command="{Binding SetPanelCommand}"
-                                            CommandParameter="None"
-                                            IsChecked="{Binding ActivePanel, Converter={StaticResource EnumComparisonConverter}, ConverterParameter=None}"
-                                            />
-                                        <controls:AppMenuItem 
-                                            Icon="{ex:Icon Glyph=EC4F}"
-                                            Header="Lyrics" 
-                                            IsCheckable="True" 
-                                            Command="{Binding SetPanelCommand}"
-                                            CommandParameter="Lyrics"
-                                            IsChecked="{Binding ActivePanel, Converter={StaticResource EnumComparisonConverter}, ConverterParameter=Lyrics}"
-                                            />
-                                        <controls:AppMenuItem
-                                            Icon="{ex:Icon Glyph=E90B}"
-                                            Header="Queue"
-                                            IsCheckable="True"
-                                            Command="{Binding SetPanelCommand}"
-                                            CommandParameter="Queue"
-                                            IsChecked="{Binding ActivePanel, Converter={StaticResource EnumComparisonConverter}, ConverterParameter=Queue}"
-                                            />
-                                    </controls:AppMenuItem>-->
                                     <Separator/>
                                     <controls:AppMenuItem 
                                         Icon="{ex:Icon Glyph=&#xE90F;}" 
@@ -444,8 +418,8 @@
                         VerticalAlignment="Bottom"
                         >
                         <nav:ShellTabItem TabIndex="0" Text="None" TextSize="14" IconSize="14" Spacing="8" Style="{StaticResource SubtleShellTabItem}" />
-                        <nav:ShellTabItem TabIndex="1" Icon="&#xE8E4;" Text="Lyrics" TextSize="14" IconSize="14" Spacing="8" Style="{StaticResource SubtleShellTabItem}" />
-                        <nav:ShellTabItem TabIndex="2" Icon="&#xE90B;" Text="Queue" TextSize="14" IconSize="14" Spacing="8" Style="{StaticResource SubtleShellTabItem}" />
+                        <nav:ShellTabItem TabIndex="1" Icon="&#xEC4F;" Text="Lyrics" TextSize="14" IconSize="14" Spacing="8" Style="{StaticResource SubtleShellTabItem}" />
+                        <nav:ShellTabItem TabIndex="2" Icon="&#xE8FD;" Text="Queue" TextSize="14" IconSize="14" Spacing="8" Style="{StaticResource SubtleShellTabItem}" />
                     </nav:ShellTabControl>
                     
                     <controls:AppButton 

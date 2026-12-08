@@ -36,9 +36,9 @@
                             </ComboBox>
                             <controls:AppInput 
                                 Grid.Column="2"
-                                Text="{Binding Language, UpdateSourceTrigger=PropertyChanged}"
+                                Text="{Binding Tag, UpdateSourceTrigger=PropertyChanged}"
                                 Height="32"
-                                PlaceholderText="Language or a Tag"
+                                PlaceholderText="Tag"
                                 >
                                 <controls:AppInput.BeforeContent>
                                     <StackPanel Orientation="Horizontal">
@@ -63,7 +63,6 @@
                                 Width="32"
                                 Height="32"
                                 HorizontalAlignment="Right"
-                                IsEnabled="{Binding CanDelete}"
                                 Command="{Binding ElementName=RootLyricsEditor, Path=DataContext.DeleteEntryCommand}"
                                 CommandParameter="{Binding}"
                                     />
@@ -72,41 +71,39 @@
                             Grid.Row="2"
                             x:Name="SourceArea"
                             >
-                            <!-- User Origin -->
+                            <!-- User & Embedded Origin -->
                             <TextBox 
                                 x:Name="UserEditor"
                                 Style="{DynamicResource TransparentTextInput}"
                                 BorderBrush="{DynamicResource StrokeSurface}"
                                 BorderThickness="1"
-                                Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}"
+                                Text="{Binding RawLyrics, UpdateSourceTrigger=PropertyChanged}"
                                 AcceptsReturn="True" 
                                 TextWrapping="Wrap" 
-                                Height="120"
+                                Height="200"
+                                VerticalScrollBarVisibility="Auto"
                                 />
 
-                            <!-- Embedded Origin-->
-                            <Border x:Name="EmbeddedPanel" Visibility="Collapsed"
-                                    Background="{DynamicResource BackgroundCard1}"
-                                    BorderBrush="{DynamicResource StrokeLayerCard}"
-                                    BorderThickness="1" CornerRadius="4" Padding="12">
-                                <TextBlock TextWrapping="Wrap"
-                                   Text="The lyrics will be extracted from the music file." />
-                            </Border>
-
                             <!-- File -->
-                            <StackPanel x:Name="FilePanel" Visibility="Collapsed">
+                            <Grid x:Name="FilePanel" 
+                                  Visibility="Collapsed"
+                                  ColumnDefinitions="Auto,12,*"
+                                  >
                                 <controls:AppButton
+                                    Grid.Column="0"
                                     Icon="&#xE8E5;"
                                     Text="Select file"
-                                    Height="36"
                                     Style="{StaticResource DefaultButton}"
                                     HorizontalAlignment="Left"
                                     Command="{Binding SelectExternalFileCommand}" />
-                                <TextBlock Text="{Binding Provider}"
-                                           Margin="8,6,8,0"
-                                           FontSize="13"
-                                           TextTrimming="CharacterEllipsis" />
-                            </StackPanel>
+                                <TextBlock 
+                                    Grid.Column="2"
+                                    Text="{Binding Provider}"
+                                    FontSize="13"
+                                    TextTrimming="CharacterEllipsis" 
+                                    VerticalAlignment="Center"
+                                    />
+                            </Grid>
 
                             <!-- Network -->
                             <StackPanel x:Name="NetworkPanel" Visibility="Collapsed">
@@ -119,57 +116,9 @@
                         </Grid>
                     </Grid>
                 </Border>
-
-                <!-- Multiple -->
-                <Border x:Name="MultiplePanel"
-                        Visibility="Collapsed"
-                        HorizontalAlignment="Center"
-                        Background="{DynamicResource BackgroundLayer}"
-                        Padding="8" CornerRadius="8">
-                    <StackPanel>
-                        <TextBlock Text="&#xF571;" FontFamily="Segoe Fluent Icons"
-                           FontSize="24" TextAlignment="Center" Margin="0,0,0,8" />
-                        <TextBlock Text="Multiple values" TextAlignment="Center" />
-                    </StackPanel>
-                </Border>
-
-                <!-- To Delete -->
-                <Border x:Name="DeletePanel" Visibility="Collapsed"
-                        Background="{DynamicResource BackgroundLayer}"
-                        Padding="8" CornerRadius="4" Margin="8,0">
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                        <TextBlock Text="Will be deleted on save"
-                           VerticalAlignment="Center" Margin="0,0,8,0" />
-                        <controls:AppButton
-                            Text="Undo"
-                            Height="32"
-                            Style="{StaticResource TransparentButton}"
-                            Command="{Binding DataContext.DeleteEntryCommand,
-                              RelativeSource={RelativeSource AncestorType=UserControl}}"
-                            CommandParameter="{Binding}" />
-                    </StackPanel>
-                </Border>
             </Grid>
 
             <DataTemplate.Triggers>
-                <!-- Estado multiple -->
-                <DataTrigger Binding="{Binding State}" Value="{x:Static vm:LyricsEntryState.Multiple}">
-                    <Setter TargetName="EntryCard" Property="Visibility" Value="Collapsed" />
-                    <Setter TargetName="MultiplePanel" Property="Visibility" Value="Visible" />
-                </DataTrigger>
-
-                <!-- Marcada para borrar -->
-                <DataTrigger Binding="{Binding PendingDelete}" Value="True">
-                    <Setter TargetName="EntryCard" Property="Visibility" Value="Collapsed" />
-                    <Setter TargetName="DeletePanel" Property="Visibility" Value="Visible" />
-                </DataTrigger>
-
-                <!-- Origen embedded -->
-                <DataTrigger Binding="{Binding Origin}" Value="{x:Static models:LyricsOrigin.Embedded}">
-                    <Setter TargetName="UserEditor" Property="Visibility" Value="Collapsed" />
-                    <Setter TargetName="EmbeddedPanel" Property="Visibility" Value="Visible" />
-                </DataTrigger>
-
                 <!-- Origen file -->
                 <DataTrigger Binding="{Binding Origin}" Value="{x:Static models:LyricsOrigin.File}">
                     <Setter TargetName="UserEditor" Property="Visibility" Value="Collapsed" />
@@ -181,6 +130,10 @@
                     <Setter TargetName="UserEditor" Property="Visibility" Value="Collapsed" />
                     <Setter TargetName="NetworkPanel" Property="Visibility" Value="Visible" />
                 </DataTrigger>
+
+                <DataTrigger Binding="{Binding Delete}" Value="True">
+                    <Setter TargetName="EntryCard" Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
     </UserControl.Resources>
@@ -190,30 +143,115 @@
             Grid.Row="0"
             HorizontalScrollBarVisibility="Disabled"
             VerticalScrollBarVisibility="Auto"
-            Padding="8"
+            Padding="8,0,8,8"
             >
             <StackPanel>
-                <controls:SectionTitleSeparator Title="Original" Margin="0,0,0,8" />
+                <Grid ColumnDefinitions="*,8,Auto" Margin="0,0,0,8">
+                    <controls:SectionTitleSeparator
+                        Title="Available Lyrics"
+                        />
+                    <StackPanel
+                        Grid.Column="2"
+                        Orientation="Horizontal"
+                        >
+                        <controls:AppButton
+                            Icon="&#xE710;"
+                            Text="Add Lyrics"
+                            Command="{Binding AddTranslationCommand}"
+                            >
+                            <controls:AppButton.Style>
+                                <Style TargetType="controls:AppButton" BasedOn="{StaticResource DefaultButton}">
+                                    <Setter Property="Height" Value="32"/>
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border x:Name="RootBorder"
+                                                    Background="{TemplateBinding Background}"
+                                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                                    CornerRadius="4,2,2,4"
+                                                    Padding="{TemplateBinding Padding}">
+                                                    <ContentPresenter
+                                                        HorizontalAlignment="Center"
+                                                        VerticalAlignment="Center"
+                                                        TextElement.Foreground="{TemplateBinding Foreground}"
+                                                        />
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsEnabled" Value="False">
+                                                        <Setter Property="Opacity" Value="0.5"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </controls:AppButton.Style>
+                        </controls:AppButton>
+                        <controls:AppDropdownButton 
+                            Margin="1,0,0,0"
+                            >
+                            <controls:AppDropdownButton.Style>
+                                <Style TargetType="controls:AppDropdownButton" BasedOn="{StaticResource DefaultButton}">
+                                    <Setter Property="Height" Value="32"/>
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border x:Name="RootBorder"
+                                                    Background="{TemplateBinding Background}"
+                                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                                    CornerRadius="2,4,4,2"
+                                                    Padding="{TemplateBinding Padding}">
+                                                    <ContentPresenter
+                                                        HorizontalAlignment="Center"
+                                                        VerticalAlignment="Center"
+                                                        TextElement.Foreground="{TemplateBinding Foreground}"
+                                                        />
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsEnabled" Value="False">
+                                                        <Setter Property="Opacity" Value="0.5"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </controls:AppDropdownButton.Style>
+                            <controls:AppDropdownButton.Menu>
+                                <ContextMenu>
+                                    <MenuItem Icon="{ex:Icon Glyph=E8E5}" Header="Import from file" Command="{Binding SelectExternalFileCommand}" />
+                                    <MenuItem Icon="{ex:Icon Glyph=F6FA}" Header="Search on the internet" />
+                                </ContextMenu>
+                            </controls:AppDropdownButton.Menu>
+                        </controls:AppDropdownButton>
+                    </StackPanel>
+                </Grid>
 
-                <ContentPresenter 
-                Content="{Binding DefaultLyrics}" 
-                ContentTemplate="{StaticResource LyricsEntryTemplate}"
-                />
-
-                <controls:SectionTitleSeparator Title="Translations"  Margin="0,8,0,12"/>
+                <Border
+                    Visibility="{Binding HasMultipleValues, Converter={StaticResource BooleanToVisibilityConverter}}"
+                    >
+                    <TextBlock
+                        Text="Multiple values detected"
+                        HorizontalAlignment="Center"
+                        Opacity="0.6"
+                        />
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="BorderBrush" Value="{DynamicResource StrokeLayerCard}" />
+                            <Setter Property="Background" Value="{DynamicResource BackgroundCard1}"/>
+                            <Setter Property="BorderThickness" Value="1" />
+                            <Setter Property="CornerRadius" Value="4" />
+                            <Setter Property="Padding" Value="12" />
+                        </Style>
+                    </Border.Style>
+                </Border>
 
                 <ItemsControl 
-                ItemsSource="{Binding LyricsVariants}"
-                ItemTemplate="{StaticResource LyricsEntryTemplate}" 
-                />
-
-                <controls:AppButton
-                Icon="&#xE710;"
-                Text="Add Translation"
-                Height="42"
-                Style="{StaticResource TransparentButton}"
-                Command="{Binding AddTranslationCommand}"
-                />
+                    ItemsSource="{Binding CurrentLyrics}"
+                    ItemTemplate="{StaticResource LyricsEntryTemplate}" 
+                    />
 
             </StackPanel>
         </ScrollViewer>
