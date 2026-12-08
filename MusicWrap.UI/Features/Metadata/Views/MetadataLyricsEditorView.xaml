@@ -232,7 +232,7 @@
                                 <ContextMenu>
                                     <MenuItem Icon="{ex:Icon Glyph=E8E5}" Header="Import from file" Command="{Binding SelectExternalFileCommand}" />
                                     <Separator/>
-                                    <MenuItem Icon="{ex:Icon Glyph=F6FA}" Header="Search best match" Command="{Binding SearchOnWebCommand}" />
+                                    <MenuItem Icon="{ex:Icon Glyph=F4A5}" Header="Search best match" Command="{Binding SearchOnWebCommand}" />
                                     <MenuItem Icon="{ex:Icon Glyph=F6FA}" Header="Open web search" />
                                 </ContextMenu>
                             </controls:AppDropdownButton.Menu>
