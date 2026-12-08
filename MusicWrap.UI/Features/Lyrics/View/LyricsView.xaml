@@ -59,7 +59,6 @@
                                     PreviewMouseLeftButtonUp="LyricsScrollViewer_PreviewMouseLeftButtonUp"
                                     >
                                     <TextBlock 
-                                        Text="{Binding Text}"
                                         HorizontalAlignment="Stretch"
                                         TextWrapping="Wrap"
                                         FontSize="{Binding FontSize , ElementName=LyricsViewRoot}"

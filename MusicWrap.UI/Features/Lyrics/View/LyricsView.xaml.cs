@@ -2,12 +2,12 @@
 using MusicWrap.Core.Services.Lyrics;
 using MusicWrap.UI.Features.Lyrics.Viewmodel;
 using System.ComponentModel;
-using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Media.Animation;
-using System.Windows.Media.Effects;
 using System.Windows.Threading;
 
 namespace MusicWrap.UI.Features.Lyrics.View
@@ -28,6 +28,12 @@ namespace MusicWrap.UI.Features.Lyrics.View
 
         private bool _hasBeenShown;
 
+        private SolidColorBrush _brightBrush = null!;
+        private SolidColorBrush _dimBrush = null!;
+        private SolidColorBrush _activeBrush = null!;
+        private Color _brightColor;
+        private Color _dimColor;
+
         public LyricsView()
         {
             InitializeComponent();
@@ -46,20 +52,6 @@ namespace MusicWrap.UI.Features.Lyrics.View
 
         public static readonly DependencyProperty ShowToolbarProperty =
             DependencyProperty.Register(nameof(ShowToolbar), typeof(bool), typeof(LyricsView), new PropertyMetadata(true));
-
-
-
-        //public bool BlurLyrics
-        //{
-        //    get { return (bool)GetValue(BlurLyricsProperty); }
-        //    set { SetValue(BlurLyricsProperty, value); }
-        //}
-
-        //// Using a DependencyProperty as the backing store for BlurLyrics.  This enables animation, styling, binding, etc...
-        //public static readonly DependencyProperty BlurLyricsProperty =
-        //    DependencyProperty.Register(nameof(BlurLyrics), typeof(bool), typeof(LyricsView), new PropertyMetadata(false));
-
-
 
         public bool AllowScroll
         {
@@ -127,6 +119,7 @@ namespace MusicWrap.UI.Features.Lyrics.View
 
         private void OnLoaded(object sender, RoutedEventArgs e)
         {
+            InitializeBrushes();
             _viewModel.PropertyChanged += OnViewmodelPropertyChanged;
             _hostWindow = Window.GetWindow(this);
 
@@ -138,9 +131,13 @@ namespace MusicWrap.UI.Features.Lyrics.View
             }
 
             UpdateActivation();
+
+            CompositionTarget.Rendering += OnRendering;
+            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(RenderAllLines));
         }
         private void OnUnloaded(object sender, RoutedEventArgs e)
         {
+            CompositionTarget.Rendering -= OnRendering;
             _viewModel.PropertyChanged -=
                 OnViewmodelPropertyChanged;
 
@@ -161,6 +158,9 @@ namespace MusicWrap.UI.Features.Lyrics.View
             {
                 case nameof(LyricsViewModel.ActiveIndex):
                     OnActiveIndexChanged();
+                    break;
+                case nameof(LyricsViewModel.ActiveWordIndex):
+                    UpdateActiveWordBrushes();
                     break;
                 case nameof(LyricsViewModel.Lyrics):
                     OnLyricsChanged();
@@ -195,6 +195,7 @@ namespace MusicWrap.UI.Features.Lyrics.View
         private void OnActiveIndexChanged()
         {
             UpdateLineOpacities();
+            RenderAllLines();
 
             if (!_followLyrics) return;
 
@@ -212,6 +213,7 @@ namespace MusicWrap.UI.Features.Lyrics.View
                 new Action(() =>
                 {
                     UpdateSpacers();
+                    RenderAllLines();
                     UpdateLineOpacities();
                     AlignLyrics();
                 }));
@@ -401,10 +403,114 @@ namespace MusicWrap.UI.Features.Lyrics.View
                     .ContainerFromIndex(i) is FrameworkElement container)
                 {
                     container.Opacity = i == activeIdx ? 1.0 : 0.3;
-                    //if (BlurLyrics)
-                    //    container.Effect = _followLyrics ? (i == activeIdx ? null : _textBlurEffect) : null;
                 }
             }
+        }
+        private void InitializeBrushes()
+        {
+            var baseColor = (Foreground as SolidColorBrush)?.Color ?? Colors.White;
+
+            _brightColor = baseColor;
+            _dimColor = Color.FromArgb(90, baseColor.R, baseColor.G, baseColor.B);
+
+            _brightBrush = new SolidColorBrush(_brightColor);
+            _dimBrush = new SolidColorBrush(_dimColor);
+            _activeBrush = new SolidColorBrush(_dimColor);
+        }
+        private static Color Lerp(Color a, Color b, double t)
+        {
+            t = Math.Clamp(t, 0, 1);
+            byte Mix(byte x, byte y) => (byte)(x + (y - x) * t);
+            return Color.FromArgb(Mix(a.A, b.A), Mix(a.R, b.R), Mix(a.G, b.G), Mix(a.B, b.B));
+        }
+        private void RenderAllLines()
+        {
+            var lines = _viewModel?.Lines;
+            if (lines is null) return;
+
+            int count = Math.Min(LyricsItems.Items.Count, lines.Count);
+            int active = _viewModel!.ActiveIndex;
+
+            for (int i = 0; i < count; i++)
+            {
+                if (LyricsItems.ItemContainerGenerator.ContainerFromIndex(i) is not FrameworkElement container)
+                    continue;
+
+                var tb = FindTextBlock(container);
+                if (tb is null) continue;
+
+                tb.Inlines.Clear();
+                var line = lines[i];
+
+                if (i == active && line.Words.Count > 1)
+                {
+                    foreach (var word in line.Words)
+                        tb.Inlines.Add(new Run(word.Text) { Foreground = _dimBrush });
+
+                    ApplyWordBrushes(tb);
+                }
+                else
+                {
+                    tb.Inlines.Add(new Run(line.Text)); // hereda Foreground
+                }
+            }
+        }
+        private void UpdateActiveWordBrushes()
+        {
+            var idx = _viewModel.ActiveIndex;
+            var lines = _viewModel.Lines;
+            if (idx < 0 || idx >= lines.Count) return;
+            if (lines[idx].Words.Count <= 1) return;
+
+            if (LyricsItems.ItemContainerGenerator.ContainerFromIndex(idx) is not FrameworkElement container)
+                return;
+
+            var tb = FindTextBlock(container);
+            if (tb is null) return;
+
+            ApplyWordBrushes(tb);
+        }
+
+        private void ApplyWordBrushes(TextBlock tb)
+        {
+            int activeWord = _viewModel.ActiveWordIndex;
+
+            for (int i = 0; i < tb.Inlines.Count; i++)
+            {
+                if (tb.Inlines.ElementAt(i) is not Run run) continue;
+
+                run.Foreground = i < activeWord ? _brightBrush
+                               : i == activeWord ? _activeBrush
+                               : _dimBrush;
+            }
+
+            if (activeWord >= 0)
+                _activeBrush.Color = Lerp(_dimColor, _brightColor, _viewModel.GetActiveWordProgress());
+        }
+
+        private void OnRendering(object? sender, EventArgs e)
+        {
+            if (!_isActive || !IsVisible) return;
+
+            var idx = _viewModel.ActiveIndex;
+            var lines = _viewModel.Lines;
+            if (idx < 0 || idx >= lines.Count) return;
+            if (lines[idx].Words.Count <= 1) return;
+
+            _activeBrush.Color = Lerp(_dimColor, _brightColor, _viewModel.GetActiveWordProgress());
+        }
+
+        private static TextBlock? FindTextBlock(DependencyObject root)
+        {
+            if (root is TextBlock tb) return tb;
+
+            int count = VisualTreeHelper.GetChildrenCount(root);
+            for (int i = 0; i < count; i++)
+            {
+                var found = FindTextBlock(VisualTreeHelper.GetChild(root, i));
+                if (found is not null) return found;
+            }
+            return null;
         }
         #endregion
         #region Animation

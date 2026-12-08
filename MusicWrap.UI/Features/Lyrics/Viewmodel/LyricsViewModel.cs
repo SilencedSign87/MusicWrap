@@ -46,6 +46,9 @@ namespace MusicWrap.UI.Features.Lyrics.Viewmodel
         [ObservableProperty, NotifyPropertyChangedFor(nameof(CanSeek))]
         public partial int ActiveIndex { get; set; } = -1;
         [ObservableProperty]
+        public partial int ActiveWordIndex { get; set; } = -1;
+
+        [ObservableProperty]
         public partial bool HasLyrics { get; set; }
 
         [ObservableProperty, NotifyPropertyChangedFor(nameof(CanSeek))]
@@ -59,7 +62,7 @@ namespace MusicWrap.UI.Features.Lyrics.Viewmodel
 
         public bool CanSeek => HasSyncedLyrics && Lyrics != null && Lyrics.Lines.Count > 0;
 
-        public IReadOnlyList<LyricLine> Lines => Lyrics?.Lines ?? [];
+        public IReadOnlyList<LyricsLine> Lines => Lyrics?.Lines ?? [];
 
         public LyricsViewModel(LyricsProviderService provider, MusicPlayerService player, TrackActionService trackActionService, IUIDispatcher dispatcher, IMessenger messenger)
         {
@@ -106,6 +109,28 @@ namespace MusicWrap.UI.Features.Lyrics.Viewmodel
             _loadVersion++;
         }
 
+        public double GetActiveWordProgress()
+        {
+            if (Lyrics == null) return 1;
+
+            var idx = ActiveIndex;
+            var wi = ActiveWordIndex;
+            if (idx < 0 || idx >= Lyrics.Lines.Count) return 1;
+
+            var line = Lyrics.Lines[idx];
+            if (wi < 0 || wi >= line.Words.Count) return 1;
+
+            var start = line.Words[wi].Timestamp;
+            var end = wi + 1 < line.Words.Count
+                ? line.Words[wi + 1].Timestamp
+                : (idx + 1 < Lyrics.Lines.Count ? Lyrics.Lines[idx + 1].Timestamp : start);
+
+            var duration = (end - start).TotalSeconds;
+            if (duration <= 0) return 1;
+
+            return Math.Clamp((PredictedPosition() - start.TotalSeconds) / duration, 0, 1);
+        }
+
         private void Subscribe()
         {
             if (_subscribed) return;
@@ -131,6 +156,7 @@ namespace MusicWrap.UI.Features.Lyrics.Viewmodel
             var target = Lyrics.Lines[index].Timestamp.TotalSeconds;
             _player.Seek(target);
             ActiveIndex = index;
+            UpdateActiveWordIndex(TimeSpan.FromSeconds(target));
         }
 
         #region Relay Commands
@@ -184,7 +210,7 @@ namespace MusicWrap.UI.Features.Lyrics.Viewmodel
         {
             _lastEnginePosition = pos;
             _lastEngineAtUtc = DateTime.UtcNow;
-            UpdateActiveIndexImmediate();
+            UpdateActiveState();
             ScheduleNext();
         });
         private void OnPlaybackStateChanged(object? s, ManagedBass.PlaybackState st)
@@ -231,8 +257,10 @@ namespace MusicWrap.UI.Features.Lyrics.Viewmodel
                 HasLyrics = p.HasContent;
                 HasSyncedLyrics = p.IsSynced;
                 ActiveIndex = -1;
+                ActiveWordIndex = -1;
                 SyncBaseline();
-                UpdateActiveIndexImmediate();
+                //UpdateActiveIndexImmediate();
+                UpdateActiveState();
                 ScheduleNext();
             }
             finally
@@ -241,34 +269,80 @@ namespace MusicWrap.UI.Features.Lyrics.Viewmodel
             }
 
         }
-        private void UpdateActiveIndexImmediate()
+        //private void UpdateActiveIndexImmediate()
+        //{
+        //    OnPropertyChanged(nameof(CanSeek));
+        //    if (Lyrics == null || !Lyrics.IsSynced || Lyrics.Lines.Count == 0) return;
+        //    var idx = LyricsParser.FindActiveIndex(Lyrics.Lines, TimeSpan.FromSeconds(PredictedPosition()));
+        //    if (idx != ActiveIndex) ActiveIndex = idx;
+        //}
+        private void UpdateActiveState()
         {
             OnPropertyChanged(nameof(CanSeek));
-            if (Lyrics == null || !Lyrics.IsSynced || Lyrics.Lines.Count == 0) return;
-            var idx = LyricsParser.FindActiveIndex(Lyrics.Lines, TimeSpan.FromSeconds(PredictedPosition()));
+
+            if (Lyrics == null || !Lyrics.IsSynced || Lyrics.Lines.Count == 0)
+            {
+                ActiveIndex = -1;
+                ActiveWordIndex = -1;
+                return;
+            }
+
+            var position = TimeSpan.FromSeconds(PredictedPosition());
+            var idx = LyricsParser.FindActiveIndex(Lyrics.Lines, position);
             if (idx != ActiveIndex) ActiveIndex = idx;
+
+            UpdateActiveWordIndex(position);
+        }
+        private void UpdateActiveWordIndex(TimeSpan position)
+        {
+            var idx = ActiveIndex;
+            var wordIdx = -1;
+
+            if (Lyrics != null && idx >= 0 && idx<Lyrics.Lines.Count)
+                wordIdx = LyricsParser.FindActiveWordIndex(Lyrics.Lines[idx], position);
+
+            if (wordIdx != ActiveWordIndex) ActiveWordIndex = wordIdx;
         }
         private void ScheduleNext()
         {
             _scheduler.Stop();
             if (!HasSyncedLyrics || !_isPlaying || Lyrics == null || Lyrics.Lines.Count == 0) return;
             var now = PredictedPosition();
-            int nextIdx = ActiveIndex + 1;
-            if (nextIdx < Lyrics.Lines.Count && Lyrics.Lines[nextIdx].Timestamp.TotalSeconds <= now)
+            //int nextIdx = ActiveIndex + 1;
+            //if (nextIdx < Lyrics.Lines.Count && Lyrics.Lines[nextIdx].Timestamp.TotalSeconds <= now)
+            UpdateActiveState();
+
+            double? nextAt = null;
+
+            // next Line
+            if (ActiveIndex + 1 < Lyrics.Lines.Count)
+                nextAt = Lyrics.Lines[ActiveIndex + 1].Timestamp.TotalSeconds;
+
+            // next word
+            if (ActiveIndex >= 0)
             {
-                UpdateActiveIndexImmediate();
-                nextIdx = ActiveIndex + 1;
+                var words = Lyrics.Lines[ActiveIndex].Words;
+                for (int i = 0; i < words.Count; i++)
+                {
+                    var t = words[i].Timestamp.TotalSeconds;
+                    if (t > now)
+                    {
+                        nextAt = nextAt.HasValue ? Math.Min(nextAt.Value, t) : t;
+                        break;
+                    }
+                }
             }
-            if (nextIdx >= Lyrics.Lines.Count) return;
-            var delta = Lyrics.Lines[nextIdx].Timestamp.TotalSeconds - now;
-            var interval = TimeSpan.FromSeconds(Math.Clamp(delta, 0.01, 5.0));
+
+            if (nextAt is not { } target) return;
+
+            var interval = TimeSpan.FromSeconds(Math.Clamp(target - now, 0.01, 5.0));
             _scheduler.Interval = interval;
             _scheduler.Start();
         }
         private void OnSchedulerTick(object? s, EventArgs e)
         {
             _scheduler.Stop();
-            UpdateActiveIndexImmediate();
+            UpdateActiveState();
             ScheduleNext();
         }
 

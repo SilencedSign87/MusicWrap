@@ -10,6 +10,7 @@ namespace MusicWrap.Core.Services.Lyrics
     {
         private const string InitialLineFallback = "♪";
         private static readonly Regex TimeTagRegex = new(@"\[(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?\]", RegexOptions.Compiled);
+        private static readonly Regex WordTagRegex = new(@"<(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?>", RegexOptions.Compiled);
         private static readonly Regex OffsetRegex = new(@"\[offset:\s*([+-]?\d+)\]", RegexOptions.IgnoreCase | RegexOptions.Compiled);
         private static readonly HashSet<string> IgnoredHeaders = new(StringComparer.OrdinalIgnoreCase) { "ti", "ar", "al", "by", "ve", "length" };
 
@@ -21,7 +22,7 @@ namespace MusicWrap.Core.Services.Lyrics
             var mOff = OffsetRegex.Match(raw);
             if (mOff.Success) int.TryParse(mOff.Groups[1].Value, out offsetMs);
 
-            var lines = new List<LyricLine>();
+            var lines = new List<LyricsLine>();
             bool anySync = false;
 
             foreach (var rawLine in raw.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries))
@@ -36,53 +37,109 @@ namespace MusicWrap.Core.Services.Lyrics
                     if (IgnoredHeaders.Contains(header) || line.StartsWith("[offset:", StringComparison.OrdinalIgnoreCase))
                         continue;
                 }
+                
+                var lineTags = TimeTagRegex.Matches(line);
+                if (lineTags.Count == 0) continue;
 
-                var matches = TimeTagRegex.Matches(line);
-                if (matches.Count == 0) continue;
+                var content = TimeTagRegex.Replace(line, "").Trim();
 
-                var text = TimeTagRegex.Replace(line, "").Trim();
-                foreach (Match m in matches)
+                foreach (Match m in lineTags)
                 {
-                    if (!int.TryParse(m.Groups[1].Value, out var min)) continue;
-                    if (!int.TryParse(m.Groups[2].Value, out var sec)) continue;
-                    int ms = 0;
-                    if (m.Groups[3].Success)
-                    {
-                        var frac = m.Groups[3].Value; // .5 -> 500, .50 -> 500, .123 -> 123
-                        if (frac.Length == 1) ms = int.Parse(frac) * 100;
-                        else if (frac.Length == 2) ms = int.Parse(frac) * 10;
-                        else ms = int.Parse(frac);
-                    }
-                    var ts = new TimeSpan(0, 0, min, sec, ms).Add(TimeSpan.FromMilliseconds(offsetMs));
-                    if (ts < TimeSpan.Zero) ts = TimeSpan.Zero;
-                    lines.Add(new LyricLine(ts, text));
+                    if (!TryGetTime(m, out var rel)) continue;
+                    var lineTs = WithOffset(rel, offsetMs);
+                    lines.Add(new LyricsLine(lineTs, ParseWords(content, lineTs, offsetMs)));
                     anySync = true;
                 }
             }
-            if (!anySync) return new ParsedLyrics(false, Array.Empty<LyricLine>(), raw, source, offsetMs);
-            //lines.Sort((a, b) => a.Timestamp.CompareTo(b.Timestamp));
+
+            if (!anySync) return new ParsedLyrics(false, Array.Empty<LyricsLine>(), raw, source, offsetMs);
+
             if (lines[0].Timestamp > TimeSpan.Zero)
-                lines.Insert(0, new LyricLine(TimeSpan.Zero, InitialLineFallback));
+                lines.Insert(0, new LyricsLine(TimeSpan.Zero, [new LyricsWord(TimeSpan.Zero, InitialLineFallback)]));
+
             lines = ClearLines(lines);
             return new ParsedLyrics(true, lines, raw, source, offsetMs);
         }
-        public static int FindActiveIndex(IReadOnlyList<LyricLine> lines, TimeSpan position)
+        private static IReadOnlyList<LyricsWord> ParseWords(string content, TimeSpan lineTs, int offsetMs)
+        {
+            var wordTags = WordTagRegex.Matches(content);
+
+            if (wordTags.Count == 0)
+                return [new LyricsWord(lineTs, content)];
+
+            var words = new List<LyricsWord>(wordTags.Count + 1);
+
+            if (wordTags[0].Index > 0)
+            {
+                var prefix = content[..wordTags[0].Index];
+                if (!string.IsNullOrWhiteSpace(prefix))
+                    words.Add(new LyricsWord(lineTs, prefix));
+            }
+
+            for (int i = 0; i < wordTags.Count; i++)
+            {
+                var m = wordTags[i];
+                int start = m.Index + m.Length;
+                int end = i + 1 < wordTags.Count ? wordTags[i + 1].Index : content.Length;
+                var text = content[start..end];
+
+                if (!TryGetTime(m, out var rel)) continue;
+                words.Add(new LyricsWord(WithOffset(rel, offsetMs), text));
+            }
+
+            return words;
+        }
+
+        public static int FindActiveIndex(IReadOnlyList<LyricsLine> lines, TimeSpan position)
         {
             int lo = 0, hi = lines.Count - 1, res = -1;
             while (lo <= hi) { int mid = (lo + hi) / 2; if (lines[mid].Timestamp <= position) { res = mid; lo = mid + 1; } else hi = mid - 1; }
             return res;
         }
 
-        private static List<LyricLine> ClearLines(List<LyricLine> sorted)
+        public static int FindActiveWordIndex(LyricsLine line, TimeSpan position)
         {
-            // duplicate timestamps
+            var words = line.Words;
+            int lo = 0, hi = words.Count - 1, res = -1;
+            while (lo <= hi) { int mid = (lo + hi) / 2; if (words[mid].Timestamp <= position) { res = mid; lo = mid + 1; } else hi = mid - 1; }
+            return res;
+        }
+        private static bool TryGetTime(Match m, out TimeSpan ts)
+        {
+            ts = default;
+            if (!int.TryParse(m.Groups[1].Value, out var min)) return false;
+            if (!int.TryParse(m.Groups[2].Value, out var sec)) return false;
+
+            int ms = 0;
+            if (m.Groups[3].Success)
+            {
+                var frac = m.Groups[3].Value;
+                ms = frac.Length switch
+                {
+                    1 => int.Parse(frac) * 100,
+                    2 => int.Parse(frac) * 10,
+                    _ => int.Parse(frac)
+                };
+            }
+            ts = new TimeSpan(0, 0, min, sec, ms);
+            return true;
+        }
+
+        private static TimeSpan WithOffset(TimeSpan ts, int offsetMs)
+        {
+            var result = ts.Add(TimeSpan.FromMilliseconds(offsetMs));
+            return result < TimeSpan.Zero ? TimeSpan.Zero : result;
+        }
+
+        private static List<LyricsLine> ClearLines(List<LyricsLine> sorted)
+        {
             const int maxIter = 10;
             for (int iter = 0; iter < maxIter; iter++)
             {
                 sorted.Sort((a, b) => a.Timestamp.CompareTo(b.Timestamp));
                 bool anyGroup = false;
                 bool anyStagger = false;
-                var next = new List<LyricLine>(sorted.Count);
+                var next = new List<LyricsLine>(sorted.Count);
                 int i = 0;
                 while (i < sorted.Count)
                 {
@@ -109,20 +166,14 @@ namespace MusicWrap.Core.Services.Lyrics
                             else
                             {
                                 for (int k = 0; k < nonEmpty.Count; k++)
-                                {
-                                    var ts = k == 0 ? nonEmpty[k].Timestamp : nonEmpty[k].Timestamp.Add(TimeSpan.FromSeconds(k));
-                                    next.Add(new LyricLine(ts, nonEmpty[k].Text));
-                                }
+                                    next.Add(Shift(nonEmpty[k], k));
                                 anyStagger = true;
                             }
                         }
                         else if (nonEmpty.Count > 0)
                         {
                             for (int k = 0; k < nonEmpty.Count; k++)
-                            {
-                                var ts = k == 0 ? nonEmpty[k].Timestamp : nonEmpty[k].Timestamp.Add(TimeSpan.FromSeconds(k));
-                                next.Add(new LyricLine(ts, nonEmpty[k].Text));
-                            }
+                                next.Add(Shift(nonEmpty[k], k));
                             anyStagger = true;
                         }
                         else
@@ -138,6 +189,16 @@ namespace MusicWrap.Core.Services.Lyrics
             }
             sorted.Sort((a, b) => a.Timestamp.CompareTo(b.Timestamp));
             return sorted;
+        }
+        private static LyricsLine Shift(LyricsLine line, int seconds)
+        {
+            if (seconds == 0) return line;
+            var delta = TimeSpan.FromSeconds(seconds);
+            return line with
+            {
+                Timestamp = line.Timestamp.Add(delta),
+                Words = line.Words.Select(w => w with { Timestamp = w.Timestamp.Add(delta) }).ToList()
+            };
         }
     }
 }
