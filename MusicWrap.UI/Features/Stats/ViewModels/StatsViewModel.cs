@@ -110,9 +110,10 @@ namespace MusicWrap.UI.Features.Stats.ViewModels
 
                 }
             }
-            catch (Exception ex)
+            catch
             {
                 Debug.WriteLine("Error loading stats");
+                RecentHistory.Clear();
             }
 
         }
