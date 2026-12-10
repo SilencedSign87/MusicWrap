@@ -82,7 +82,7 @@ namespace MusicWrap.UI
                             .GetAwaiter().GetResult();
 
                     // Event Flush
-                    Services.GetRequiredService<PlaybackEventsService>()
+                    Services.GetRequiredService<PlaybackHistoryService>()
                             .DisposeAsync()
                             .AsTask()
                             .GetAwaiter().GetResult();

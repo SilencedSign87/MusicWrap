@@ -62,6 +62,13 @@ namespace MusicWrap.Data.User.Models
             get => _preferredOutputMode;
             set => SetProperty(ref _preferredOutputMode, value);
         }
+        private int _playedThresholdSeconds = 10;
+        [Key(7)]
+        public int PlayedThresholdSeconds
+        {
+            get => _playedThresholdSeconds;
+            set => SetProperty(ref _playedThresholdSeconds, Math.Max(1, value));
+        }
     }
 
     public enum OutputMode

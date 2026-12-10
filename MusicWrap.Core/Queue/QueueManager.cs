@@ -112,13 +112,36 @@ namespace MusicWrap.Core.Queue
         }
         public void AddNext(IEnumerable<PlaybackQueueItem> items)
         {
-            var insertAt = (_currentIndex >= 0 && _currentIndex < _internalItems.Count)
-                ? _currentIndex + 1
-                : _internalItems.Count;
-            foreach (var item in items)
-                _internalItems.Insert(insertAt++, item);
-            ResetShuffle();
+            var list = items as IList<PlaybackQueueItem> ?? items.ToList();
+            if (list.Count == 0) return;
+
+            bool hasCurrent = _currentIndex >= 0 && _currentIndex < _internalItems.Count;
+            int blockStart = hasCurrent ? _currentIndex + 1 : _internalItems.Count;
+            int oldCount = _internalItems.Count;
+
+             // real queue
+            for (int i = 0; i < list.Count; i++)
+                _internalItems.Insert(blockStart + i, list[i]);
+
+            // effective queue
+            if (IsShuffleEnabled && _shuffleOrder.Count == oldCount)
+            {
+                // remap indices
+                for (int i = 0; i < _shuffleOrder.Count; i++)
+                    if (_shuffleOrder[i] >= blockStart)
+                        _shuffleOrder[i] += list.Count;
+
+                int orderInsertAt = hasCurrent ? _shuffleCursor + 1 : 0;
+                _shuffleOrder.InsertRange(orderInsertAt, Enumerable.Range(blockStart, list.Count));
+            }
+            else if (IsShuffleEnabled)
+            {
+                // reconstruct shuffle order if the current shuffle order is not valid
+                ResetShuffle();
+            }
+
             OnQueueChanged();
+
         }
         public void AddLast(IEnumerable<PlaybackQueueItem> items)
         {

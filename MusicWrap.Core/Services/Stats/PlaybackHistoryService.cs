@@ -5,20 +5,21 @@ using TagLib.Ape;
 
 namespace MusicWrap.Core.Services.Stats
 {
-    public sealed class PlaybackEventsService : IAsyncDisposable
+    public sealed class PlaybackHistoryService : IAsyncDisposable
     {
-        private readonly Channel<PlaybackEvent> _channel;
+        private readonly Channel<PlayedTrackEvent> _channel;
         private readonly Task _worker;
-        private readonly PlaybackEventWorker _processor;
+
+        private readonly PlaybackHistoryWriter _writer;
         private long _droppedEvents;
 
         public long DroppedEvents => Interlocked.Read(ref _droppedEvents);
 
-        public PlaybackEventsService(PlaybackEventWorker processor)
+        public PlaybackHistoryService(PlaybackHistoryWriter processor)
         {
-            _processor = processor;
+            _writer = processor;
 
-            _channel = Channel.CreateBounded<PlaybackEvent>(
+            _channel = Channel.CreateBounded<PlayedTrackEvent>(
                 new BoundedChannelOptions(2000)
                 {
                     SingleReader = true,
@@ -27,10 +28,10 @@ namespace MusicWrap.Core.Services.Stats
                     AllowSynchronousContinuations = false
                 });
 
-            _worker = Task.Run(ProcessAsync);
+            _worker = Task.Run(() => _writer.RunAsync(_channel.Reader));
         }
 
-        public bool Publish(PlaybackEvent playbackEvent)
+        public bool Publish(PlayedTrackEvent playbackEvent)
         {
             if (_channel.Writer.TryWrite(playbackEvent))
                 return true;
@@ -38,11 +39,6 @@ namespace MusicWrap.Core.Services.Stats
             Interlocked.Increment(ref _droppedEvents);
 
             return false;
-        }
-
-        private async Task ProcessAsync()
-        {
-            await _processor.RunAsync(_channel.Reader);
         }
 
         public async ValueTask DisposeAsync()
@@ -53,37 +49,31 @@ namespace MusicWrap.Core.Services.Stats
         }
     }
 
-    public sealed class PlaybackEventWorker
+    public sealed class PlaybackHistoryWriter
     {
         private readonly string _connectionString;
         private readonly ILogger _logger;
         private const int BatchSize = 100;
         private static readonly TimeSpan FlushInterval = TimeSpan.FromSeconds(5);
 
-        static PlaybackEventWorker()
-        {
-            SQLitePCL.Batteries_V2.Init();
-        }
+        static PlaybackHistoryWriter() => SQLitePCL.Batteries_V2.Init();
 
-        public PlaybackEventWorker(string connectionString, ILogger<PlaybackEventWorker> logger)
+
+        public PlaybackHistoryWriter(string connectionString, ILogger<PlaybackHistoryWriter> logger)
         {
             _connectionString = connectionString;
             _logger = logger;
         }
 
-        public async Task RunAsync(ChannelReader<PlaybackEvent> reader)
+        public async Task RunAsync(ChannelReader<PlayedTrackEvent> reader)
         {
             try
             {
-
-
                 await using var connection = new SqliteConnection(_connectionString);
-
                 await connection.OpenAsync();
+                await PlaybackHistorySchema.EnsureAsync(connection);
 
-                await PlaybackEventWorker.InitializeDatabaseAsync(connection);
-
-                var batch = new List<PlaybackEvent>(BatchSize);
+                var batch = new List<PlayedTrackEvent>(BatchSize);
 
                 using var timer = new PeriodicTimer(FlushInterval);
 
@@ -93,6 +83,7 @@ namespace MusicWrap.Core.Services.Stats
                 while (true)
                 {
                     var completed = await Task.WhenAny(readTask, timerTask);
+
                     if (completed == readTask)
                     {
                         if (!await readTask) break;
@@ -127,13 +118,13 @@ namespace MusicWrap.Core.Services.Stats
 
                 }
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 _logger.LogError(ex, "Error occurred while processing playback events");
             }
         }
 
-        private async Task FlushSafelyAsync(SqliteConnection connection, List<PlaybackEvent> batch)
+        private async Task FlushSafelyAsync(SqliteConnection connection, List<PlayedTrackEvent> batch)
         {
             if (batch.Count == 0) return;
 
@@ -150,7 +141,7 @@ namespace MusicWrap.Core.Services.Stats
             }
         }
 
-        private async Task PersistBatchAsync(SqliteConnection connection, List<PlaybackEvent> batch)
+        private async Task PersistBatchAsync(SqliteConnection connection, List<PlayedTrackEvent> batch)
         {
             await using var transaction = await connection.BeginTransactionAsync();
 
@@ -159,34 +150,17 @@ namespace MusicWrap.Core.Services.Stats
             command.Transaction = (SqliteTransaction)transaction;
 
             command.CommandText = """
-                INSERT OR IGNORE INTO playback_events
-                (
-                    event_type,
-                    track_id,
-                    timestamp,
-                    position_ms
-                )
-                VALUES
-                (
-                    $type,
-                    $track,
-                    $timestamp,
-                    $position
-                );
+                INSERT INTO played_tracks (track_id, played_at)
+                VALUES ($track, $playedAt);
                 """;
 
-            var type = command.Parameters.Add("$type", SqliteType.Integer);
             var track = command.Parameters.Add("$track", SqliteType.Integer);
-            var timestamp = command.Parameters.Add("$timestamp", SqliteType.Integer);
-            var position = command.Parameters.Add("$position", SqliteType.Integer);
+            var playedAt = command.Parameters.Add("$playedAt", SqliteType.Integer);
 
             foreach (var item in batch)
             {
-                type.Value = (int)item.Type;
                 track.Value = item.TrackId;
-                timestamp.Value = item.Timestamp;
-                position.Value = (object?)item.PositionMs ?? DBNull.Value;
-
+                playedAt.Value = item.Timestamp;
                 await command.ExecuteNonQueryAsync();
             }
 

@@ -19,6 +19,7 @@ using MusicWrap.UI.Features.Providers.Views;
 using MusicWrap.UI.Features.Settings.ViewModels;
 using MusicWrap.UI.Features.Settings.Views;
 using MusicWrap.UI.Features.Stats.View;
+using MusicWrap.UI.Features.Stats.ViewModels;
 using MusicWrap.UI.Services;
 using MusicWrap.UI.Shared.Controls.ViewModel;
 using MusicWrap.UI.Shared.Services;
@@ -84,6 +85,7 @@ public static class ServiceRegistration
         services.AddTransient<NowPlayingViewModel>();
         services.AddTransient<FullscreenWindowViewModel>();
         services.AddSingleton<LyricsViewModel>();
+        services.AddTransient<StatsViewModel>();
 
         services.AddScoped<InformationWindowViewModel>();
         services.AddScoped<MetadataEditorWorkspace>();

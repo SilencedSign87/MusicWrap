@@ -103,14 +103,16 @@ namespace MusicWrap.Core.DI
 
             // stats
             var databasePath = Path.Combine(MusicWrapDirectories.ApplicationDirectory, "Stats", "playback_events.db");
-
             Directory.CreateDirectory(Path.GetDirectoryName(databasePath)!);
             var connectionString = $"Data Source={databasePath};Pooling=True";
 
-            services.AddSingleton<PlaybackEventWorker>(
-                sp => new PlaybackEventWorker(connectionString, sp.GetRequiredService<ILogger<PlaybackEventWorker>>())
+            services.AddSingleton<PlaybackHistoryWriter>(
+                sp => new PlaybackHistoryWriter(connectionString, sp.GetRequiredService<ILogger<PlaybackHistoryWriter>>())
             );
-            services.AddSingleton<PlaybackEventsService>();
+            services.AddSingleton<PlaybackHistoryService>();
+            services.AddSingleton<PlaybackStatsService>(
+                sp => new PlaybackStatsService(connectionString, sp.GetRequiredService<ILogger<PlaybackStatsService>>())
+             );
 
 
             return services;

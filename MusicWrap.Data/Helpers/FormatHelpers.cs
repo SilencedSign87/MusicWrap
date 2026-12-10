@@ -60,6 +60,40 @@ namespace MusicWrap.Data.Helpers
         {
             return AppStringPool.Intern(dateTime.ToString("yyyy-MM-dd HH:mm:ss")) ?? "";
         }
+        public static string FormatDate(DateTime dateTime)
+        {
+            return AppStringPool.Intern(dateTime.ToString("dd-MM-yyyy")) ?? "";
+        }
+        public static string FormatTime(DateTime dateTime)
+        {
+            return AppStringPool.Intern(dateTime.ToString("HH:mm")) ?? "";
+        }
+
+        public static string FormatRelativeTime(TimeSpan elapsed)
+        {
+            if (elapsed < TimeSpan.Zero) elapsed = TimeSpan.Zero;
+
+            if (elapsed.TotalSeconds < 60)
+                return FormatUnit((int)elapsed.TotalSeconds, "second");
+            if (elapsed.TotalMinutes < 60)
+                return FormatUnit((int)elapsed.TotalMinutes, "minute");
+            if (elapsed.TotalHours < 24)
+                return FormatUnit((int)elapsed.TotalHours, "hour");
+            if (elapsed.TotalDays < 7)
+                return FormatUnit((int)elapsed.TotalDays, "day");
+            if (elapsed.TotalDays < 30)
+                return FormatUnit((int)(elapsed.TotalDays / 7), "week");
+            if (elapsed.TotalDays < 365)
+                return FormatUnit((int)(elapsed.TotalDays / 30), "month");
+            return FormatUnit((int)(elapsed.TotalDays / 365), "year");
+        }
+
+        private static string FormatUnit(int value, string unit)
+        {
+            var s = value == 1 ? unit : unit + "s";
+            return AppStringPool.Intern($"{value} {s}") ?? "";
+        }
+
         public static string FormatFileExtension(string? filePath)
         {
             if (string.IsNullOrWhiteSpace(filePath)) return "";

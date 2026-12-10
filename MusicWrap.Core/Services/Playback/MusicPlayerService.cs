@@ -30,11 +30,11 @@ namespace MusicWrap.Core.Services.Playback
         private ISaveCoordinator? _saveCoordinator;
 
 
-        private readonly PlaybackEventsService _playbackEventsService;
-        private int _eventTrackId;
-        private long _eventLastPositionMs;
-        private bool _eventTrackCompleted;
-        private bool _suppressPlaybackEvents;
+        private readonly PlaybackHistoryService _playbackHistoryService;
+        private readonly SyncProcedure _playedSync;
+        private int _playedTrackId;
+        private int _playEventPublished; // 0/1 interlocked
+        private int PlayedThresholdSeconds => Math.Max(1, _userSettings.Playback.PlayedThresholdSeconds);
 
 
         private const int MaxErrorCount = 5;
@@ -191,7 +191,7 @@ namespace MusicWrap.Core.Services.Playback
             ILogger<MusicPlayerService> logger,
             IUIDispatcher dispatcher,
             MusicWrapSettings userSettings,
-            PlaybackEventsService playbackEventsService
+            PlaybackHistoryService playbackEventsService
             )
         {
             _library = library;
@@ -202,7 +202,9 @@ namespace MusicWrap.Core.Services.Playback
             _logger = logger;
             _dispatcher = dispatcher;
             _userSettings = userSettings;
-            _playbackEventsService = playbackEventsService;
+            _playbackHistoryService = playbackEventsService;
+
+            _playedSync = OnPlayedThresholdReached;
 
             _audioEngine = new AudioEngine();
 
@@ -372,7 +374,8 @@ namespace MusicWrap.Core.Services.Playback
             bool wasPaused = _playbackState == PlaybackState.Paused;
             SetPlaybackState(PlaybackState.Playing);
 
-            if (wasPaused) PublishPlaybackEvent(PlaybackEventType.TrackResumed);
+            if (CurrentPosition >= PlayedThresholdSeconds)
+                MarkPlayed();
 
             EnqueueSave(SaveKind.Playback);
         }
@@ -386,7 +389,6 @@ namespace MusicWrap.Core.Services.Playback
             _trackedPositon = GetEffectivePosition();
             _dispatcher.Invoke(() => PositionChanged?.Invoke(this, _trackedPositon));
             SetPlaybackState(PlaybackState.Paused);
-            PublishPlaybackEvent(PlaybackEventType.TrackPaused);
             EnqueueSave(SaveKind.Playback);
         }
 
@@ -404,43 +406,31 @@ namespace MusicWrap.Core.Services.Playback
 
         public void Stop(bool hardStop = false)
         {
-            var previousSuppress = _suppressPlaybackEvents;
-            _suppressPlaybackEvents = true;
+            Pause();
+            Seek(0.0);
+            SetPlaybackState(PlaybackState.Stopped);
 
-            try
+            if (hardStop)
             {
+                _trackedPositon = 0.0;
+                _trackedPositionUtc = DateTime.MinValue;
 
-                Pause();
-                Seek(0.0);
-                SetPlaybackState(PlaybackState.Stopped);
-
-                if (hardStop)
+                int currentStream;
+                int preloadedStream;
+                lock (_audioStateLock)
                 {
-                    _trackedPositon = 0.0;
-                    _trackedPositionUtc = DateTime.MinValue;
-
-                    int currentStream;
-                    int preloadedStream;
-                    lock (_audioStateLock)
-                    {
-                        currentStream = _currentStream;
-                        _currentStream = 0;
-                        preloadedStream = _preloadedStream;
-                        _preloadedStream = 0;
-                        _preloadedQueueItem = null;
-                    }
-                    if (currentStream != 0) _audioEngine.DetachTrack(currentStream);
-                    FreeStream(currentStream);
-                    _currentTrackDuration = 0.0;
-                    FreeStream(preloadedStream);
-
-                    _audioEngine.StopMixer();
+                    currentStream = _currentStream;
+                    _currentStream = 0;
+                    preloadedStream = _preloadedStream;
+                    _preloadedStream = 0;
+                    _preloadedQueueItem = null;
                 }
+                if (currentStream != 0) _audioEngine.DetachTrack(currentStream);
+                FreeStream(currentStream);
+                _currentTrackDuration = 0.0;
+                FreeStream(preloadedStream);
 
-            }
-            finally
-            {
-                _suppressPlaybackEvents = previousSuppress;
+                _audioEngine.StopMixer();
             }
 
             EnqueueSave(SaveKind.Playback);
@@ -505,7 +495,10 @@ namespace MusicWrap.Core.Services.Playback
                 _trackedPositionUtc = DateTime.UtcNow;
 
                 _dispatcher.Invoke(() => PositionChanged?.Invoke(this, target)); // update position immediately after seek
-                PublishPlaybackEvent(PlaybackEventType.TrackSeeked);
+
+                if (IsPlaying && target >= PlayedThresholdSeconds)
+                    MarkPlayed();
+
                 EnqueueSave(SaveKind.Playback);
             }
             else
@@ -631,6 +624,17 @@ namespace MusicWrap.Core.Services.Playback
             if (items.Count == 0) return;
             _queue.AddNext(items!);
             EnqueueSave(SaveKind.Playback);
+        }
+        public void AddToNextAndPlay(IEnumerable<int> TrackIds)
+        {
+            var items = TrackIds
+                .Select(CreateQueueItemFromTrackId)
+                .Where(item => item != null)
+                .ToList();
+            if (items.Count == 0) return;
+            _queue.AddNext(items!);
+            EnqueueSave(SaveKind.Playback);
+            PlayIndex(_queue.CurrentIndex + 1);
         }
         public void SetQueue(IEnumerable<int> TrackIds, bool CalculateNewIndex = false)
         {
@@ -1039,50 +1043,37 @@ namespace MusicWrap.Core.Services.Playback
         }
 
         #region Playback Logs
-        private void CapturePlaybackEventPosition() => _eventLastPositionMs = (long)Math.Round(Math.Max(0, CurrentPosition) * 1000);
-        private void BeginPlaybackEventTrack()
+        private void OnPlayedThresholdReached(int handle, int channel, int data, IntPtr user)
         {
-            if (_suppressPlaybackEvents || _disposed) return;
+            if (channel != _currentStream) return;
+            MarkPlayed();
+        }
+        private void MarkPlayed()
+        {
+            if (Interlocked.Exchange(ref _playEventPublished, 1) == 1) return;
 
-            int trackId = CurrentTrackId;
+            int trackId = _playedTrackId != 0 ? _playedTrackId : CurrentTrackId;
             if (trackId <= 0) return;
 
-            if (_eventTrackId > 0 && !_eventTrackCompleted && _eventTrackId != trackId)
-                PublishPlaybackEvent(PlaybackEventType.TrackSkipped, _eventTrackId, _eventLastPositionMs);
-
-            _eventTrackId = trackId;
-            _eventTrackCompleted = false;
-            PublishPlaybackEvent(PlaybackEventType.TrackStarted, trackId, 0);
+            _playbackHistoryService.Publish(PlayedTrackEvent.Create(trackId));
         }
 
-        private void CompletePlaybackEventTrack()
+        private void ResetPlayedTracking()
         {
-            if (_suppressPlaybackEvents || _disposed || _eventTrackId <= 0) return;
-
-            _eventTrackCompleted = true;
-            PublishPlaybackEvent(PlaybackEventType.TrackCompleted);
+            _playedTrackId = CurrentTrackId;
+            Interlocked.Exchange(ref _playEventPublished, 0);
         }
 
-        private void PublishPlaybackEvent(PlaybackEventType type)
+        private void ArmPlayedSync(int stream)
         {
-            if (_suppressPlaybackEvents || _disposed || _eventTrackId <= 0) return;
-
-            CapturePlaybackEventPosition();
-            PublishPlaybackEvent(type, _eventTrackId, _eventLastPositionMs);
-        }
-
-        private void PublishPlaybackEvent(PlaybackEventType type, int trackId, long positionMs)
-        {
-            if (trackId <= 0) return;
-            _playbackEventsService.Publish(PlaybackEvent.Create(type, trackId, positionMs));
+            if (stream == 0) return;
+            _audioEngine.SetPositionSync(stream, PlayedThresholdSeconds, _playedSync);
         }
         #endregion
 
 
         private void StartPlaybackOfCurrent(bool autoplay = true)
         {
-            CapturePlaybackEventPosition();
-
             var item = _queue.CurrentItem;
 
             if (item == null)
@@ -1177,7 +1168,10 @@ namespace MusicWrap.Core.Services.Playback
             });
 
             _errorCount = 0; // Reset error count on successful playback
-            BeginPlaybackEventTrack();
+            if (CurrentTrackId != _playedTrackId)
+                ResetPlayedTracking();
+            ArmPlayedSync(_currentStream);
+
             EnqueueSave(SaveKind.Playback);
         }
 
@@ -1216,7 +1210,7 @@ namespace MusicWrap.Core.Services.Playback
         {
             if (channel != _currentStream) return;
 
-            CompletePlaybackEventTrack();
+            MarkPlayed();
 
             _ = _dispatcher.InvokeAsync(() => TrackEnded?.Invoke(this, EventArgs.Empty));
 
@@ -1277,7 +1271,8 @@ namespace MusicWrap.Core.Services.Playback
                 if (_currentStream == 0) return;
                 _audioEngine.SetPosition(_currentStream, 0.0);
                 PositionChanged?.Invoke(this, 0.0);
-                BeginPlaybackEventTrack();
+                ResetPlayedTracking();
+                ArmPlayedSync(_currentStream);
                 ArmPreloadSync();
             }
         }
@@ -1354,7 +1349,9 @@ namespace MusicWrap.Core.Services.Playback
                 });
 
                 UpdateSelectedTrackState();
-                BeginPlaybackEventTrack();
+                if (CurrentTrackId != _playedTrackId)
+                    ResetPlayedTracking();
+                ArmPlayedSync(stream);
                 EnqueueSave(SaveKind.Playback);
                 return;
             }
