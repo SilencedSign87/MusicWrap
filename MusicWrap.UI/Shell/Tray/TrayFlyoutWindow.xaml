@@ -13,7 +13,7 @@
         Topmost="True"
         x:Name="RootWindow"
         Height="150" 
-        Width="450"
+        Width="400"
         WindowStyle="SingleBorderWindow"
         Foreground="{Binding CurrentTackDominantForegroundColorHex}"
         d:Background="#2c2c2c"

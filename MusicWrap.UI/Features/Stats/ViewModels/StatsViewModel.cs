@@ -87,7 +87,7 @@ namespace MusicWrap.UI.Features.Stats.ViewModels
             try
             {
                 var (since, until) = GetRangeForTab(SelectedTab);
-                var results = await _statsService.GetRecentHistory(0, 15, since, until);
+                var results = await _statsService.GetRecentHistory(0, 20, since, until);
                 RecentHistory.Clear();
                 foreach (var result in results)
                 {

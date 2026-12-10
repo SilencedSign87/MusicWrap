@@ -22,8 +22,7 @@ namespace MusicWrap.UI.Features.Stats.View
     public partial class StatsPage : UserControl
     {
         private readonly StatsViewModel _viewModel;
-        private const double CardSeparation = 16;
-        private const double CardMinWidth = 300;
+        private const double widthThreshold = 800;
 
         public StatsPage(StatsViewModel viewmodel)
         {
@@ -42,9 +41,14 @@ namespace MusicWrap.UI.Features.Stats.View
 
         private void StatsPage_SizeChanged(object sender, SizeChangedEventArgs e)
         {
-            int columns = Math.Max(1, (int)(e.NewSize.Width / (CardMinWidth + CardSeparation)));
-            if (columns != _viewModel.Columns)
-                _viewModel.Columns = columns;
+            if (e.NewSize.Width < widthThreshold && _viewModel.Columns != 1)
+            {
+                _viewModel.Columns = 1;
+            }
+            else if (e.NewSize.Width >= widthThreshold && _viewModel.Columns != 2)
+            {
+                _viewModel.Columns = 2;
+            }
         }
     }
 }

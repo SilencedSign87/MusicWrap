@@ -18,7 +18,9 @@
              >
     <UserControl.Resources>
         <ItemsPanelTemplate x:Key="ColumnFlowPanelTemplate">
-            <controls:ResponsiveWrapPanel MinItemWidth="400" StretchLastRow="False" />
+            <ex:ColumnFlowPanel
+                ex:ColumnFlowPanel.Columns="{Binding ElementName=StatsRootUserControl, Path=DataContext.Columns}"
+                />
         </ItemsPanelTemplate>
     </UserControl.Resources>
 
