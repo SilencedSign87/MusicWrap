@@ -36,10 +36,10 @@ namespace MusicWrap.UI.Features.Stats.ViewModels
 
         private (DateTime since, DateTime until) GetRangeForTab(int tab) => tab switch
         {
-            0 => (DateTime.Today, DateTime.Today.AddDays(1).AddTicks(-1)),
-            1 => (DateTime.Today, DateTime.Today.AddDays(7).AddTicks(-1)),
-            2 => (DateTime.Today, DateTime.Today.AddMonths(1).AddTicks(-1)),
-            3 => (DateTime.Today, DateTime.Today.AddYears(1).AddTicks(-1)),
+            0 => (DateTime.Today.AddDays(-1).AddTicks(-1), DateTime.Today),
+            1 => (DateTime.Today.AddDays(-7).AddTicks(-1), DateTime.Today),
+            2 => (DateTime.Today.AddMonths(-1).AddTicks(-1), DateTime.Today),
+            3 => (DateTime.Today.AddYears(-1).AddTicks(-1), DateTime.Today),
             _ => (Since, Until)   // tab 4 (time machine)
         };
 
