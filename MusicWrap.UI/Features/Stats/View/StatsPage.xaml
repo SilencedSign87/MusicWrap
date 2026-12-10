@@ -28,7 +28,7 @@
         <Grid 
             Grid.Row="0"
             MinHeight="32"
-            ColumnDefinitions="*,12,Auto"
+            ColumnDefinitions="*,8,Auto"
             RowDefinitions="*,Auto"
             >
             <nav:ShellTabControl 
@@ -69,7 +69,7 @@
                 <nav:ShellTabItem TabIndex="1" Text="This week" Style="{StaticResource SubtleShellTabItem}" />
                 <nav:ShellTabItem TabIndex="2" Text="This month" Style="{StaticResource SubtleShellTabItem}" />
                 <nav:ShellTabItem TabIndex="3" Text="This year" Style="{StaticResource SubtleShellTabItem}" />
-                <nav:ShellTabItem TabIndex="4" DockPanel.Dock="Right" Icon="&#xE787;" Text="Time machine" Style="{StaticResource SubtleShellTabItem}" />
+                <nav:ShellTabItem TabIndex="4" DockPanel.Dock="Right" Text="Custom" Style="{StaticResource SubtleShellTabItem}" />
             </nav:ShellTabControl>
             <controls:AppButton 
                 Grid.Column="2"
@@ -83,6 +83,7 @@
                 Width="32"
                 Height="32"
                 Padding="0"
+                ToolTip="Reload"
                 />
             <Border
                 Grid.Column="0"
@@ -145,18 +146,18 @@
                                 <Button 
                                 Style="{StaticResource CardButtonStyle}"
                                 MinWidth="300"
-                                Padding="8"
+                                Padding="6"
                                 Margin="1"
                                 Foreground="{Binding Foreground, ElementName=StatsRootUserControl}"
                                 Command="{Binding ElementName=StatsRootUserControl, Path=DataContext.PlayTrackCommand}"
                                 CommandParameter="{Binding}"
                                 >
-                                    <Grid ColumnDefinitions="64,8,*,Auto">
+                                    <Grid ColumnDefinitions="48,8,*,Auto">
                                         <Image
-                                    Grid.Column="0"
-                                    Source="{Binding ArtworkPath, Converter={StaticResource PathToImageConverter}, ConverterParameter=small:64}"
-                                    Width="64"
-                                    Height="64"
+                                            Grid.Column="0"
+                                            Source="{Binding ArtworkPath, Converter={StaticResource PathToImageConverter}, ConverterParameter=small:48}"
+                                            Width="48"
+                                            Height="48"
                                     />
                                         <StackPanel Grid.Column="2">
                                             <TextBlock Text="{Binding Title}" 
@@ -173,13 +174,14 @@
                                                />
                                         </StackPanel>
                                         <StackPanel
-                                        Grid.Column="3"
-                                        >
-                                            <TextBlock 
-                                            TextAlignment="Right"
+                                            Grid.Column="3"
                                             VerticalAlignment="Center"
-                                            Opacity="0.5"
-                                        >
+                                            Margin="0,0,8,0"
+                                            >
+                                            <TextBlock 
+                                                TextAlignment="Right"
+                                                Opacity="0.5"
+                                                >
                                             <Run Text="{Binding RelativePlayedAt}" />
                                             <Run Text="ago" />
                                             </TextBlock>

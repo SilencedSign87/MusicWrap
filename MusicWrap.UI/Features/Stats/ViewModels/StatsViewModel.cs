@@ -34,14 +34,41 @@ namespace MusicWrap.UI.Features.Stats.ViewModels
             _ = LoadCurrent();
         }
 
-        private (DateTime since, DateTime until) GetRangeForTab(int tab) => tab switch
+        private (DateTime since, DateTime until) GetRangeForTab(int tab)
         {
-            0 => (DateTime.Today.AddDays(-1).AddTicks(-1), DateTime.Today),
-            1 => (DateTime.Today.AddDays(-7).AddTicks(-1), DateTime.Today),
-            2 => (DateTime.Today.AddMonths(-1).AddTicks(-1), DateTime.Today),
-            3 => (DateTime.Today.AddYears(-1).AddTicks(-1), DateTime.Today),
-            _ => (Since, Until)   // tab 4 (time machine)
-        };
+            var today = DateTime.Today;
+
+            return tab switch
+            {
+                // Today: 00:00 - 23:59:59.9999999
+                0 => (
+                    today,
+                    today.AddDays(1).AddTicks(-1)
+                ),
+
+                // Week: sunday 00:00 - Saturday 23:59:59.9999999
+                1 => (
+                    today.AddDays(-(int)today.DayOfWeek),
+                    today.AddDays(7 - (int)today.DayOfWeek).AddTicks(-1)
+                ),
+
+                // Month: 1st day of month 00:00 - last day of month 23:59:59.9999999
+                2 => (
+                    new DateTime(today.Year, today.Month, 1),
+                    new DateTime(today.Year, today.Month, 1)
+                        .AddMonths(1).AddTicks(-1)
+                ),
+
+                // year: 1st Jan 00:00 - 31st Dec 23:59:59.9999999
+                3 => (
+                    new DateTime(today.Year, 1, 1),
+                    new DateTime(today.Year + 1, 1, 1).AddTicks(-1)
+                ),
+
+                // Personalizado
+                _ => (Since, Until)
+            };
+        }
 
         #region RelayCommands
         [RelayCommand]
@@ -67,6 +94,8 @@ namespace MusicWrap.UI.Features.Stats.ViewModels
             _isAdjustingRange = true;
             Until = value.AddDays(1);
             _isAdjustingRange = false;
+
+            _ = LoadCurrent();
         }
 
         partial void OnUntilChanged(DateTime value)
@@ -77,13 +106,20 @@ namespace MusicWrap.UI.Features.Stats.ViewModels
             _isAdjustingRange = true;
             Since = value.AddDays(-1);
             _isAdjustingRange = false;
+
+            _ = LoadCurrent();
         }
 
+        partial void OnSelectedTabChanged(int value)
+        {
+            _ = LoadCurrent();
+        }
         #endregion
 
         #region Internal
         private async Task LoadCurrent()
         {
+            if (_isAdjustingRange) return;
             try
             {
                 var (since, until) = GetRangeForTab(SelectedTab);

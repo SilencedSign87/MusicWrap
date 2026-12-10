@@ -370,6 +370,7 @@ namespace MusicWrap.UI.Controls
             double offset = (slot - barWidth) / 2;
             double baseY = MirrorRender ? height / 2 : height;
             double maxAmplitude = MirrorRender ? height / 2 : height;
+            double radius = barWidth / 2;
 
             var geometry = new StreamGeometry();
 
@@ -380,20 +381,12 @@ namespace MusicWrap.UI.Controls
                     double x = i * slot + offset;
                     double amp = Math.Max(data[i] * maxAmplitude, 0.5);
 
-                    if (MirrorRender)
-                    {
-                        ctx.BeginFigure(new Point(x, baseY - amp), true, true);
-                        ctx.LineTo(new Point(x + barWidth, baseY - amp), true, false);
-                        ctx.LineTo(new Point(x + barWidth, baseY + amp), true, false);
-                        ctx.LineTo(new Point(x, baseY + amp), true, false);
-                    }
-                    else
-                    {
-                        ctx.BeginFigure(new Point(x, baseY), true, true);
-                        ctx.LineTo(new Point(x + barWidth, baseY), true, false);
-                        ctx.LineTo(new Point(x + barWidth, baseY - amp), true, false);
-                        ctx.LineTo(new Point(x, baseY - amp), true, false);
-                    }
+                    double top = baseY - amp;
+                    double bottom = MirrorRender ? baseY + amp : baseY;
+
+                    AddRoundedBar(ctx, x, top, x + barWidth, bottom, radius,
+                        roundTop: true,
+                        roundBottom: MirrorRender);
                 }
             }
 
@@ -442,11 +435,51 @@ namespace MusicWrap.UI.Controls
                         double amp = Math.Max(data[i] * maxAmplitude, 0.5);
                         ctx.LineTo(new Point(x, baseY + amp), true, false);
                     }
+                }else
+                {
+                    ctx.LineTo(new Point(width, baseY), true, false);
                 }
             }
 
             geometry.Freeze();
             return geometry;
+        }
+
+        private static void AddRoundedBar(
+            StreamGeometryContext ctx,
+            double left, double top, double right, double bottom,
+            double radius, bool roundTop, bool roundBottom)
+        {
+            double maxR = Math.Min((right - left) / 2, (bottom - top) / 2);
+            double r = Math.Max(0, Math.Min(radius, maxR));
+            double rTop = roundTop ? r : 0;
+            double rBottom = roundBottom ? r : 0;
+
+            ctx.BeginFigure(new Point(left, top + rTop), true, true);
+
+            // top-left corner
+            if (rTop > 0)
+                ctx.ArcTo(new Point(left + rTop, top), new Size(rTop, rTop), 0, false, SweepDirection.Clockwise, true, false);
+
+            ctx.LineTo(new Point(right - rTop, top), true, false);
+
+            // top-right corner
+            if (rTop > 0)
+                ctx.ArcTo(new Point(right, top + rTop), new Size(rTop, rTop), 0, false, SweepDirection.Clockwise, true, false);
+
+            ctx.LineTo(new Point(right, bottom - rBottom), true, false);
+
+            // bottom-right corner
+            if (rBottom > 0)
+                ctx.ArcTo(new Point(right - rBottom, bottom), new Size(rBottom, rBottom), 0, false, SweepDirection.Clockwise, true, false);
+
+            ctx.LineTo(new Point(left + rBottom, bottom), true, false);
+
+            // bottom-left corner
+            if (rBottom > 0)
+                ctx.ArcTo(new Point(left, bottom - rBottom), new Size(rBottom, rBottom), 0, false, SweepDirection.Clockwise, true, false);
+
+            ctx.LineTo(new Point(left, top + rTop), true, false);
         }
 
         private static float[] CreateFlatWaveform(int points)
