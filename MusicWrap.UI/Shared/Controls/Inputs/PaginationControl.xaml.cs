@@ -13,7 +13,46 @@ namespace MusicWrap.UI.Controls
     {
         #region Dependecy Properties
 
+        public event EventHandler<int>? PageChanged;
 
+        public int CurrentPageIndex
+        {
+            get { return (int)GetValue(CurrentPageIndexProperty); }
+            set { SetValue(CurrentPageIndexProperty, value); }
+        }
+
+        public static readonly DependencyProperty CurrentPageIndexProperty =
+            DependencyProperty.Register(nameof(CurrentPageIndex), typeof(int), typeof(PaginationControl),
+                new FrameworkPropertyMetadata(0, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault, OnCurrentPageIndexChanged));
+
+        private static void OnCurrentPageIndexChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+        {
+            if (d is PaginationControl control)
+            {
+                control.OnCurrentPageIndexChanged((int)e.NewValue);
+            }
+        }
+
+        protected virtual void OnCurrentPageIndexChanged(int newValue)
+        {
+            UpdateButtonStates();
+            PageChanged?.Invoke(this, newValue);
+        }
+
+        public int TotalPages
+        {
+            get { return (int)GetValue(TotalPagesProperty); }
+            set { SetValue(TotalPagesProperty, value); }
+        }
+
+        public static readonly DependencyProperty TotalPagesProperty =
+            DependencyProperty.Register(nameof(TotalPages), typeof(int), typeof(PaginationControl), new FrameworkPropertyMetadata(1, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault, OnTotalPagesChanged));
+
+        private static void OnTotalPagesChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+        {
+            if (d is PaginationControl control)
+                control.UpdateButtonStates();
+        }
 
         public Orientation Orientation
         {
@@ -21,7 +60,6 @@ namespace MusicWrap.UI.Controls
             set { SetValue(OrientationProperty, value); }
         }
 
-        // Using a DependencyProperty as the backing store for Orientation.  This enables animation, styling, binding, etc...
         public static readonly DependencyProperty OrientationProperty =
             DependencyProperty.Register(nameof(Orientation), typeof(Orientation), typeof(PaginationControl),
                 new FrameworkPropertyMetadata(
@@ -50,12 +88,38 @@ namespace MusicWrap.UI.Controls
             InitializeComponent();
 
             UpdateButtonLayout();
+            UpdateButtonStates();
+        }
+
+        private void UpdateButtonStates()
+        {
+            if (CurrentPageIndex <= 0)
+            {
+                PreviousButton.IsEnabled = false;
+            }
+            else
+            {
+                PreviousButton.IsEnabled = true;
+            }
+
+            if (CurrentPageIndex >= TotalPages - 1)
+            {
+                NextButton.IsEnabled = false;
+            }
+            else
+            {
+                NextButton.IsEnabled = true;
+            }
         }
 
         #region Events
         private void NextButton_Click(object sender, RoutedEventArgs e)
         {
-
+            var targetPage = Math.Min(CurrentPageIndex + 1, TotalPages - 1);
+            if (targetPage != CurrentPageIndex)
+            {
+                CurrentPageIndex = targetPage;
+            }
         }
         private void NextButton_PreviewMouseDown(object sender, MouseButtonEventArgs e)
         {
@@ -67,7 +131,11 @@ namespace MusicWrap.UI.Controls
         }
         private void PreviousButton_Click(object sender, RoutedEventArgs e)
         {
-
+            var targetPage = Math.Max(CurrentPageIndex - 1, 0);
+            if (targetPage != CurrentPageIndex)
+            {
+                CurrentPageIndex = targetPage;
+            }
         }
         private void PreviousButton_PreviewMouseDown(object sender, MouseButtonEventArgs e)
         {

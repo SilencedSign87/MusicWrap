@@ -16,14 +16,6 @@ namespace MusicWrap.UI.Features.Stats.ViewModels
         private readonly ILibraryService _libraryService;
         private readonly MusicPlayerService _musicPlayer;
 
-        private bool _isAdjustingRange;
-
-        [ObservableProperty] public partial int SelectedTab { get; set; } = 0; // 0: today, 1: week, 2: month, 3: year, 4: custom
-        [ObservableProperty] public partial int Columns { get; set; } = 1;
-        [ObservableProperty] public partial DateTime Since { get; set; } = DateTime.Today;
-        [ObservableProperty] public partial DateTime Until { get; set; } = DateTime.Today.AddDays(1);
-
-        public ObservableCollection<PlaybackHistoryEntryShow> RecentHistory { get; } = [];
 
         public StatsViewModel(PlaybackStatsService statsService, ILibraryService libraryService, MusicPlayerService musicPlayer)
         {
@@ -31,9 +23,16 @@ namespace MusicWrap.UI.Features.Stats.ViewModels
             _libraryService = libraryService;
             _musicPlayer = musicPlayer;
 
-            _ = LoadCurrent();
+            _ = LoadCurrentHistory();
         }
 
+        #region General
+        private bool _isAdjustingRange;
+
+        [ObservableProperty] public partial int SelectedTab { get; set; } = 0; // 0: today, 1: week, 2: month, 3: year, 4: custom
+        [ObservableProperty] public partial int Columns { get; set; } = 1;
+        [ObservableProperty] public partial DateTime Since { get; set; } = DateTime.Today;
+        [ObservableProperty] public partial DateTime Until { get; set; } = DateTime.Today.AddDays(1);
         private (DateTime since, DateTime until) GetRangeForTab(int tab)
         {
             var today = DateTime.Today;
@@ -64,29 +63,16 @@ namespace MusicWrap.UI.Features.Stats.ViewModels
                     new DateTime(today.Year, 1, 1),
                     new DateTime(today.Year + 1, 1, 1).AddTicks(-1)
                 ),
-
-                // Personalizado
                 _ => (Since, Until)
             };
         }
 
-        #region RelayCommands
         [RelayCommand]
         private async Task Reload()
         {
-            await LoadCurrent();
+            HistoryCurrentIndex = 0;
+            await LoadCurrentHistory();
         }
-        [RelayCommand]
-        private void PlayTrack(PlaybackHistoryEntryShow? selected)
-        {
-            if (selected is null) return;
-
-            _musicPlayer.AddToNextAndPlay([selected.TrackIndex]);
-
-        }
-        #endregion
-
-        #region Partials
         partial void OnSinceChanged(DateTime value)
         {
             if (_isAdjustingRange) return;
@@ -95,7 +81,8 @@ namespace MusicWrap.UI.Features.Stats.ViewModels
             Until = value.AddDays(1);
             _isAdjustingRange = false;
 
-            _ = LoadCurrent();
+            HistoryCurrentIndex = 0;
+            _ = LoadCurrentHistory();
         }
 
         partial void OnUntilChanged(DateTime value)
@@ -107,23 +94,40 @@ namespace MusicWrap.UI.Features.Stats.ViewModels
             Since = value.AddDays(-1);
             _isAdjustingRange = false;
 
-            _ = LoadCurrent();
+            HistoryCurrentIndex = 0;
+            _ = LoadCurrentHistory();
         }
 
         partial void OnSelectedTabChanged(int value)
         {
-            _ = LoadCurrent();
+            HistoryCurrentIndex = 0;
+            _ = LoadCurrentHistory();
+        }
+        partial void OnColumnsChanged(int value)
+        {
+            _ = LoadCurrentHistory();
         }
         #endregion
 
-        #region Internal
-        private async Task LoadCurrent()
+        #region History
+        private const int HistoryPageSize = 20;
+        private bool _isLoadingHistory = false;
+        public ObservableCollection<PlaybackHistoryEntryShow> RecentHistory { get; } = [];
+        [ObservableProperty] public partial int HistoryCurrentIndex { get; set; } = 0;
+        [ObservableProperty] public partial int HistoryTotalPages { get; set; } = 0;
+        private async Task LoadCurrentHistory()
         {
-            if (_isAdjustingRange) return;
+            if (_isAdjustingRange || _isLoadingHistory) return;
+
+            _isLoadingHistory = true;
             try
             {
                 var (since, until) = GetRangeForTab(SelectedTab);
-                var results = await _statsService.GetRecentHistory(0, 20, since, until);
+                var response = await _statsService.GetRecentHistory(HistoryCurrentIndex, HistoryPageSize, since, until);
+                var results = response.History;
+                Debug.WriteLine("Loaded history \n\t TotalPages: {0} \n\t CurrentPage: {1}", response.TotalPages, response.CurrentPage);
+                HistoryTotalPages = response.TotalPages;
+
                 RecentHistory.Clear();
                 foreach (var result in results)
                 {
@@ -146,11 +150,28 @@ namespace MusicWrap.UI.Features.Stats.ViewModels
 
                 }
             }
-            catch
+            catch (Exception ex)
             {
-                Debug.WriteLine("Error loading stats");
+                Debug.WriteLine($"Error loading history: {ex.Message}");
                 RecentHistory.Clear();
             }
+            finally
+            {
+                _isLoadingHistory = false;
+            }
+        }
+
+        partial void OnHistoryCurrentIndexChanged(int value)
+        {
+            _ = LoadCurrentHistory();
+        }
+
+        [RelayCommand]
+        private void PlayTrack(PlaybackHistoryEntryShow? selected)
+        {
+            if (selected is null) return;
+
+            _musicPlayer.AddToNextAndPlay([selected.TrackIndex]);
 
         }
         #endregion

@@ -26,10 +26,12 @@ namespace MusicWrap.Core.Services.Stats
             return connection;
         }
 
-        public async Task<IReadOnlyList<PlaybackHistoryEntry>> GetRecentHistory(int page = 0, int pageSize = 10, DateTime? since = null, DateTime? until = null)
+        public async Task<PlaybackResumeResponse> GetRecentHistory(int page = 0, int pageSize = 10, DateTime? since = null, DateTime? until = null)
         {
             using var connection = await GetConnection();
             await PlaybackHistorySchema.EnsureAsync(connection);
+
+            // Results
 
             await using var command = connection.CreateCommand();
             command.CommandText = """
@@ -51,7 +53,7 @@ namespace MusicWrap.Core.Services.Stats
             command.Parameters.AddWithValue("$pageSize", pageSize);
             command.Parameters.AddWithValue("$offset", page * pageSize);
 
-            var result = new List<PlaybackHistoryEntry>(pageSize);
+            List<PlaybackHistoryEntry> result = new(pageSize);
             await using var reader = await command.ExecuteReaderAsync();
             while (await reader.ReadAsync())
             {
@@ -60,10 +62,41 @@ namespace MusicWrap.Core.Services.Stats
                     DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(1)).UtcDateTime,
                     reader.GetInt32(2)));
             }
-            return result;
+
+            // Count
+            await using var countCommand = connection.CreateCommand();
+            countCommand.CommandText = """
+                SELECT COUNT(*)
+                FROM played_tracks
+                WHERE ($since IS NULL OR played_at >= $since)
+                  AND ($until IS NULL OR played_at <= $until);
+                """;
+            countCommand.Parameters.AddWithValue("$since",
+                since is null ? DBNull.Value : new DateTimeOffset(since.Value.ToUniversalTime()).ToUnixTimeMilliseconds());
+            countCommand.Parameters.AddWithValue("$until",
+                until is null ? DBNull.Value : new DateTimeOffset(until.Value.ToUniversalTime()).ToUnixTimeMilliseconds());
+
+
+            var count = await countCommand.ExecuteScalarAsync();
+            if (count is null || count == DBNull.Value)
+            {
+                throw new InvalidOperationException("Failed to retrieve playback history count");
+            }
+            var totalPages = (int)Math.Ceiling((double)(long)count / pageSize);
+
+            return new PlaybackResumeResponse(
+                History: result,
+                TotalPages: totalPages,
+                CurrentPage: page
+                );
         }
 
     }
+    public sealed record PlaybackResumeResponse(
+        IReadOnlyList<PlaybackHistoryEntry> History,
+        int TotalPages,
+        int CurrentPage
+        );
     public sealed record PlaybackHistoryEntry(
         int Index,
         DateTime PlayedAt,

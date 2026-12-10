@@ -140,6 +140,8 @@
                         Grid.Column="2"
                         ButtonSeparation="4"
                         Orientation="Horizontal"
+                        CurrentPageIndex="{Binding HistoryCurrentIndex}"
+                        TotalPages="{Binding HistoryTotalPages}"
                         />
                 </Grid>
 

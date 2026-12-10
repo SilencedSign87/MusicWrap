@@ -54,6 +54,7 @@
             Click="PreviousButton_Click"
             PreviewMouseDown="PreviousButton_PreviewMouseDown"
             PreviewMouseUp="PreviousButton_PreviewMouseUp"
+            ToolTip="Previous"
             >
             <TextBlock 
                 x:Name="ChevronLeftIcon"
@@ -73,6 +74,7 @@
             Click="NextButton_Click"
             PreviewMouseDown="NextButton_PreviewMouseDown"
             PreviewMouseUp="NextButton_PreviewMouseUp"
+            ToolTip="Next"
             >
             <TextBlock 
                 x:Name="ChevronRightIcon"
