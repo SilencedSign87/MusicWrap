@@ -131,7 +131,17 @@
                 <controls:SectionTitleSeparator IconGlyph="&#xE77B;" Title="Top Artists" Margin="0,0,0,12"/>
                 <controls:SectionTitleSeparator IconGlyph="&#xE93C;" Title="Top Albums" Margin="0,0,0,12"/>
                 <controls:SectionTitleSeparator IconGlyph="&#xECA5;" Title="Heat Map" Margin="0,0,0,12"/>
-                <controls:SectionTitleSeparator IconGlyph="&#xE81C;" Title="Recently Played" Margin="0,0,0,12"/>
+                <Grid ColumnDefinitions="*,16,Auto" Margin="0,0,0,12">
+                    <controls:SectionTitleSeparator 
+                        Grid.Column="0"
+                        IconGlyph="&#xE81C;" 
+                        Title="Recently Played" />
+                    <controls:PaginationControl 
+                        Grid.Column="2"
+                        ButtonSeparation="4"
+                        Orientation="Horizontal"
+                        />
+                </Grid>
 
                 <ItemsControl 
                     ItemsSource="{Binding RecentHistory}"

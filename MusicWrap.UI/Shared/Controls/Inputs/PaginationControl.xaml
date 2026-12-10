@@ -1,0 +1,87 @@
+﻿<UserControl x:Class="MusicWrap.UI.Controls.PaginationControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:local="clr-namespace:MusicWrap.UI.Controls"
+             mc:Ignorable="d" 
+             d:DesignHeight="32" d:DesignWidth="76">
+    <UserControl.Resources>
+        <Style x:Key="PreviousChevronStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontFamily" Value="Segoe Fluent Icons"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="Text" Value="&#xE76B;"/>
+            <!-- ChevronLeft -->
+            <Style.Triggers>
+                <DataTrigger
+                Binding="{Binding Orientation, RelativeSource={RelativeSource AncestorType=local:PaginationControl}}"
+                Value="Vertical">
+                    <Setter Property="Text" Value="&#xE70E;"/>
+                    <!-- ChevronUp -->
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="NextChevronStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontFamily" Value="Segoe Fluent Icons"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="Text" Value="&#xE76C;"/>
+            <!-- ChevronRight -->
+            <Style.Triggers>
+                <DataTrigger
+                Binding="{Binding Orientation, RelativeSource={RelativeSource AncestorType=local:PaginationControl}}"
+                Value="Vertical">
+                    <Setter Property="Text" Value="&#xE70D;"/>
+                    <!-- ChevronDown -->
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+    <Grid
+        x:Name="PaginationGrid"
+        d:ColumnDefinitions="*,12,*"
+        >
+        <Button 
+            x:Name="PreviousButton"
+            d:Grid.Column="0"
+            Width="32"
+            Height="32"
+            Style="{StaticResource TransparentButton}"
+            Click="PreviousButton_Click"
+            PreviewMouseDown="PreviousButton_PreviewMouseDown"
+            PreviewMouseUp="PreviousButton_PreviewMouseUp"
+            >
+            <TextBlock 
+                x:Name="ChevronLeftIcon"
+                 Style="{StaticResource PreviousChevronStyle}"
+                >
+                <TextBlock.RenderTransform>
+                    <TranslateTransform x:Name="ChevronLeftIconTransform" X="0" Y="0"/>
+                </TextBlock.RenderTransform>
+            </TextBlock>
+        </Button>
+        <Button 
+            x:Name="NextButton"
+            d:Grid.Column="2"
+            Width="32"
+            Height="32"
+            Style="{StaticResource TransparentButton}"
+            Click="NextButton_Click"
+            PreviewMouseDown="NextButton_PreviewMouseDown"
+            PreviewMouseUp="NextButton_PreviewMouseUp"
+            >
+            <TextBlock 
+                x:Name="ChevronRightIcon"
+                Style="{StaticResource NextChevronStyle}"
+                >
+                <TextBlock.RenderTransform>
+                    <TranslateTransform x:Name="ChevronRightIconTransform" X="0" Y="0"/>
+                </TextBlock.RenderTransform>
+            </TextBlock>
+        </Button>
+    </Grid>
+</UserControl>
