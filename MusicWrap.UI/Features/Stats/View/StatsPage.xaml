@@ -127,19 +127,78 @@
             HorizontalScrollBarVisibility="Disabled"
             >
             <StackPanel Margin="16,12">
-                <controls:SectionTitleSeparator IconGlyph="&#xE8D6;" Title="Top Songs" Margin="0,0,0,12"/>
-                <controls:SectionTitleSeparator IconGlyph="&#xE77B;" Title="Top Artists" Margin="0,0,0,12"/>
-                <controls:SectionTitleSeparator IconGlyph="&#xE93C;" Title="Top Albums" Margin="0,0,0,12"/>
-                <controls:SectionTitleSeparator IconGlyph="&#xECA5;" Title="Heat Map" Margin="0,0,0,12"/>
-                <Grid ColumnDefinitions="*,16,Auto" Margin="0,0,0,12">
+                <controls:SectionTitleSeparator IconGlyph="&#xE8D6;" Title="Top Songs" Margin="0,0,0,12" Height="32"/>
+                <ItemsControl 
+                    ItemsSource="{Binding TopTracks}"
+                    ItemsPanel="{StaticResource ColumnFlowPanelTemplate}"
+                    >
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="vm:TrackStatShow">
+                            <Button 
+                                Style="{StaticResource CardButtonStyle}"
+                                MinWidth="300"
+                                Padding="6"
+                                Margin="1"
+                                Foreground="{Binding Foreground, ElementName=StatsRootUserControl}"
+                                Command="{Binding ElementName=StatsRootUserControl, Path=DataContext.PlayTrackCommand}"
+                                CommandParameter="{Binding TrackId}"
+                                >
+                                <Grid ColumnDefinitions="36,48,12,*,24,Auto">
+                                    <TextBlock 
+                                    Grid.Column="0"
+                                    FontSize="16"
+                                    FontWeight="Bold"
+                                    VerticalAlignment="Center"
+                                    HorizontalAlignment="Center"
+                                    >
+                                        <Run Text="{Binding Index}"/>
+                                        <Run Text="°"/>
+                                    </TextBlock>
+                                    <Image
+                                        Grid.Column="1"
+                                        Source="{Binding ArtworkPath, Converter={StaticResource PathToImageConverter}, ConverterParameter=small:48}"
+                                        Width="48"
+                                        Height="48"/>
+                                    <StackPanel Grid.Column="3" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Title}" 
+                                                   FontSize="14" 
+                                                   FontWeight="Bold"
+                                                   TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding Artists}"
+                                                   FontSize="13"
+                                                   TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                    <TextBlock 
+                                        Grid.Column="5"
+                                        VerticalAlignment="Center"
+                                        TextAlignment="Right"
+                                        Opacity="0.5"
+                                        Margin="0,0,8,0"
+                                        >
+                                        <Run Text="{Binding PlayCount}" />
+                                        <Run Text="times" />
+                                    </TextBlock>
+                                </Grid>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <controls:SectionTitleSeparator IconGlyph="&#xE77B;" Title="Top Artists" Margin="0,0,0,12" Height="32"/>
+                <controls:SectionTitleSeparator IconGlyph="&#xE93C;" Title="Top Albums" Margin="0,0,0,12" Height="32"/>
+                <controls:SectionTitleSeparator 
+                    IconGlyph="&#xECA5;" Title="Heat Map"
+                    Margin="0,0,0,12" Height="32"/>
+                <Grid ColumnDefinitions="*,16,Auto" Margin="0,0,0,12" Height="32">
                     <controls:SectionTitleSeparator 
                         Grid.Column="0"
                         IconGlyph="&#xE81C;" 
-                        Title="Recently Played" />
+                        Title="Recently Played" 
+                        />
                     <controls:PaginationControl 
                         Grid.Column="2"
                         ButtonSeparation="4"
                         Orientation="Horizontal"
+                        VerticalAlignment="Center"
                         CurrentPageIndex="{Binding HistoryCurrentIndex}"
                         TotalPages="{Binding HistoryTotalPages}"
                         />
@@ -162,7 +221,7 @@
                                 Margin="1"
                                 Foreground="{Binding Foreground, ElementName=StatsRootUserControl}"
                                 Command="{Binding ElementName=StatsRootUserControl, Path=DataContext.PlayTrackCommand}"
-                                CommandParameter="{Binding}"
+                                CommandParameter="{Binding TrackIndex}"
                                 >
                                     <Grid ColumnDefinitions="48,8,*,Auto">
                                         <Image

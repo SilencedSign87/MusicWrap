@@ -26,7 +26,7 @@ namespace MusicWrap.Core.Services.Stats
             return connection;
         }
 
-        public async Task<PlaybackResumeResponse> GetRecentHistory(int page = 0, int pageSize = 10, DateTime? since = null, DateTime? until = null)
+        public async Task<PLaybackStatsResponse<PlaybackHistoryEntry>> GetRecentHistory(int page = 0, int pageSize = 10, DateTime? since = null, DateTime? until = null)
         {
             using var connection = await GetConnection();
             await PlaybackHistorySchema.EnsureAsync(connection);
@@ -84,23 +84,93 @@ namespace MusicWrap.Core.Services.Stats
             }
             var totalPages = (int)Math.Ceiling((double)(long)count / pageSize);
 
-            return new PlaybackResumeResponse(
-                History: result,
+            return new PLaybackStatsResponse<PlaybackHistoryEntry>(
+                Data: result,
+                TotalPages: totalPages,
+                CurrentPage: page
+                );
+        }
+
+        public async Task<PLaybackStatsResponse<TrackStat>> GetTopPlayedTracks(int page = 0, int pageSize = 10, DateTime? since = null, DateTime? until = null)
+        {
+            using var connection = await GetConnection();
+            await PlaybackHistorySchema.EnsureAsync(connection);
+
+            await using var command = connection.CreateCommand();
+
+            command.CommandText = """
+                SELECT
+                  track_id,
+                  COUNT(*) AS play_count
+                FROM played_tracks
+                WHERE ($since IS NULL OR played_at >= $since)
+                  AND ($until IS NULL OR played_at <= $until)
+                GROUP BY track_id
+                ORDER BY play_count DESC, track_id
+                LIMIT $pageSize OFFSET $offset;
+                """;
+
+            command.Parameters.AddWithValue("$since",
+                since is null ? DBNull.Value : new DateTimeOffset(since.Value.ToUniversalTime()).ToUnixTimeMilliseconds());
+            command.Parameters.AddWithValue("$until",
+                until is null ? DBNull.Value : new DateTimeOffset(until.Value.ToUniversalTime()).ToUnixTimeMilliseconds());
+            command.Parameters.AddWithValue("$pageSize", pageSize);
+            command.Parameters.AddWithValue("$offset", page * pageSize);
+
+            var result = new List<TrackStat>();
+            await using var reader = await command.ExecuteReaderAsync();
+            int index = 1;
+            while (await reader.ReadAsync())
+            {
+                result.Add(new TrackStat(
+                    index++,
+                    reader.GetInt32(0),
+                    reader.GetInt32(1)));
+            }
+
+            // Count
+            await using var countCommand = connection.CreateCommand();
+            countCommand.CommandText = """
+                SELECT COUNT(*)
+                FROM played_tracks
+                WHERE ($since IS NULL OR played_at >= $since)
+                  AND ($until IS NULL OR played_at <= $until);
+                """;
+            countCommand.Parameters.AddWithValue("$since",
+                since is null ? DBNull.Value : new DateTimeOffset(since.Value.ToUniversalTime()).ToUnixTimeMilliseconds());
+            countCommand.Parameters.AddWithValue("$until",
+                until is null ? DBNull.Value : new DateTimeOffset(until.Value.ToUniversalTime()).ToUnixTimeMilliseconds());
+
+
+            var count = await countCommand.ExecuteScalarAsync();
+            if (count is null || count == DBNull.Value)
+            {
+                throw new InvalidOperationException("Failed to retrieve playback history count");
+            }
+            var totalPages = (int)Math.Ceiling((double)(long)count / pageSize);
+
+            return new PLaybackStatsResponse<TrackStat>(
+                Data: result,
                 TotalPages: totalPages,
                 CurrentPage: page
                 );
         }
 
     }
-    public sealed record PlaybackResumeResponse(
-        IReadOnlyList<PlaybackHistoryEntry> History,
+    public sealed record PLaybackStatsResponse<T>(
+        IReadOnlyList<T> Data,
         int TotalPages,
-        int CurrentPage
-        );
+        int CurrentPage);
+
     public sealed record PlaybackHistoryEntry(
         int Index,
         DateTime PlayedAt,
         int TrackId);
+    public sealed record TrackStat(
+        int Index,
+        int TrackId,
+        int PlayCount
+        );
     public sealed record PlaybackResume(
         int PlaytimeSeconds,
         int PlaybackCount,
@@ -114,10 +184,5 @@ namespace MusicWrap.Core.Services.Stats
         int NewAlbumsPlayed,
         int NewArtistsPlayed,
         int NewGenresPlayed
-        );
-
-    public sealed record PlaytimeDuple(
-        int TimeIndex, // 0-23 for hours, 0-6 for days of the week, 1-12 for months
-        int PlaytimeSeconds
         );
 }

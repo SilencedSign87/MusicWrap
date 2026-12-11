@@ -24,6 +24,7 @@ namespace MusicWrap.UI.Features.Stats.ViewModels
             _musicPlayer = musicPlayer;
 
             _ = LoadCurrentHistory();
+            _ = LoadTopTracks();
         }
 
         #region General
@@ -72,6 +73,15 @@ namespace MusicWrap.UI.Features.Stats.ViewModels
         {
             HistoryCurrentIndex = 0;
             await LoadCurrentHistory();
+            await LoadTopTracks();
+        }
+        [RelayCommand]
+        private void PlayTrack(int trackId)
+        {
+            if (trackId <= 0) return;
+
+            _musicPlayer.AddToNextAndPlay([trackId]);
+
         }
         partial void OnSinceChanged(DateTime value)
         {
@@ -83,6 +93,7 @@ namespace MusicWrap.UI.Features.Stats.ViewModels
 
             HistoryCurrentIndex = 0;
             _ = LoadCurrentHistory();
+            _ = LoadTopTracks();
         }
 
         partial void OnUntilChanged(DateTime value)
@@ -96,17 +107,53 @@ namespace MusicWrap.UI.Features.Stats.ViewModels
 
             HistoryCurrentIndex = 0;
             _ = LoadCurrentHistory();
+            _ = LoadTopTracks();
         }
 
         partial void OnSelectedTabChanged(int value)
         {
             HistoryCurrentIndex = 0;
             _ = LoadCurrentHistory();
+            _ = LoadTopTracks();
         }
-        partial void OnColumnsChanged(int value)
+        #endregion
+
+        #region Top Tracks
+        private const int TopTracksPageSize = 10;
+        public ObservableCollection<TrackStatShow> TopTracks { get; } = [];
+
+        private async Task LoadTopTracks()
         {
-            _ = LoadCurrentHistory();
+            if (_isAdjustingRange) return;
+
+            try
+            {
+                var (since, until) = GetRangeForTab(SelectedTab);
+                var response = await _statsService.GetTopPlayedTracks(0, TopTracksPageSize, since, until);
+                TopTracks.Clear();
+                foreach (var stat in response.Data)
+                {
+                    var track = _libraryService.GetTrackById(stat.TrackId);
+                    if (track is null) continue;
+                    var artistsString = _libraryService.GetArtistNamesForTrack(track.Id);
+                    var cover = _libraryService.GetCoverAsset(track.CoverId);
+                    TopTracks.Add(new TrackStatShow(
+                        Index: stat.Index,
+                        TrackId: stat.TrackId,
+                        ArtworkPath: cover?.FileName ?? "",
+                        Title: track.Title,
+                        Artists: artistsString,
+                        PlayCount: stat.PlayCount
+                        ));
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Error loading top tracks: {ex.Message}");
+                TopTracks.Clear();
+            }
         }
+
         #endregion
 
         #region History
@@ -124,7 +171,7 @@ namespace MusicWrap.UI.Features.Stats.ViewModels
             {
                 var (since, until) = GetRangeForTab(SelectedTab);
                 var response = await _statsService.GetRecentHistory(HistoryCurrentIndex, HistoryPageSize, since, until);
-                var results = response.History;
+                var results = response.Data;
                 Debug.WriteLine("Loaded history \n\t TotalPages: {0} \n\t CurrentPage: {1}", response.TotalPages, response.CurrentPage);
                 HistoryTotalPages = response.TotalPages;
 
@@ -144,7 +191,6 @@ namespace MusicWrap.UI.Features.Stats.ViewModels
                         Title: track.Title,
                         Artists: artistsString,
                         Album: album?.Title ?? "",
-                        FormattedDuration: FormatHelpers.FormatDuration(track.Duration),
                         RelativePlayedAt: FormatHelpers.FormatRelativeTime(DateTime.UtcNow - result.PlayedAt)
                         ));
 
@@ -165,19 +211,18 @@ namespace MusicWrap.UI.Features.Stats.ViewModels
         {
             _ = LoadCurrentHistory();
         }
-
-        [RelayCommand]
-        private void PlayTrack(PlaybackHistoryEntryShow? selected)
-        {
-            if (selected is null) return;
-
-            _musicPlayer.AddToNextAndPlay([selected.TrackIndex]);
-
-        }
         #endregion
 
     }
 
+    public record TrackStatShow(
+        int Index,
+        int TrackId,
+        string ArtworkPath,
+        string Title,
+        string Artists,
+        int PlayCount
+        );
     public record PlaybackHistoryEntryShow(
         int Index,
         int TrackIndex,
@@ -185,7 +230,6 @@ namespace MusicWrap.UI.Features.Stats.ViewModels
         string Title,
         string Artists,
         string Album,
-        string FormattedDuration,
         string RelativePlayedAt
         );
 
