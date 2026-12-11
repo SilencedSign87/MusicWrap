@@ -298,6 +298,8 @@ namespace MusicWrap.UI.Controls
             _lastEnginePosition = _musicService.CurrentPosition;
             _lastEnginePositionAtUTC = DateTime.UtcNow;
             _position = _lastEnginePosition;
+            UpdateFormattedPosition(_position);
+            UpdateFormattedDuration();
         }
         private void CancelWaveformRequest()
         {

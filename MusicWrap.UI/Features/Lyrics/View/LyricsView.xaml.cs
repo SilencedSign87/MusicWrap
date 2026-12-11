@@ -32,9 +32,8 @@ namespace MusicWrap.UI.Features.Lyrics.View
         private const int LineAnimationDuration = 400;
         private const int WordAnimationDuration = 100;
 
-        private readonly SolidColorBrush _brightBrush = new();
-        private readonly SolidColorBrush _dimBrush = new();
-        private readonly SolidColorBrush _activeBrush = new();
+        private Brush? _dimBrush;
+        private Brush? _activeBrush;
 
         public LyricsView()
         {
@@ -121,7 +120,6 @@ namespace MusicWrap.UI.Features.Lyrics.View
 
         private void OnLoaded(object sender, RoutedEventArgs e)
         {
-            InitializeBrushes();
             _viewModel.PropertyChanged += OnViewmodelPropertyChanged;
             _hostWindow = Window.GetWindow(this);
 
@@ -273,6 +271,16 @@ namespace MusicWrap.UI.Features.Lyrics.View
             UpdateLineOpacities();
         }
         #region Rendering
+        private void SyncWordBrushes()
+        {
+            _activeBrush?.BeginAnimation(Brush.OpacityProperty, null);
+
+            _dimBrush = Foreground?.Clone();
+            _dimBrush?.Opacity = DimWordOpacity;
+
+            _activeBrush = Foreground?.Clone();
+            _activeBrush?.Opacity = 1.0;
+        }
         private void AlignLyrics(bool animate = true)
         {
             switch (LyricsVerticalAlignment)
@@ -406,31 +414,9 @@ namespace MusicWrap.UI.Features.Lyrics.View
             }
         }
 
-        private void InitializeBrushes()
-        {
-            _brightBrush.Opacity = 1.0;
-            _dimBrush.Opacity = DimWordOpacity;
-            _activeBrush.Opacity = 1.0;
-
-            BindForegroundColor(_brightBrush);
-            BindForegroundColor(_dimBrush);
-            BindForegroundColor(_activeBrush);
-        }
-
-        private void BindForegroundColor(SolidColorBrush target)
-        {
-            BindingOperations.SetBinding(
-                target,
-                SolidColorBrush.ColorProperty,
-                new Binding("Foreground.Color")
-                {
-                    Source = this,
-                    Mode = BindingMode.OneWay
-                });
-        }
-
         private void RenderAllLines()
         {
+            SyncWordBrushes();
             var lines = _viewModel?.Lines;
             if (lines is null) return;
 
@@ -479,15 +465,18 @@ namespace MusicWrap.UI.Features.Lyrics.View
 
         private void ApplyWordBrushes(TextBlock tb)
         {
+            SyncWordBrushes();
             int activeWord = _viewModel.ActiveWordIndex;
 
             for (int i = 0; i < tb.Inlines.Count; i++)
             {
                 if (tb.Inlines.ElementAt(i) is not Run run) continue;
 
-                run.Foreground = i < activeWord ? _brightBrush
-                               : i == activeWord ? _activeBrush
-                               : _dimBrush;
+                run.Foreground = i < activeWord 
+                    ? Foreground
+                    : i == activeWord 
+                        ? _activeBrush
+                        : _dimBrush;
             }
 
             if (activeWord >= 0)
@@ -496,10 +485,10 @@ namespace MusicWrap.UI.Features.Lyrics.View
         private void AnimateActiveWord()
         {
 
-            _activeBrush.BeginAnimation(SolidColorBrush.OpacityProperty, null);
-            _activeBrush.Opacity = 1.0;
+            _activeBrush?.BeginAnimation(SolidColorBrush.OpacityProperty, null);
+            _activeBrush?.Opacity = 1.0;
 
-            _activeBrush.BeginAnimation(
+            _activeBrush?.BeginAnimation(
                 SolidColorBrush.OpacityProperty,
                 new DoubleAnimation
                 {
@@ -582,6 +571,7 @@ namespace MusicWrap.UI.Features.Lyrics.View
                 new Action(() =>
                 {
                     UpdateSpacers();
+                    RenderAllLines();
                     UpdateLineOpacities();
                     AlignLyrics(animate);
                 }));
