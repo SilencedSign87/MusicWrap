@@ -88,10 +88,6 @@ namespace MusicWrap.UI.Shared.Services
                     menu.Items.Add(new MenuItem { Header = extra.Header, Icon = Icon(extra.IconGlyph), Command = extra.Command, CommandParameter = extra.CommandParameter });
             }
 
-            if (type.HasFlag(ContextMenuType.RemoveFromLibrary))
-            {
-                Add(menu.Items, "Remove from library", "\uE738", () => WithSelection(getSelectedIds, _actions.RemoveFromLibrary));
-            }
 
             if (type.HasFlag(ContextMenuType.TrackProperties))
             {
@@ -105,6 +101,11 @@ namespace MusicWrap.UI.Shared.Services
                 if (menu.Items.Count > 0)
                     menu.Items.Add(new Separator());
                 Add(menu.Items, "Show in file explorer", "\uEC50", () => WithSelection(getSelectedIds, _actions.ShowInFileExplorer));
+            }
+
+            if (type.HasFlag(ContextMenuType.RemoveFromLibrary))
+            {
+                Add(menu.Items, "Remove from library", "\uE738", () => WithSelection(getSelectedIds, _actions.RemoveFromLibrary));
             }
             return menu;
         }

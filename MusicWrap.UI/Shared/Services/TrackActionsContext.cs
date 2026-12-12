@@ -3,6 +3,7 @@ using MusicWrap.Core.Services.Playback;
 using MusicWrap.UI.Shared.Services;
 using System.Diagnostics;
 using System.IO;
+using System.Windows;
 
 namespace MusicWrap.UI.Services
 {
@@ -70,6 +71,10 @@ namespace MusicWrap.UI.Services
         public void RemoveFromLibrary(IReadOnlyList<int> selectedTrackIds)
         {
             if (selectedTrackIds.Count == 0) return;
+
+            var result = MessageBox.Show($"Are you sure you want to remove this track from the library? This will not touch your files.", "Confirm Removal", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+            if (result != MessageBoxResult.Yes) return;
+
             _libraryService.RemoveTracks(selectedTrackIds);
         }
         public void ShowTrackInformationDialog(IReadOnlyList<int> selectedTrackIds, int initialTab = 0)

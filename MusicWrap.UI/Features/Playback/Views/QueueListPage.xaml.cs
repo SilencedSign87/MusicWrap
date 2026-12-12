@@ -16,7 +16,7 @@ namespace MusicWrap.UI.Features.Playback.Views
 
             QueueTracksView.ContextMenu = menuFactory.Create(
                 QueueTracksView,
-                ContextMenuType.Queue
+                ContextMenuType.Queue | ContextMenuType.TrackProperties | ContextMenuType.AddToPlaylist | ContextMenuType.ShowInExplorer
                 );
         }
 

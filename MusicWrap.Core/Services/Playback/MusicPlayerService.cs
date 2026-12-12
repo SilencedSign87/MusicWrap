@@ -1148,8 +1148,6 @@ namespace MusicWrap.Core.Services.Playback
             int actualStreamRate = _audioEngine.GetStreamFormat(newStream).SampleRate;
 
             int requestedSampleRate = GetRequiredMixerRate(newStream, item);
-            int previousMixerRate = _audioEngine.CurrentMixerSampleRate;
-            _audioEngine.PrepareOutputForTrack(requestedSampleRate);
 
             int previousStream;
             lock (_audioStateLock)
@@ -1164,9 +1162,7 @@ namespace MusicWrap.Core.Services.Playback
                 FreeStream(previousStream);
             }
 
-            //bool prepareOk = _audioEngine.PrepareTrack(_currentStream, requestedSampleRate);
-
-            if (!TryPrepareStream(_currentStream, requestedSampleRate, previousMixerRate, out bool mixerRecreated))
+            if (!TryPrepareStream(_currentStream, requestedSampleRate, out bool mixerRecreated))
             {
                 _logger.LogError("Failed to prepare track for playback");
                 _errorCount++;
@@ -1192,11 +1188,12 @@ namespace MusicWrap.Core.Services.Playback
         private bool TryPrepareStream(
             int stream,
             int requiredRate,
-            int previousMixerRate,
             out bool mixerRecreated
             )
         {
             mixerRecreated = false;
+
+            var previousMixerRate = _audioEngine.CurrentMixerSampleRate;
 
             if (!_audioEngine.PrepareTrack(stream, requiredRate))
                 return false;
@@ -1405,12 +1402,9 @@ namespace MusicWrap.Core.Services.Playback
             int actualStreamRate = _audioEngine.GetStreamFormat(stream).SampleRate;
             int requiredRate = GetRequiredMixerRate(stream, item);
 
-            int previousMixerRate = _audioEngine.CurrentMixerSampleRate;
-
             if (TryPrepareStream(
                 stream,
                 requiredRate,
-                previousMixerRate,
                 out var mixerRecreated))
             {
                 CompletePreparedStream(
