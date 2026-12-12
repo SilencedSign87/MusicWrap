@@ -1146,7 +1146,8 @@ namespace MusicWrap.Core.Services.Playback
             }
 
             int actualStreamRate = _audioEngine.GetStreamFormat(newStream).SampleRate;
-            int requestedSampleRate = GetTargetSampleRate(item.LibraryId, actualStreamRate);
+
+            int requestedSampleRate = GetRequiredMixerRate(newStream, item);
             int previousMixerRate = _audioEngine.CurrentMixerSampleRate;
             _audioEngine.PrepareOutputForTrack(requestedSampleRate);
 
@@ -1163,9 +1164,9 @@ namespace MusicWrap.Core.Services.Playback
                 FreeStream(previousStream);
             }
 
-            bool prepareOk = _audioEngine.PrepareTrack(_currentStream, requestedSampleRate);
+            //bool prepareOk = _audioEngine.PrepareTrack(_currentStream, requestedSampleRate);
 
-            if (!prepareOk)
+            if (!TryPrepareStream(_currentStream, requestedSampleRate, previousMixerRate, out bool mixerRecreated))
             {
                 _logger.LogError("Failed to prepare track for playback");
                 _errorCount++;
@@ -1173,9 +1174,6 @@ namespace MusicWrap.Core.Services.Playback
                 else Next();
                 return;
             }
-
-
-            bool mixerRecreated = _audioEngine.CurrentMixerSampleRate != previousMixerRate;
 
             _errorCount = 0;
 
@@ -1191,7 +1189,23 @@ namespace MusicWrap.Core.Services.Playback
                 trackReference: trackRef
                 );
         }
+        private bool TryPrepareStream(
+            int stream,
+            int requiredRate,
+            int previousMixerRate,
+            out bool mixerRecreated
+            )
+        {
+            mixerRecreated = false;
 
+            if (!_audioEngine.PrepareTrack(stream, requiredRate))
+                return false;
+
+            mixerRecreated =
+                _audioEngine.CurrentMixerSampleRate != previousMixerRate;
+
+            return true;
+        }
         private void CompletePreparedStream(
             int stream,
             bool autoplay,
@@ -1257,25 +1271,22 @@ namespace MusicWrap.Core.Services.Playback
             EnqueueSave(SaveKind.Playback);
         }
 
-        private int GetTargetSampleRate(int? trackId, int actualStreamRate = 0)
+        private int GetRequiredMixerRate(int stream, PlaybackQueueItem item)
         {
-            // explicit preference from user settings
-            if (CurrentSampleRate > 0)
+            if (CurrentSampleRate != SampleRatePreference.Auto)
                 return (int)CurrentSampleRate;
 
-            // real sample rate of the stream, if available
-            if (actualStreamRate > 0)
-                return actualStreamRate;
+            var actualRate = _audioEngine.GetStreamFormat(stream).SampleRate;
+            if (actualRate > 0)
+                return actualRate;
 
-            // metadata fallback
-            if (trackId.HasValue)
-            {
-                var track = _library.Tracks.FirstOrDefault(t => t.Id == trackId.Value);
-                if (track != null && track.SamplingRate > 0)
-                    return track.SamplingRate;
-            }
+            var track = item.LibraryId.HasValue
+                ? _library.Tracks.FirstOrDefault(t => t.Id == item.LibraryId.Value)
+                : null;
 
-            return 44100;
+            return track?.SamplingRate > 0
+                ? track.SamplingRate
+                : 44100;
         }
 
         private void SetPlaybackState(PlaybackState state)
@@ -1392,21 +1403,22 @@ namespace MusicWrap.Core.Services.Playback
         {
             // real sample rate of the stream, if available
             int actualStreamRate = _audioEngine.GetStreamFormat(stream).SampleRate;
-            int requestedSampleRate = GetTargetSampleRate(item.LibraryId, actualStreamRate);
+            int requiredRate = GetRequiredMixerRate(stream, item);
 
             int previousMixerRate = _audioEngine.CurrentMixerSampleRate;
 
-            if (_audioEngine.PrepareTrack(stream, requestedSampleRate))
+            if (TryPrepareStream(
+                stream,
+                requiredRate,
+                previousMixerRate,
+                out var mixerRecreated))
             {
-                _errorCount = 0;
-
                 CompletePreparedStream(
                     stream,
                     autoplay: true,
-                    mixerRecreated: _audioEngine.CurrentMixerSampleRate != previousMixerRate,
-                    raiseTrackChanged: true,
-                    trackReference: item.DisplayTitle ?? item.Source
-                );
+                    mixerRecreated,
+                    raiseTrackChanged: false,
+                    trackReference: null);
 
                 return;
             }
@@ -1657,7 +1669,7 @@ namespace MusicWrap.Core.Services.Playback
 
             _audioEngine.SetVolume(_currentStream, _userSettings.Playback.PreferredVolume);
             var (actualRate, _) = _audioEngine.GetStreamFormat(_currentStream);
-            _audioEngine.PrepareTrack(_currentStream, GetTargetSampleRate(item.LibraryId, actualRate));
+            _audioEngine.PrepareTrack(_currentStream, GetRequiredMixerRate(_currentStream, item));
             _audioEngine.SetEndCallback(_currentStream, _endCallback, false);
             ArmPreloadSync();
             var target = Math.Clamp(targetSeconds, 0.0, Duration);
