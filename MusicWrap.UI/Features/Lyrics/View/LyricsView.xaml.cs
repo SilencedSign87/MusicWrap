@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using MusicWrap.Core.Services.Lyrics;
 using MusicWrap.UI.Features.Lyrics.Viewmodel;
+using NetVips;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
@@ -271,15 +272,18 @@ namespace MusicWrap.UI.Features.Lyrics.View
             UpdateLineOpacities();
         }
         #region Rendering
-        private void SyncWordBrushes()
+        private void SyncWordBrushes(Brush source)
         {
-            _activeBrush?.BeginAnimation(Brush.OpacityProperty, null);
+            //_activeBrush?.BeginAnimation(Brush.OpacityProperty, null);
 
-            _dimBrush = Foreground?.Clone();
-            _dimBrush?.Opacity = DimWordOpacity;
+            //_dimBrush = Foreground?.Clone();
+            //_dimBrush?.Opacity = DimWordOpacity;
 
-            _activeBrush = Foreground?.Clone();
-            _activeBrush?.Opacity = 1.0;
+            //_activeBrush = Foreground?.Clone();
+            //_activeBrush?.Opacity = 1.0;
+            var color = (source as SolidColorBrush)?.Color ?? Colors.White;
+            _dimBrush = new SolidColorBrush(color) { Opacity = DimWordOpacity };
+            _activeBrush = new SolidColorBrush(color) { Opacity = 1.0 };
         }
         private void AlignLyrics(bool animate = true)
         {
@@ -416,7 +420,6 @@ namespace MusicWrap.UI.Features.Lyrics.View
 
         private void RenderAllLines()
         {
-            SyncWordBrushes();
             var lines = _viewModel?.Lines;
             if (lines is null) return;
 
@@ -465,7 +468,7 @@ namespace MusicWrap.UI.Features.Lyrics.View
 
         private void ApplyWordBrushes(TextBlock tb)
         {
-            SyncWordBrushes();
+            SyncWordBrushes(tb.Foreground);
             int activeWord = _viewModel.ActiveWordIndex;
 
             for (int i = 0; i < tb.Inlines.Count; i++)
