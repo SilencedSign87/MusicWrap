@@ -1112,8 +1112,6 @@ namespace MusicWrap.Core.Services.Playback
         }
         #endregion
 
-
-
         private void StartPlaybackOfCurrent(bool autoplay = true)
         {
             var item = _queue.CurrentItem;
@@ -1149,7 +1147,7 @@ namespace MusicWrap.Core.Services.Playback
 
             int actualStreamRate = _audioEngine.GetStreamFormat(newStream).SampleRate;
             int requestedSampleRate = GetTargetSampleRate(item.LibraryId, actualStreamRate);
-
+            int previousMixerRate = _audioEngine.CurrentMixerSampleRate;
             _audioEngine.PrepareOutputForTrack(requestedSampleRate);
 
             int previousStream;
@@ -1176,45 +1174,85 @@ namespace MusicWrap.Core.Services.Playback
                 return;
             }
 
-            _audioEngine.SetVolume(_currentStream, _userSettings.Playback.PreferredVolume);
-            _audioEngine.SetEndCallback(_currentStream, _endCallback, false);
 
-            // Setup preload for next track
-            int effectiveSampleRate = _audioEngine.CurrentMixerSampleRate;
-            ArmPreloadSync();
+            bool mixerRecreated = _audioEngine.CurrentMixerSampleRate != previousMixerRate;
+
+            _errorCount = 0;
+
+            var trackRef = track != null
+                    ? (string.IsNullOrWhiteSpace(track.Path) ? (track.SourceUri ?? string.Empty) : track.Path)
+                    : (item.DisplayTitle ?? item.Source);
+
+            CompletePreparedStream(
+                _currentStream,
+                autoplay,
+                mixerRecreated,
+                raiseTrackChanged: true,
+                trackReference: trackRef
+                );
+        }
+
+        private void CompletePreparedStream(
+            int stream,
+            bool autoplay,
+            bool mixerRecreated,
+            bool raiseTrackChanged,
+            string? trackReference
+            )
+        {
+            _audioEngine.SetVolume(stream, _userSettings.Playback.PreferredVolume);
+            _audioEngine.SetEndCallback(stream, _endCallback, false);
+
+            ArmPreloadSync(stream);
 
             if (autoplay)
             {
-                _audioEngine.StartMixer();
+                if (!_audioEngine.StartMixer())
+                {
+                    _logger.LogWarning(
+                        "Failed to start mixer after installing stream, error code: {ErrorCode}",
+                        _audioEngine.GetLastError());
+                }
+
                 SetPlaybackState(PlaybackState.Playing);
             }
             else
             {
-                _audioEngine.StartMixer(); // just in case
+                _audioEngine.StartMixer();
                 _audioEngine.PauseMixer();
                 SetPlaybackState(PlaybackState.Paused);
             }
 
+            if (mixerRecreated)
+                _audioEngine.FlushOutputBuffer();
+
             _trackedPositon = 0.0;
             _trackedPositionUtc = DateTime.UtcNow;
+
+            EnsureListenBegun(autoplay);
+
             var snapshot = CreateQueueSnapshot();
+            var effectiveSampleRate = _audioEngine.CurrentMixerSampleRate;
 
             _dispatcher.Invoke(() =>
             {
-                SampleRateChanged?.Invoke(this, new SampleRateChangedEventArgs { PreferedSampleRate = CurrentSampleRate, EffectiveSampleRate = effectiveSampleRate });
-                var trackRef = track != null
-                    ? (string.IsNullOrWhiteSpace(track.Path) ? (track.SourceUri ?? string.Empty) : track.Path)
-                    : (item.DisplayTitle ?? item.Source);
-                TrackChanged?.Invoke(this, trackRef);
+                SampleRateChanged?.Invoke(
+                    this,
+                    new SampleRateChangedEventArgs
+                    {
+                        PreferedSampleRate = CurrentSampleRate,
+                        EffectiveSampleRate = effectiveSampleRate
+                    });
+
+                if (raiseTrackChanged)
+                    TrackChanged?.Invoke(this, trackReference ?? string.Empty);
+
                 QueueChanged?.Invoke(this, snapshot);
                 PositionChanged?.Invoke(this, 0.0);
             });
 
-            _errorCount = 0; // Reset error count on successful playback
-            //if (CurrentTrackId != _playedTrackId)
-            //    ResetPlayedTracking();
-            //ArmPlayedSync(_currentStream);
-            EnsureListenBegun(autoplay);
+            if (!raiseTrackChanged)
+                UpdateSelectedTrackState();
 
             EnqueueSave(SaveKind.Playback);
         }
@@ -1360,42 +1398,16 @@ namespace MusicWrap.Core.Services.Playback
 
             if (_audioEngine.PrepareTrack(stream, requestedSampleRate))
             {
-                bool mixerRecreated = _audioEngine.CurrentMixerSampleRate != previousMixerRate;
+                _errorCount = 0;
 
-                bool okStart = _audioEngine.StartMixer();
-                if (!okStart)
-                {
-                    _logger.LogWarning("Failed to start mixer after installing new stream, error code: {ErrorCode}", _audioEngine.GetLastError());
-                }
+                CompletePreparedStream(
+                    stream,
+                    autoplay: true,
+                    mixerRecreated: _audioEngine.CurrentMixerSampleRate != previousMixerRate,
+                    raiseTrackChanged: true,
+                    trackReference: item.DisplayTitle ?? item.Source
+                );
 
-                if (mixerRecreated)
-                {
-                    _audioEngine.FlushOutputBuffer();
-                }
-
-                _audioEngine.SetVolume(stream, _userSettings.Playback.PreferredVolume);
-                _audioEngine.SetEndCallback(stream, _endCallback, false);
-                ArmPreloadSync(stream);
-
-                _trackedPositon = 0;
-                _trackedPositionUtc = DateTime.UtcNow;
-
-                int effectiveSampleRate = _audioEngine.CurrentMixerSampleRate;
-                _dispatcher.Invoke(() =>
-                {
-                    SampleRateChanged?.Invoke(this, new SampleRateChangedEventArgs
-                    {
-                        PreferedSampleRate = CurrentSampleRate,
-                        EffectiveSampleRate = effectiveSampleRate
-                    });
-                    //TrackChanged?.Invoke(this, item.Source);
-                    QueueChanged?.Invoke(this, CreateQueueSnapshot());
-                    PositionChanged?.Invoke(this, 0.0);
-                });
-
-                UpdateSelectedTrackState();
-                EnsureListenBegun();
-                EnqueueSave(SaveKind.Playback);
                 return;
             }
             _logger.LogWarning("Failed to prepare preloaded stream for playback, rebuilding...");
@@ -1411,7 +1423,7 @@ namespace MusicWrap.Core.Services.Playback
 
             double duration = _audioEngine.GetDuration(target);
             _currentTrackDuration = duration;
-            const double preloadLeadSeconds = 0.75;
+            const double preloadLeadSeconds = 1.00; // preload the next track 2 seconds before the end of the current track
             if (duration > preloadLeadSeconds)
             {
                 _audioEngine.SetPositionSync(target, duration - preloadLeadSeconds, _preloadSync);
