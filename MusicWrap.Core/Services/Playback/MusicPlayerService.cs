@@ -12,6 +12,7 @@ using MusicWrap.Data.Library.Models;
 using MusicWrap.Data.Player;
 using MusicWrap.Data.Player.Models;
 using MusicWrap.Data.User.Models;
+using System.Diagnostics;
 
 namespace MusicWrap.Core.Services.Playback
 {
@@ -31,9 +32,12 @@ namespace MusicWrap.Core.Services.Playback
 
 
         private readonly PlaybackHistoryService _playbackHistoryService;
-        private readonly SyncProcedure _playedSync;
-        private int _playedTrackId;
-        private int _playEventPublished; // 0/1 interlocked
+        private readonly Stopwatch _listenTimer = new();
+        private readonly Lock _listenLock = new();
+        private PlaybackQueueItem? _listenQueueItem;
+        private int _listenTrackId;
+        private int _listenThresholdSeconds;
+        private bool _listenActive;
         private int PlayedThresholdSeconds => Math.Max(1, _userSettings.Playback.PlayedThresholdSeconds);
 
 
@@ -204,8 +208,6 @@ namespace MusicWrap.Core.Services.Playback
             _userSettings = userSettings;
             _playbackHistoryService = playbackEventsService;
 
-            _playedSync = OnPlayedThresholdReached;
-
             _audioEngine = new AudioEngine();
 
             _endCallback = OnTrackEndedInternal;
@@ -373,9 +375,9 @@ namespace MusicWrap.Core.Services.Playback
             _trackedPositionUtc = DateTime.UtcNow;
             bool wasPaused = _playbackState == PlaybackState.Paused;
             SetPlaybackState(PlaybackState.Playing);
-
-            if (CurrentPosition >= PlayedThresholdSeconds)
-                MarkPlayed();
+            EnsureListenBegun();
+            //if (CurrentPosition >= PlayedThresholdSeconds)
+            //    MarkPlayed();
 
             EnqueueSave(SaveKind.Playback);
         }
@@ -386,6 +388,8 @@ namespace MusicWrap.Core.Services.Playback
                 return;
 
             _audioEngine.PauseMixer();
+            lock (_listenLock)
+                _listenTimer.Stop();
             _trackedPositon = GetEffectivePosition();
             _dispatcher.Invoke(() => PositionChanged?.Invoke(this, _trackedPositon));
             SetPlaybackState(PlaybackState.Paused);
@@ -444,6 +448,7 @@ namespace MusicWrap.Core.Services.Playback
                 var next = _queue.Next();
                 if (next == null)
                 {
+                    FinishCurrentListen();
                     Stop();
                     return;
                 }
@@ -496,8 +501,8 @@ namespace MusicWrap.Core.Services.Playback
 
                 _dispatcher.Invoke(() => PositionChanged?.Invoke(this, target)); // update position immediately after seek
 
-                if (IsPlaying && target >= PlayedThresholdSeconds)
-                    MarkPlayed();
+                //if (IsPlaying && target >= PlayedThresholdSeconds)
+                //    MarkPlayed();
 
                 EnqueueSave(SaveKind.Playback);
             }
@@ -659,17 +664,13 @@ namespace MusicWrap.Core.Services.Playback
                 .Where(item => item != null)
                 .ToList();
             _queue.Set(items!, newIndex);
-            //UpdateSelectedTrackState();
-
-            //NotifyQueueChanged();
             EnqueueSave(SaveKind.Playback);
         }
         public void ClearQueue()
         {
+            FinishCurrentListen();
             Stop(true);
             _queue.Clear();
-            //UpdateSelectedTrackState();
-            //NotifyQueueChanged();
             EnqueueSave(SaveKind.Playback);
         }
 
@@ -682,6 +683,7 @@ namespace MusicWrap.Core.Services.Playback
             bool wasPaused = IsPaused;
             bool removingCurrent = index == _queue.CurrentIndex;
 
+            FinishCurrentListen();
             _queue.RemoveAt(index);
             HandleCurrentAfterRemoval(removingCurrent, wasPlaying, wasPaused);
             EnqueueSave(SaveKind.Playback);
@@ -699,6 +701,8 @@ namespace MusicWrap.Core.Services.Playback
             bool removingCurrent = currentIndex >= 0 && validIndices.Contains(currentIndex);
             bool wasPlaying = IsPlaying;
             bool wasPaused = IsPaused;
+
+            FinishCurrentListen();
             _queue.Remove(validIndices);
             HandleCurrentAfterRemoval(removingCurrent, wasPlaying, wasPaused);
             EnqueueSave(SaveKind.Playback);
@@ -1043,38 +1047,77 @@ namespace MusicWrap.Core.Services.Playback
         }
 
         #region Playback Logs
-        private void OnPlayedThresholdReached(int handle, int channel, int data, IntPtr user)
+        private void EnsureListenBegun(bool autoplay = true)
         {
-            if (channel != _currentStream) return;
-            MarkPlayed();
+            var item = _queue.CurrentItem;
+
+            lock (_listenLock)
+            {
+                if (!_listenActive || !ReferenceEquals(_listenQueueItem, item))
+                {
+                    _listenQueueItem = item;
+                    _listenTrackId = item?.LibraryId ?? 0;
+                    _listenThresholdSeconds = PlayedThresholdSeconds;
+                    _listenTimer.Restart();
+                    _listenActive = true;
+                }
+
+                if (autoplay)
+                    _listenTimer.Start();
+                else
+                    _listenTimer.Stop();
+            }
         }
-        private void MarkPlayed()
+
+        private void FinishCurrentListen()
         {
-            if (Interlocked.Exchange(ref _playEventPublished, 1) == 1) return;
+            int trackId;
+            int seconds;
+            int threshold;
+            bool shouldFinish;
 
-            int trackId = _playedTrackId != 0 ? _playedTrackId : CurrentTrackId;
-            if (trackId <= 0) return;
+            lock (_listenLock)
+            {
+                shouldFinish = _listenActive;
+                trackId = _listenTrackId;
+                threshold = _listenThresholdSeconds;
+                seconds = (int)_listenTimer.Elapsed.TotalSeconds;
 
-            _playbackHistoryService.Publish(PlayedTrackEvent.Create(trackId));
+                _listenActive = false;
+                _listenQueueItem = null;
+                _listenTimer.Reset();
+            }
+
+            if (shouldFinish &&
+                trackId > 0 &&
+                seconds >= threshold)
+            {
+                _playbackHistoryService.Publish(
+                    PlayedTrackEvent.Create(trackId, seconds));
+            }
         }
-
-        private void ResetPlayedTracking()
+        private void FinishPreviousListenIfNeeded(PlaybackQueueItem? incomingItem)
         {
-            _playedTrackId = CurrentTrackId;
-            Interlocked.Exchange(ref _playEventPublished, 0);
-        }
+            bool shouldFinish;
 
-        private void ArmPlayedSync(int stream)
-        {
-            if (stream == 0) return;
-            _audioEngine.SetPositionSync(stream, PlayedThresholdSeconds, _playedSync);
+            lock (_listenLock)
+            {
+                shouldFinish = _listenActive &&
+                    (_isTransitioningTrack ||
+                     !ReferenceEquals(_listenQueueItem, incomingItem));
+            }
+
+            if (shouldFinish)
+                FinishCurrentListen();
         }
         #endregion
+
 
 
         private void StartPlaybackOfCurrent(bool autoplay = true)
         {
             var item = _queue.CurrentItem;
+            FinishPreviousListenIfNeeded(item);
 
             if (item == null)
             {
@@ -1168,9 +1211,10 @@ namespace MusicWrap.Core.Services.Playback
             });
 
             _errorCount = 0; // Reset error count on successful playback
-            if (CurrentTrackId != _playedTrackId)
-                ResetPlayedTracking();
-            ArmPlayedSync(_currentStream);
+            //if (CurrentTrackId != _playedTrackId)
+            //    ResetPlayedTracking();
+            //ArmPlayedSync(_currentStream);
+            EnsureListenBegun(autoplay);
 
             EnqueueSave(SaveKind.Playback);
         }
@@ -1210,7 +1254,7 @@ namespace MusicWrap.Core.Services.Playback
         {
             if (channel != _currentStream) return;
 
-            MarkPlayed();
+            FinishCurrentListen();
 
             _ = _dispatcher.InvokeAsync(() => TrackEnded?.Invoke(this, EventArgs.Empty));
 
@@ -1271,8 +1315,9 @@ namespace MusicWrap.Core.Services.Playback
                 if (_currentStream == 0) return;
                 _audioEngine.SetPosition(_currentStream, 0.0);
                 PositionChanged?.Invoke(this, 0.0);
-                ResetPlayedTracking();
-                ArmPlayedSync(_currentStream);
+                //ResetPlayedTracking();
+                //ArmPlayedSync(_currentStream);
+                EnsureListenBegun();
                 ArmPreloadSync();
             }
         }
@@ -1349,9 +1394,7 @@ namespace MusicWrap.Core.Services.Playback
                 });
 
                 UpdateSelectedTrackState();
-                if (CurrentTrackId != _playedTrackId)
-                    ResetPlayedTracking();
-                ArmPlayedSync(stream);
+                EnsureListenBegun();
                 EnqueueSave(SaveKind.Playback);
                 return;
             }
@@ -1649,6 +1692,8 @@ namespace MusicWrap.Core.Services.Playback
         public void Dispose()
         {
             if (_disposed) return;
+
+            FinishCurrentListen();
             _disposed = true;
 
             _queue.QueueChanged -= QueueOnQueueChanged;
@@ -1681,14 +1726,5 @@ namespace MusicWrap.Core.Services.Playback
     {
         public SampleRatePreference PreferedSampleRate { get; set; }
         public int EffectiveSampleRate { get; set; }
-    }
-
-    public class OutputDeviceState
-    {
-        public int SampleRate { get; set; }
-        public int Bitrate { get; set; }
-        public int Channels { get; set; }
-        public int BitDepth { get; set; }
-        public string Codec { get; set; } = string.Empty;
     }
 }

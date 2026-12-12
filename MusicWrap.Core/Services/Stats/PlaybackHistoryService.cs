@@ -150,16 +150,18 @@ namespace MusicWrap.Core.Services.Stats
             command.Transaction = (SqliteTransaction)transaction;
 
             command.CommandText = """
-                INSERT INTO played_tracks (track_id, played_at)
-                VALUES ($track, $playedAt);
+                INSERT INTO played_tracks (track_id, played_seconds, played_at)
+                VALUES ($track, $playedSeconds, $playedAt);
                 """;
 
             var track = command.Parameters.Add("$track", SqliteType.Integer);
+            var playedSeconds = command.Parameters.Add("$playedSeconds", SqliteType.Integer);
             var playedAt = command.Parameters.Add("$playedAt", SqliteType.Integer);
 
             foreach (var item in batch)
             {
                 track.Value = item.TrackId;
+                playedSeconds.Value = item.PlayedSeconds;
                 playedAt.Value = item.Timestamp;
                 await command.ExecuteNonQueryAsync();
             }

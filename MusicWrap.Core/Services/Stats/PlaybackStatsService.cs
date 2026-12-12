@@ -26,6 +26,30 @@ namespace MusicWrap.Core.Services.Stats
             return connection;
         }
 
+        //public async Task<PlaybackResume> GetPlaybackResume(DateTime? since = null, DateTime? until = null)
+        //{
+        //    using var connection = await GetConnection();
+        //    await PlaybackHistorySchema.EnsureAsync(connection);
+
+        //    await using var TotalPlaytimeCommand = connection.CreateCommand();
+
+        //    TotalPlaytimeCommand.CommandText = """
+        //        SELECT
+        //          SUM(track_duration) AS total_playtime,
+        //          COUNT(*) AS playback_count,
+        //          COUNT(DISTINCT track_id) AS unique_songs_played,
+        //          COUNT(DISTINCT album_id) AS unique_albums_played,
+        //          COUNT(DISTINCT artist_id) AS unique_artists_played,
+        //          COUNT(DISTINCT genre_id) AS unique_genres_played,
+        //          SUM(CASE WHEN is_new_song THEN 1 ELSE 0 END) AS new_songs_played,
+        //          SUM(CASE WHEN is_new_album THEN 1 ELSE 0 END) AS new_albums_played,
+        //          SUM(CASE WHEN is_new_artist THEN 1 ELSE 0 END) AS new_artists_played,
+        //          SUM(CASE WHEN is_new_genre THEN 1 ELSE 0 END) AS new_genres_played
+
+
+        //        """;
+        //}
+
         public async Task<PLaybackStatsResponse<PlaybackHistoryEntry>> GetRecentHistory(int page = 0, int pageSize = 10, DateTime? since = null, DateTime? until = null)
         {
             using var connection = await GetConnection();
@@ -91,7 +115,7 @@ namespace MusicWrap.Core.Services.Stats
                 );
         }
 
-        public async Task<PLaybackStatsResponse<TrackStat>> GetTopPlayedTracks(int page = 0, int pageSize = 10, DateTime? since = null, DateTime? until = null)
+        public async Task<PLaybackStatsResponse<TopTrack>> GetTopPlayedTracks(int page = 0, int pageSize = 10, DateTime? since = null, DateTime? until = null)
         {
             using var connection = await GetConnection();
             await PlaybackHistorySchema.EnsureAsync(connection);
@@ -117,12 +141,12 @@ namespace MusicWrap.Core.Services.Stats
             command.Parameters.AddWithValue("$pageSize", pageSize);
             command.Parameters.AddWithValue("$offset", page * pageSize);
 
-            var result = new List<TrackStat>();
+            var result = new List<TopTrack>();
             await using var reader = await command.ExecuteReaderAsync();
             int index = 1;
             while (await reader.ReadAsync())
             {
-                result.Add(new TrackStat(
+                result.Add(new TopTrack(
                     index++,
                     reader.GetInt32(0),
                     reader.GetInt32(1)));
@@ -149,7 +173,7 @@ namespace MusicWrap.Core.Services.Stats
             }
             var totalPages = (int)Math.Ceiling((double)(long)count / pageSize);
 
-            return new PLaybackStatsResponse<TrackStat>(
+            return new PLaybackStatsResponse<TopTrack>(
                 Data: result,
                 TotalPages: totalPages,
                 CurrentPage: page
@@ -166,9 +190,19 @@ namespace MusicWrap.Core.Services.Stats
         int Index,
         DateTime PlayedAt,
         int TrackId);
-    public sealed record TrackStat(
+    public sealed record TopTrack(
         int Index,
         int TrackId,
+        int PlayCount
+        );
+    public sealed record TopArtist(
+        int Index,
+        int ArtistId,
+        int PlayCount
+        );
+    public sealed record TopAlbum(
+        int Index,
+        int AlbumId,
         int PlayCount
         );
     public sealed record PlaybackResume(

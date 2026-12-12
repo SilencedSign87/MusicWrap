@@ -2,10 +2,16 @@
 
 namespace MusicWrap.Core.Services.Stats
 {
-    public sealed record PlayedTrackEvent(int TrackId, long Timestamp)
+    public sealed record PlayedTrackEvent(
+        int TrackId,
+        long Timestamp,
+        int PlayedSeconds)
     {
-        public static PlayedTrackEvent Create(int trackId)
-            => new(trackId, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+        public static PlayedTrackEvent Create(int trackId, int playedSeconds)
+            => new(
+                trackId,
+                DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+                playedSeconds);
     }
 
     internal static class PlaybackHistorySchema
@@ -21,6 +27,7 @@ namespace MusicWrap.Core.Services.Stats
                 CREATE TABLE IF NOT EXISTS played_tracks (
                     id INTEGER PRIMARY KEY,
                     track_id INTEGER NOT NULL,
+                    played_seconds INTEGER NOT NULL DEFAULT 10,
                     played_at INTEGER NOT NULL
                 );
 
