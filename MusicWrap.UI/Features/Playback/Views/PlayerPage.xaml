@@ -100,9 +100,23 @@
                     <Button x:Name="RepeadButton" Style="{StaticResource PlayerButton}" Padding="0" Width="40" Height="40" ToolTip="{Binding RepeatModeTooltip}" Command="{Binding CicleRepeatModeCommand}">
                         <TextBlock FontFamily="Segoe Fluent Icons" Text="{Binding RepeatModeIcon}" FontSize="14"/>
                     </Button>
-                    <Button x:Name="ShuffleButton" Style="{StaticResource PlayerButton}" Padding="0" Width="40" Height="40" ToolTip="{Binding ShuffleTooltip}" Command="{Binding ToggleShuffleCommand}">
-                        <TextBlock FontFamily="Segoe Fluent Icons" Text="{Binding ShuffleIcon}" FontSize="12"/>
-                    </Button>
+                    <controls:AppToggleButton
+                        IsChecked="{Binding IsShuffleEnabled}"
+                        Style="{StaticResource SubtleToggleButtonStyle}"
+                        Width="40"
+                        Height="40"
+                        >
+                        <controls:AppToggleButton.CheckedContent>
+                            <controls:Icon
+                                Text="&#xe8b1;" FontSize="12"
+                                />
+                        </controls:AppToggleButton.CheckedContent>
+                        <controls:AppToggleButton.UncheckedContent>
+                            <controls:Icon 
+                                Text="&#xE738;" FontSize="12"
+                                />
+                        </controls:AppToggleButton.UncheckedContent>
+                    </controls:AppToggleButton>
                 </StackPanel>
             </Grid>
         </Grid>

@@ -45,12 +45,7 @@ namespace MusicWrap.UI.ViewModels
         };
 
         [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(ShuffleIcon), nameof(ShuffleTooltip))]
-        private bool isShuffleEnabled = false;
-
-        public string ShuffleIcon => IsShuffleEnabled ? "\xE8B1" : "\xE73C";
-
-        public string ShuffleTooltip => IsShuffleEnabled ? "Shuffle on" : "Shuffle off";
+        public partial bool IsShuffleEnabled { get; set; } = false;
 
         [ObservableProperty]
         private string currentTrackTitle = CommonStrings.NoTrackPlaying;
@@ -171,12 +166,6 @@ namespace MusicWrap.UI.ViewModels
                 RepeatMode.RepeatOne => RepeatMode.RepeatAll,
                 _ => RepeatMode.None
             };
-        }
-
-        [RelayCommand]
-        private void ToggleShuffle()
-        {
-            _playerService.ToggleShuffle();
         }
 
         [RelayCommand]

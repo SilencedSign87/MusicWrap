@@ -2,7 +2,6 @@
 using System;
 using System.Windows;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
 using System.Windows.Media.Effects;
 using System.Windows.Media.Media3D;
 
@@ -10,6 +9,11 @@ namespace MusicWrap.UI.Shaders
 {
     public sealed class FluidBackdropEffect : ShaderEffect
     {
+        private const double TargetFps = 30.0;
+
+        private static readonly TimeSpan FrameInterval =
+            TimeSpan.FromSeconds(1.0 / TargetFps);
+
         private static readonly PixelShader FluidShader = new()
         {
             UriSource = new Uri(
@@ -18,6 +22,16 @@ namespace MusicWrap.UI.Shaders
         };
 
         private static readonly Random Random = new();
+
+        private bool _isAnimating;
+        private bool _hasRenderStart;
+
+        private TimeSpan _animationStart;
+        private TimeSpan _lastUpdate;
+
+        private double _animationDuration;
+
+        private EventHandler? _renderingHandler;
 
         #region Dependency Properties
 
@@ -32,7 +46,6 @@ namespace MusicWrap.UI.Shaders
             get => (Brush)GetValue(InputProperty);
             set => SetValue(InputProperty, value);
         }
-
 
         public static readonly DependencyProperty TimeProperty =
             DependencyProperty.Register(
@@ -49,21 +62,20 @@ namespace MusicWrap.UI.Shaders
             set => SetValue(TimeProperty, value);
         }
 
-
         public static readonly DependencyProperty StrengthProperty =
             DependencyProperty.Register(
                 nameof(Strength),
                 typeof(double),
                 typeof(FluidBackdropEffect),
-                new UIPropertyMetadata(0.65, PixelShaderConstantCallback(1)));
+                new UIPropertyMetadata(
+                    0.65,
+                    PixelShaderConstantCallback(1)));
 
         public double Strength
         {
             get => (double)GetValue(StrengthProperty);
             set => SetValue(StrengthProperty, value);
         }
-
-
 
         public static readonly DependencyProperty TintColorProperty =
             DependencyProperty.Register(
@@ -80,14 +92,14 @@ namespace MusicWrap.UI.Shaders
             set => SetValue(TintColorProperty, value);
         }
 
-
-
         public static readonly DependencyProperty TintOpacityProperty =
-           DependencyProperty.Register(
-               nameof(TintOpacity),
-               typeof(double),
-               typeof(FluidBackdropEffect),
-               new UIPropertyMetadata(0.8, PixelShaderConstantCallback(3)));
+            DependencyProperty.Register(
+                nameof(TintOpacity),
+                typeof(double),
+                typeof(FluidBackdropEffect),
+                new UIPropertyMetadata(
+                    0.8,
+                    PixelShaderConstantCallback(3)));
 
         public double TintOpacity
         {
@@ -95,13 +107,14 @@ namespace MusicWrap.UI.Shaders
             set => SetValue(TintOpacityProperty, value);
         }
 
-
         public static readonly DependencyProperty NoiseOpacityProperty =
             DependencyProperty.Register(
                 nameof(NoiseOpacity),
                 typeof(double),
                 typeof(FluidBackdropEffect),
-                new UIPropertyMetadata(0.075, PixelShaderConstantCallback(4)));
+                new UIPropertyMetadata(
+                    0.075,
+                    PixelShaderConstantCallback(4)));
 
         public double NoiseOpacity
         {
@@ -115,7 +128,6 @@ namespace MusicWrap.UI.Shaders
                 typeof(Point4D),
                 typeof(FluidBackdropEffect),
                 new UIPropertyMetadata(
-                    // random seeds
                     new Point4D(0.0, 0.0, 0.0, 0.0),
                     PixelShaderConstantCallback(5)));
 
@@ -126,7 +138,6 @@ namespace MusicWrap.UI.Shaders
         }
 
         #endregion
-
 
         public FluidBackdropEffect()
         {
@@ -143,12 +154,14 @@ namespace MusicWrap.UI.Shaders
 
         public void StartAnimation()
         {
+            StopAnimation();
+
             double duration;
             Point4D seeds;
 
             lock (Random)
             {
-                duration = Random.NextDouble() * 30.0 + 30.0;
+                duration = Random.NextDouble() * 60.0 + 30.0;
 
                 seeds = new Point4D(
                     Random.NextDouble(),
@@ -159,25 +172,59 @@ namespace MusicWrap.UI.Shaders
 
             SetCurrentValue(SeedsProperty, seeds);
 
-            BeginAnimation(
-                TimeProperty,
-                new DoubleAnimation
-                {
-                    From = 0.0,
-                    To = 1.0,
-                    Duration = TimeSpan.FromSeconds(duration),
-                    RepeatBehavior = RepeatBehavior.Forever,
-                    AutoReverse = true
-                },
-                HandoffBehavior.SnapshotAndReplace);
+            _animationDuration = duration;
+            _hasRenderStart = false;
+            _isAnimating = true;
+
+            SetCurrentValue(TimeProperty, 0.0);
+
+            _renderingHandler = OnRendering;
+
+            CompositionTarget.Rendering += _renderingHandler;
         }
 
         public void StopAnimation()
         {
-            double currentTime = Time;
+            if (_renderingHandler != null)
+            {
+                CompositionTarget.Rendering -= _renderingHandler;
+                _renderingHandler = null;
+            }
 
-            BeginAnimation(TimeProperty, null);
-            SetCurrentValue(TimeProperty, currentTime);
+            _isAnimating = false;
+            _hasRenderStart = false;
+        }
+
+        private void OnRendering(object? sender, EventArgs e)
+        {
+            if (!_isAnimating)
+                return;
+
+            var now = ((RenderingEventArgs)e).RenderingTime;
+
+            if (!_hasRenderStart)
+            {
+                _animationStart = now;
+                _lastUpdate = now - FrameInterval;
+                _hasRenderStart = true;
+            }
+
+            if (now - _lastUpdate < FrameInterval)
+                return;
+
+            _lastUpdate = now;
+
+            double elapsed =
+                (now - _animationStart).TotalSeconds;
+
+            double progress =
+                (elapsed / _animationDuration) % 2.0;
+
+            double time = progress <= 1.0
+                ? progress
+                : 2.0 - progress;
+
+            SetCurrentValue(TimeProperty, time);
         }
     }
 }

@@ -29,6 +29,24 @@
                 </Trigger>
             </Style.Triggers>
         </Style>
+        <Style x:Key="CompactToggleButton" TargetType="controls:AppToggleButton" BasedOn="{StaticResource {x:Type controls:AppToggleButton}}" >
+            <Setter Property="Width" Value="32"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Foreground" Value="{Binding CurrentTrackHighlightColorHex, Converter={StaticResource HexToBrushConverter}, ConverterParameter=foreground}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            
+            <Style.Triggers>
+                <Trigger Property="IsChecked" Value="True">
+                    <Setter Property="Foreground" Value="{Binding CurrentTrackHighlightColorHex, Converter={StaticResource HexToBrushConverter}, ConverterParameter=foreground}"/>
+                    <Setter Property="Background" Value="Transparent"/>
+                </Trigger>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Foreground" Value="{Binding CurrentTrackDominantColorHex, Converter={StaticResource HexToBrushConverter}, ConverterParameter=background}"/>
+                    <Setter Property="Background" Value="{Binding CurrentTrackHighlightColorHex, Converter={StaticResource HexToBrushConverter}, ConverterParameter=foreground}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
         <Style x:Key="CompactTitleButton" TargetType="Button" BasedOn="{StaticResource SubtleButton}" >
             <Setter Property="Width" Value="32"/>
             <Setter Property="Height" Value="32"/>
@@ -138,9 +156,22 @@
                             Command="{Binding NextCommand}">
                         <TextBlock FontFamily="Segoe Fluent Icons" Text="&#xe893;" FontSize="14"/>
                     </Button>
-                    <Button x:Name="ShuffleButton" Style="{StaticResource CompactPlayerButton}" Padding="0" ToolTip="{Binding ShuffleTooltip}" Command="{Binding ToggleShuffleCommand}">
+                    <!--<Button x:Name="ShuffleButton" Style="{StaticResource CompactPlayerButton}" Padding="0" ToolTip="{Binding ShuffleTooltip}" Command="{Binding ToggleShuffleCommand}">
                         <TextBlock FontFamily="Segoe Fluent Icons" Text="{Binding ShuffleIcon}" FontSize="14"/>
-                    </Button>
+                    </Button>-->
+                    <controls:AppToggleButton
+                        Style="{StaticResource CompactToggleButton}"
+                        IsChecked="{Binding IsShuffleEnabled}"
+                        ToolTip="Toggle shuffle"
+                        >
+                        <controls:AppToggleButton.CheckedContent>
+                            <controls:Icon Text="&#xe8b1;"/>
+                        </controls:AppToggleButton.CheckedContent>
+                        <controls:AppToggleButton.UncheckedContent>
+                            <controls:Icon Text="&#xE738;"/>
+                        </controls:AppToggleButton.UncheckedContent>
+                        
+                    </controls:AppToggleButton>
                     <Button x:Name="VolumeButton" Click="VolumeButton_Click" Style="{StaticResource CompactPlayerButton}" Padding="0" ToolTip="Volume">
                         <TextBlock FontFamily="Segoe Fluent Icons" Text="&#xE767;" FontSize="14"/>
                     </Button>

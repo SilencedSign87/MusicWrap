@@ -84,6 +84,27 @@
                 </Trigger>
             </Style.Triggers>
         </Style>
+
+        <Style x:Key="TogglePlayerButton" TargetType="controls:AppToggleButton" BasedOn="{StaticResource {x:Type controls:AppToggleButton}}" >
+            <Setter Property="Width" Value="40"/>
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Foreground" Value="{StaticResource ControlForeground}"/>
+
+            <Style.Triggers>
+                <Trigger Property="IsChecked" Value="True">
+                    <Setter Property="Foreground" Value="{StaticResource ControlForeground}"/>
+                    <Setter Property="Background" Value="Transparent"/>
+                </Trigger>
+                    <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Foreground" Value="{StaticResource ControlForeground}"/>
+                    <Setter Property="Background" Value="{StaticResource ControlHoverForeground}" />
+                </Trigger>
+            </Style.Triggers>
+
+        </Style>
     </UserControl.Resources>
     <!-- MainContent -->
     <Grid x:Name="BackdropRoot" ClipToBounds="True">
@@ -121,7 +142,6 @@
                         TintOpacity="0.8"
                         NoiseOpacity="0.075"
                         />
-
                 </Border.Effect>
             </Border>
         </Grid>
@@ -337,13 +357,18 @@
                                  Command="{Binding PlayerViewModel.NextCommand}">
                                 <TextBlock FontFamily="Segoe Fluent Icons" Text="&#xe893;" FontSize="14"/>
                             </Button>
-                            <Button 
+                            <controls:AppToggleButton 
                                 Grid.Column="5"
-                                Style="{StaticResource PlayerButton}" 
-                                ToolTip="{Binding PlayerViewModel.ShuffleTooltip}"
-                                Command="{Binding PlayerViewModel.ToggleShuffleCommand}">
-                                <TextBlock FontFamily="Segoe Fluent Icons" Text="{Binding PlayerViewModel.ShuffleIcon}" FontSize="14"/>
-                            </Button>
+                                Style="{StaticResource TogglePlayerButton}" 
+                                IsChecked="{Binding PlayerViewModel.IsShuffleEnabled}"
+                                >
+                                <controls:AppToggleButton.CheckedContent>
+                                    <controls:Icon Text="&#xe8b1;"/>
+                                </controls:AppToggleButton.CheckedContent>
+                                <controls:AppToggleButton.UncheckedContent>
+                                    <controls:Icon Text="&#xE738;"/>
+                                </controls:AppToggleButton.UncheckedContent>
+                            </controls:AppToggleButton>
                             <Grid Grid.Column="0">
                                 <Button x:Name="VolumeButton" Click="VolumeButton_Click" Style="{StaticResource PlayerButton}" Padding="0" ToolTip="Volume" HorizontalAlignment="Left">
                                     <TextBlock FontFamily="Segoe Fluent Icons" Text="&#xE767;" FontSize="16"/>

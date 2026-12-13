@@ -36,18 +36,11 @@ namespace MusicWrap.Core.Services.Stats
         //    TotalPlaytimeCommand.CommandText = """
         //        SELECT
         //          SUM(track_duration) AS total_playtime,
-        //          COUNT(*) AS playback_count,
-        //          COUNT(DISTINCT track_id) AS unique_songs_played,
-        //          COUNT(DISTINCT album_id) AS unique_albums_played,
-        //          COUNT(DISTINCT artist_id) AS unique_artists_played,
-        //          COUNT(DISTINCT genre_id) AS unique_genres_played,
-        //          SUM(CASE WHEN is_new_song THEN 1 ELSE 0 END) AS new_songs_played,
-        //          SUM(CASE WHEN is_new_album THEN 1 ELSE 0 END) AS new_albums_played,
-        //          SUM(CASE WHEN is_new_artist THEN 1 ELSE 0 END) AS new_artists_played,
-        //          SUM(CASE WHEN is_new_genre THEN 1 ELSE 0 END) AS new_genres_played
-
-
+        //        FROM played_tracks
+        //        WHERE ($since IS NULL OR played_at >= $since)
+        //          AND ($until IS NULL OR played_at <= $until);
         //        """;
+
         //}
 
         public async Task<PLaybackStatsResponse<PlaybackHistoryEntry>> GetRecentHistory(int page = 0, int pageSize = 10, DateTime? since = null, DateTime? until = null)
