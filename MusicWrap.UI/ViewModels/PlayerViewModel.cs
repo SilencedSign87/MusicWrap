@@ -23,26 +23,9 @@ namespace MusicWrap.UI.ViewModels
         private readonly MusicWrapSettings _settings;
 
         [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(PlayPauseIcon))]
-        private bool isPlaying = false;
-
+        public partial bool IsPlaying { get; set; } = false;
         [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(RepeatModeIcon), nameof(RepeatModeTooltip))]
-        private RepeatMode selectedRepeatMode;
-
-        public string RepeatModeIcon => SelectedRepeatMode switch
-        {
-            RepeatMode.None => "\uebe7",
-            RepeatMode.RepeatOne => "\ue8ed",
-            _ => "\ue8ee"
-        };
-
-        public string RepeatModeTooltip => SelectedRepeatMode switch
-        {
-            RepeatMode.None => "No repeat",
-            RepeatMode.RepeatOne => "Repeat current track",
-            _ => "Repeat entire queue"
-        };
+        public partial RepeatMode SelectedRepeatMode { get; set; }
 
         [ObservableProperty]
         public partial bool IsShuffleEnabled { get; set; } = false;
@@ -71,9 +54,6 @@ namespace MusicWrap.UI.ViewModels
         [ObservableProperty]
         private bool playerProgressRenderMirror = true;
 
-
-        //[ObservableProperty] 
-        public string PlayPauseIcon => IsPlaying ? "\ue769" : "\ue768";
 
         public int PlayerDataPoints => PlayerProgressRenderMode switch
         {
@@ -131,19 +111,7 @@ namespace MusicWrap.UI.ViewModels
                 IsShuffleEnabled = enabled;
             });
         }
-
-        [RelayCommand]
-        private void PlayPause()
-        {
-            if (IsPlaying)
-            {
-                _playerService.Pause();
-            }
-            else
-            {
-                _playerService.Play();
-            }
-        }
+        #region Relay Commands
 
         [RelayCommand]
         private void Next()
@@ -176,7 +144,21 @@ namespace MusicWrap.UI.ViewModels
                 _windowManagerService.LaunchInformationWindow([_playerService.CurrentTrackId]);
             }
         }
+        #endregion
 
+        #region Partial Methods
+        
+        partial void OnIsPlayingChanged(bool value)
+        {
+            if (value)
+            {
+                _playerService.Play();
+            }
+            else
+            {
+                _playerService.Pause();
+            }
+        }
         partial void OnSelectedRepeatModeChanged(RepeatMode value)
         {
             if (_playerService.RepeatMode != value)
@@ -190,6 +172,8 @@ namespace MusicWrap.UI.ViewModels
             if (_playerService.IsShuffleEnabled == value) return;
             _playerService.SetShuffle(value);
         }
+
+        #endregion
         private void OnPlaybackStateChanged(object? sender, PlaybackState state)
         {
             Application.Current?.Dispatcher.Invoke(() =>

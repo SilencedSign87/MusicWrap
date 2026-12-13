@@ -6,6 +6,7 @@
              xmlns:local="clr-namespace:MusicWrap.UI.Features.Playback.Views"
              xmlns:vm="clr-namespace:MusicWrap.UI.ViewModels"
              xmlns:controls="clr-namespace:MusicWrap.UI.Controls"
+             xmlns:md="clr-namespace:MusicWrap.Data.Library.Models;assembly=MusicWrap.Data"
              x:Name="RootPlayerPage"
              mc:Ignorable="d" 
              d:DesignHeight="40" 
@@ -52,10 +53,31 @@
                                 >
                         <TextBlock FontFamily="Segoe Fluent Icons" Text="&#xe892;" FontSize="14"/>
                     </Button>
-                    <Button x:Name="PlayButton" Style="{StaticResource PlayerButton}" Padding="0" Width="40" Height="40" Command="{Binding PlayPauseCommand}"
+                    <ToggleButton x:Name="PlayButton" 
+                                  Padding="0" Width="40" Height="40" 
+                                  IsChecked="{Binding IsPlaying}"
                                 >
-                        <TextBlock FontFamily="Segoe Fluent Icons" Text="{Binding PlayPauseIcon, Mode=OneWay}" FontSize="20"/>
-                    </Button>
+                        <ToggleButton.Style>
+                            <Style TargetType="ToggleButton" BasedOn="{StaticResource SubtleToggleButtonStyle}">
+                                <Setter Property="ToolTip" Value="Play" />
+                                <Setter Property="Content">
+                                    <Setter.Value>
+                                        <controls:Icon Text="&#xE768;" FontSize="20"/>
+                                    </Setter.Value>
+                                </Setter>
+                                <Style.Triggers>
+                                    <Trigger Property="IsChecked" Value="True">
+                                        <Setter Property="ToolTip" Value="Pause" />
+                                        <Setter Property="Content">
+                                            <Setter.Value>
+                                                <controls:Icon Text="&#xE769;" FontSize="20"/>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ToggleButton.Style>
+                    </ToggleButton>
                     <Button x:Name="NextButton" Style="{StaticResource PlayerButton}" Padding="0" Width="40" Height="40" ToolTip="Next track" Command="{Binding NextCommand}"
                                 >
                         <TextBlock FontFamily="Segoe Fluent Icons" Text="&#xe893;" FontSize="14"/>
@@ -97,26 +119,73 @@
                         <Run Text="/"/>
                         <Run Text="{Binding FormattedDuration, ElementName=WaveformPlayer, Mode=OneWay}"/>
                     </TextBlock>
-                    <Button x:Name="RepeadButton" Style="{StaticResource PlayerButton}" Padding="0" Width="40" Height="40" ToolTip="{Binding RepeatModeTooltip}" Command="{Binding CicleRepeatModeCommand}">
-                        <TextBlock FontFamily="Segoe Fluent Icons" Text="{Binding RepeatModeIcon}" FontSize="14"/>
+                    <Button 
+                        x:Name="RepeadButton" 
+                        Padding="0" 
+                        Width="40" 
+                        Height="40" 
+                        Command="{Binding CicleRepeatModeCommand}"
+                        >
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource PlayerButton}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SelectedRepeatMode}" Value="{x:Static md:RepeatMode.None}">
+                                        <Setter Property="Content">
+                                            <Setter.Value>
+                                                <controls:Icon Text="&#xebe7;" FontSize="14"/>
+                                            </Setter.Value>
+                                        </Setter>
+                                        <Setter Property="ToolTip" Value="No repeat"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding SelectedRepeatMode}" Value="{x:Static md:RepeatMode.RepeatAll}">
+                                        <Setter Property="Content">
+                                            <Setter.Value>
+                                                <controls:Icon Text="&#xe8ee;" FontSize="14"/>
+                                            </Setter.Value>
+                                        </Setter>
+                                        <Setter Property="ToolTip" Value="Repeat all"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding SelectedRepeatMode}" Value="{x:Static md:RepeatMode.RepeatOne}">
+                                        <Setter Property="Content">
+                                            <Setter.Value>
+                                                <controls:Icon Text="&#xe8ed;" FontSize="14"/>
+                                            </Setter.Value>
+                                        </Setter>
+                                        <Setter Property="ToolTip" Value="Repeat one"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
                     </Button>
-                    <controls:AppToggleButton
+                    <ToggleButton
                         IsChecked="{Binding IsShuffleEnabled}"
-                        Style="{StaticResource SubtleToggleButtonStyle}"
                         Width="40"
                         Height="40"
                         >
-                        <controls:AppToggleButton.CheckedContent>
-                            <controls:Icon
-                                Text="&#xe8b1;" FontSize="12"
-                                />
-                        </controls:AppToggleButton.CheckedContent>
-                        <controls:AppToggleButton.UncheckedContent>
-                            <controls:Icon 
-                                Text="&#xE738;" FontSize="12"
-                                />
-                        </controls:AppToggleButton.UncheckedContent>
-                    </controls:AppToggleButton>
+                        <ToggleButton.Style>
+                            <Style TargetType="ToggleButton" BasedOn="{StaticResource SubtleToggleButtonStyle}">
+                                <Setter Property="Padding" Value="0"/>
+                                <Setter Property="ToolTip" Value="Shuffle disabled"/>
+                                <Setter Property="Content">
+                                    <Setter.Value>
+                                        <controls:Icon 
+                                            Text="&#xE738;" FontSize="14"
+                                            />
+                                    </Setter.Value>
+                                </Setter>
+                                <Style.Triggers>
+                                    <Trigger Property="IsChecked" Value="True">
+                                        <Setter Property="Content">
+                                            <Setter.Value>
+                                                <controls:Icon Text="&#xe8b1;" FontSize="14"/>
+                                            </Setter.Value>
+                                        </Setter>
+                                        <Setter Property="ToolTip" Value="Shuffle enabled"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ToggleButton.Style>
+                    </ToggleButton>
                 </StackPanel>
             </Grid>
         </Grid>

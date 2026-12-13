@@ -2,7 +2,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:controls="clr-namespace:MusicWrap.UI.Controls"
                     >
-    <Style TargetType="controls:AppToggleButton">
+    <Style TargetType="ToggleButton">
         <Setter Property="Padding" Value="8,4" />
         <Setter Property="FontFamily" Value="Segoe UI"/>
         <Setter Property="FontSize" Value="14"/>
@@ -14,43 +14,21 @@
         <Setter Property="BorderBrush" Value="{DynamicResource StrokeControlGradient}"/>
         <Setter Property="Template">
             <Setter.Value>
-                <ControlTemplate TargetType="controls:AppToggleButton">
+                <ControlTemplate TargetType="ToggleButton">
                     <Border x:Name="RootBorder"
                             Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="{TemplateBinding CornerRadius}"
+                            CornerRadius="4"
                             Padding="{TemplateBinding Padding}">
-                        <Grid>
-                            <ContentPresenter
-                                x:Name="UncheckedContentPresenter"
-                                Content="{TemplateBinding UncheckedContent}"
-                                HorizontalAlignment="Center"
-                                VerticalAlignment="Center"
-                                TextElement.Foreground="{TemplateBinding Foreground}"
-                                Opacity="1"
-                                />
-                            <ContentPresenter
-                                x:Name="CheckedContentPresenter"
-                                Content="{TemplateBinding CheckedContent}"
-                                HorizontalAlignment="Center"
-                                VerticalAlignment="Center"
-                                TextElement.Foreground="{TemplateBinding Foreground}"
-                                Opacity="0"
-                                />
-                        </Grid>
+                        <ContentPresenter Content="{TemplateBinding Content}"
+                                          HorizontalAlignment="Center"
+                                          VerticalAlignment="Center"
+                                          TextElement.Foreground="{TemplateBinding Foreground}"/>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.5"/>
-                        </Trigger>
-                        <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="UncheckedContentPresenter" Property="Opacity" Value="0"/>
-                            <Setter TargetName="CheckedContentPresenter" Property="Opacity" Value="1"/>
-                        </Trigger>
-                        <Trigger Property="IsChecked" Value="False">
-                            <Setter TargetName="UncheckedContentPresenter" Property="Opacity" Value="1"/>
-                            <Setter TargetName="CheckedContentPresenter" Property="Opacity" Value="0"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -71,7 +49,53 @@
         </Style.Triggers>
     </Style>
 
-    <Style x:Key="SubtleToggleButtonStyle" TargetType="controls:AppToggleButton">
+    <Style x:Key="SubtleToggleButtonStyle" TargetType="ToggleButton">
+        <Setter Property="Padding" Value="8,4" />
+        <Setter Property="FontFamily" Value="Segoe UI"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="FontWeight" Value="Normal"/>
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToggleButton">
+                    <Border x:Name="RootBorder"
+                    Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}"
+                    CornerRadius="4"
+                    Padding="{TemplateBinding Padding}">
+                        <ContentPresenter Content="{TemplateBinding Content}"
+                                  HorizontalAlignment="Center"
+                                  VerticalAlignment="Center"
+                                  TextElement.Foreground="{TemplateBinding Foreground}"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.5"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="true">
+                <Setter Property="Background" Value="{DynamicResource BackgroundControlHover}"/>
+                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+                <Setter Property="Background" Value="{DynamicResource BackgroundControlPressed}" />
+            </Trigger>
+            <Trigger Property="IsChecked" Value="True">
+                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="IndicatorToggleButtonStyle" TargetType="ToggleButton">
         <Setter Property="Padding" Value="8,4" />
         <Setter Property="FontFamily" Value="Segoe UI"/>
         <Setter Property="FontSize" Value="14"/>
@@ -83,30 +107,18 @@
         <Setter Property="BorderBrush" Value="Transparent"/>
         <Setter Property="Template">
             <Setter.Value>
-                <ControlTemplate TargetType="controls:AppToggleButton">
+                <ControlTemplate TargetType="ToggleButton">
                     <Border x:Name="RootBorder"
                     Background="{TemplateBinding Background}"
                     BorderBrush="{TemplateBinding BorderBrush}"
                     BorderThickness="{TemplateBinding BorderThickness}"
-                    CornerRadius="{TemplateBinding CornerRadius}"
+                    CornerRadius="4"
                     Padding="{TemplateBinding Padding}">
                         <Grid>
-                            <ContentPresenter
-                                x:Name="UncheckedContentPresenter"
-                                Content="{TemplateBinding UncheckedContent}"
-                                HorizontalAlignment="Center"
-                                VerticalAlignment="Center"
-                                TextElement.Foreground="{TemplateBinding Foreground}"
-                                Opacity="1"
-                                />
-                            <ContentPresenter
-                                x:Name="CheckedContentPresenter"
-                                Content="{TemplateBinding CheckedContent}"
-                                HorizontalAlignment="Center"
-                                VerticalAlignment="Center"
-                                TextElement.Foreground="{TemplateBinding Foreground}"
-                                Opacity="0"
-                                />
+                            <ContentPresenter Content="{TemplateBinding Content}"
+                                          HorizontalAlignment="Center"
+                                          VerticalAlignment="Center"
+                                          TextElement.Foreground="{TemplateBinding Foreground}"/>
                             <Border 
                                 x:Name="SelectedIndicator"
                                 SnapsToDevicePixels="True"
@@ -131,9 +143,6 @@
 
                         <Trigger Property="IsChecked" Value="True">
                             <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
-                            <Setter TargetName="UncheckedContentPresenter" Property="Opacity" Value="0"/>
-                            <Setter TargetName="CheckedContentPresenter" Property="Opacity" Value="1"/>
-
                             <Trigger.EnterActions>
                                 <StopStoryboard BeginStoryboardName="UncheckStoryboard"/>
                                 <BeginStoryboard x:Name="CheckStoryboard">

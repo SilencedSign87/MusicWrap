@@ -7,6 +7,7 @@
              xmlns:controls="clr-namespace:MusicWrap.UI.Controls"
              xmlns:nav="clr-namespace:MusicWrap.UI.Shared.Controls.Navigation"
              xmlns:lyrics="clr-namespace:MusicWrap.UI.Features.Lyrics.View"
+             xmlns:md="clr-namespace:MusicWrap.Data.Library.Models;assembly=MusicWrap.Data"
              xmlns:ex="clr-namespace:MusicWrap.UI.Helpers"
              xmlns:vm="clr-namespace:MusicWrap.UI.Shell.ViewModel"
              xmlns:shaders="clr-namespace:MusicWrap.UI.Shaders"
@@ -72,7 +73,7 @@
                             Margin="0"
                             CornerRadius="8"
                             >
-                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
                         </Border>
                     </ControlTemplate>
                 </Setter.Value>
@@ -85,7 +86,7 @@
             </Style.Triggers>
         </Style>
 
-        <Style x:Key="TogglePlayerButton" TargetType="controls:AppToggleButton" BasedOn="{StaticResource {x:Type controls:AppToggleButton}}" >
+        <Style x:Key="TogglePlayerButton" TargetType="ToggleButton" BasedOn="{StaticResource SubtleToggleButtonStyle}" >
             <Setter Property="Width" Value="40"/>
             <Setter Property="Height" Value="40"/>
             <Setter Property="Padding" Value="0"/>
@@ -332,10 +333,38 @@
 
                             <Button 
                                 Grid.Column="1"
-                                Style="{StaticResource PlayerButton}" 
-                                ToolTip="{Binding PlayerViewModel.RepeatModeTooltip}" 
-                                Command="{Binding PlayerViewModel.CicleRepeatModeCommand}">
-                                <TextBlock FontFamily="Segoe Fluent Icons" Text="{Binding PlayerViewModel.RepeatModeIcon}" FontSize="14"/>
+                                Command="{Binding PlayerViewModel.CicleRepeatModeCommand}"
+                                >
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource PlayerButton}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding PlayerViewModel.SelectedRepeatMode}" Value="{x:Static md:RepeatMode.None}">
+                                                <Setter Property="Content">
+                                                    <Setter.Value>
+                                                        <controls:Icon Text="&#xebe7;" FontSize="14"/>
+                                                    </Setter.Value>
+                                                </Setter>
+                                                <Setter Property="ToolTip" Value="No repeat"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding PlayerViewModel.SelectedRepeatMode}" Value="{x:Static md:RepeatMode.RepeatAll}">
+                                                <Setter Property="Content">
+                                                    <Setter.Value>
+                                                        <controls:Icon Text="&#xe8ee;" FontSize="14"/>
+                                                    </Setter.Value>
+                                                </Setter>
+                                                <Setter Property="ToolTip" Value="Repeat all"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding PlayerViewModel.SelectedRepeatMode}" Value="{x:Static md:RepeatMode.RepeatOne}">
+                                                <Setter Property="Content">
+                                                    <Setter.Value>
+                                                        <controls:Icon Text="&#xe8ed;" FontSize="14"/>
+                                                    </Setter.Value>
+                                                </Setter>
+                                                <Setter Property="ToolTip" Value="Repeat one"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
                             </Button>
                             <Button 
                                 Grid.Column="2" 
@@ -344,12 +373,30 @@
                                 Command="{Binding PlayerViewModel.PreviousCommand}">
                                 <TextBlock FontFamily="Segoe Fluent Icons" Text="&#xe892;" FontSize="14"/>
                             </Button>
-                            <Button 
+                            <ToggleButton
                                 Grid.Column="3" 
-                                Style="{StaticResource PlayerButton}"  
-                                Command="{Binding PlayerViewModel.PlayPauseCommand}">
-                                <TextBlock FontFamily="Segoe Fluent Icons" Text="{Binding PlayerViewModel.PlayPauseIcon, Mode=OneWay}" FontSize="20"/>
-                            </Button>
+                                IsChecked="{Binding PlayerViewModel.IsPlaying}">
+                                <ToggleButton.Style>
+                                    <Style TargetType="ToggleButton" BasedOn="{StaticResource TogglePlayerButton}">
+                                        <Setter Property="ToolTip" Value="Play" />
+                                        <Setter Property="Content">
+                                            <Setter.Value>
+                                                <controls:Icon Text="&#xE768;" FontSize="20"/>
+                                            </Setter.Value>
+                                        </Setter>
+                                        <Style.Triggers>
+                                            <Trigger Property="IsChecked" Value="True">
+                                                <Setter Property="ToolTip" Value="Pause" />
+                                                <Setter Property="Content">
+                                                    <Setter.Value>
+                                                        <controls:Icon Text="&#xE769;" FontSize="20"/>
+                                                    </Setter.Value>
+                                                </Setter>
+                                            </Trigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </ToggleButton.Style>
+                            </ToggleButton>
                             <Button 
                                  Grid.Column="4"
                                  Style="{StaticResource PlayerButton}" 
@@ -357,18 +404,32 @@
                                  Command="{Binding PlayerViewModel.NextCommand}">
                                 <TextBlock FontFamily="Segoe Fluent Icons" Text="&#xe893;" FontSize="14"/>
                             </Button>
-                            <controls:AppToggleButton 
+                            <ToggleButton 
                                 Grid.Column="5"
-                                Style="{StaticResource TogglePlayerButton}" 
                                 IsChecked="{Binding PlayerViewModel.IsShuffleEnabled}"
                                 >
-                                <controls:AppToggleButton.CheckedContent>
-                                    <controls:Icon Text="&#xe8b1;"/>
-                                </controls:AppToggleButton.CheckedContent>
-                                <controls:AppToggleButton.UncheckedContent>
-                                    <controls:Icon Text="&#xE738;"/>
-                                </controls:AppToggleButton.UncheckedContent>
-                            </controls:AppToggleButton>
+                                <ToggleButton.Style>
+                                    <Style TargetType="ToggleButton" BasedOn="{StaticResource TogglePlayerButton}">
+                                        <Setter Property="ToolTip" Value="Shuffle disabled"/>
+                                        <Setter Property="Content">
+                                            <Setter.Value>
+                                                <controls:Icon 
+                                                    Text="&#xE738;" FontSize="14"/>
+                                            </Setter.Value>
+                                        </Setter>
+                                        <Style.Triggers>
+                                            <Trigger Property="IsChecked" Value="True">
+                                                <Setter Property="Content">
+                                                    <Setter.Value>
+                                                        <controls:Icon Text="&#xe8b1;" FontSize="14"/>
+                                                    </Setter.Value>
+                                                </Setter>
+                                                <Setter Property="ToolTip" Value="Shuffle enabled"/>
+                                            </Trigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </ToggleButton.Style>
+                            </ToggleButton>
                             <Grid Grid.Column="0">
                                 <Button x:Name="VolumeButton" Click="VolumeButton_Click" Style="{StaticResource PlayerButton}" Padding="0" ToolTip="Volume" HorizontalAlignment="Left">
                                     <TextBlock FontFamily="Segoe Fluent Icons" Text="&#xE767;" FontSize="16"/>
