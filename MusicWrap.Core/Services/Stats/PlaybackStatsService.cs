@@ -26,22 +26,51 @@ namespace MusicWrap.Core.Services.Stats
             return connection;
         }
 
-        //public async Task<PlaybackResume> GetPlaybackResume(DateTime? since = null, DateTime? until = null)
-        //{
-        //    using var connection = await GetConnection();
-        //    await PlaybackHistorySchema.EnsureAsync(connection);
+        public async Task<PlaybackResume> GetPlaybackResume(DateTime? since = null, DateTime? until = null)
+        {
+            using var connection = await GetConnection();
+            await PlaybackHistorySchema.EnsureAsync(connection);
 
-        //    await using var TotalPlaytimeCommand = connection.CreateCommand();
+            await using var command = connection.CreateCommand();
 
-        //    TotalPlaytimeCommand.CommandText = """
-        //        SELECT
-        //          SUM(track_duration) AS total_playtime,
-        //        FROM played_tracks
-        //        WHERE ($since IS NULL OR played_at >= $since)
-        //          AND ($until IS NULL OR played_at <= $until);
-        //        """;
+            command.CommandText = """
+                SELECT
+                  sum(played_seconds) AS total_playtime,
+                  count(track_id) as playcount,
+                  count(DISTINCT track_id) as uniquetracks
+                FROM played_tracks
+                WHERE ($since IS NULL OR played_at >= $since)
+                  AND ($until IS NULL OR played_at <= $until);
+                """;
+            command.Parameters.AddWithValue("$since",
+                since is null ? DBNull.Value : new DateTimeOffset(since.Value.ToUniversalTime()).ToUnixTimeMilliseconds());
+            command.Parameters.AddWithValue("$until",
+                until is null ? DBNull.Value : new DateTimeOffset(until.Value.ToUniversalTime()).ToUnixTimeMilliseconds());
 
-        //}
+            long playtimeSeconds = 0;
+            int playbackCount = 0;
+            int uniqueTracks = 0;
+
+            await using var reader = await command.ExecuteReaderAsync();
+            if (await reader.ReadAsync())
+            {
+                playtimeSeconds = reader.GetInt64(0);
+                playbackCount = (int)reader.GetInt64(1);
+                uniqueTracks = (int)reader.GetInt64(2);
+            }
+
+            return new PlaybackResume(
+                PlaytimeSeconds: playtimeSeconds,
+                PlaybackCount: playbackCount,
+                UniqueSongsPlayed: uniqueTracks,
+                UniqueAlbumsPlayed: 0,
+                UniqueArtistsPlayed: 0,
+                UniqueGenresPlayed: 0,
+                NewSongsPlayed: 0,
+                NewAlbumsPlayed: 0,
+                NewArtistsPlayed: 0,
+                NewGenresPlayed: 0);
+        }
 
         public async Task<PLaybackStatsResponse<PlaybackHistoryEntry>> GetRecentHistory(int page = 0, int pageSize = 10, DateTime? since = null, DateTime? until = null)
         {
@@ -82,12 +111,15 @@ namespace MusicWrap.Core.Services.Stats
 
             // Count
             await using var countCommand = connection.CreateCommand();
+            
             countCommand.CommandText = """
-                SELECT COUNT(*)
+                SELECT
+                    sum(played_seconds) as playtime
                 FROM played_tracks
                 WHERE ($since IS NULL OR played_at >= $since)
                   AND ($until IS NULL OR played_at <= $until);
                 """;
+
             countCommand.Parameters.AddWithValue("$since",
                 since is null ? DBNull.Value : new DateTimeOffset(since.Value.ToUniversalTime()).ToUnixTimeMilliseconds());
             countCommand.Parameters.AddWithValue("$until",
@@ -199,7 +231,7 @@ namespace MusicWrap.Core.Services.Stats
         int PlayCount
         );
     public sealed record PlaybackResume(
-        int PlaytimeSeconds,
+        long PlaytimeSeconds,
         int PlaybackCount,
 
         int UniqueSongsPlayed,
@@ -211,5 +243,19 @@ namespace MusicWrap.Core.Services.Stats
         int NewAlbumsPlayed,
         int NewArtistsPlayed,
         int NewGenresPlayed
+        )
+    {
+        public static PlaybackResume Empty() => new PlaybackResume(
+            PlaytimeSeconds: 0,
+            PlaybackCount: 0,
+            UniqueSongsPlayed: 0,
+            UniqueAlbumsPlayed: 0,
+            UniqueArtistsPlayed: 0,
+            UniqueGenresPlayed: 0,
+            NewSongsPlayed: 0,
+            NewAlbumsPlayed: 0,
+            NewArtistsPlayed: 0,
+            NewGenresPlayed: 0
         );
+    }
 }

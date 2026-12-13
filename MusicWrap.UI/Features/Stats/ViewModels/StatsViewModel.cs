@@ -23,6 +23,7 @@ namespace MusicWrap.UI.Features.Stats.ViewModels
             _libraryService = libraryService;
             _musicPlayer = musicPlayer;
 
+            _ = LoadResume();
             _ = LoadCurrentHistory();
             _ = LoadTopTracks();
         }
@@ -92,6 +93,8 @@ namespace MusicWrap.UI.Features.Stats.ViewModels
             _isAdjustingRange = false;
 
             HistoryCurrentIndex = 0;
+
+            _ = LoadResume();
             _ = LoadCurrentHistory();
             _ = LoadTopTracks();
         }
@@ -106,6 +109,8 @@ namespace MusicWrap.UI.Features.Stats.ViewModels
             _isAdjustingRange = false;
 
             HistoryCurrentIndex = 0;
+
+            _ = LoadResume();
             _ = LoadCurrentHistory();
             _ = LoadTopTracks();
         }
@@ -113,9 +118,31 @@ namespace MusicWrap.UI.Features.Stats.ViewModels
         partial void OnSelectedTabChanged(int value)
         {
             HistoryCurrentIndex = 0;
+
+            _ = LoadResume();
             _ = LoadCurrentHistory();
             _ = LoadTopTracks();
         }
+        #endregion
+
+        #region Playback Resume
+        [ObservableProperty] public partial PlaybackResume Resume { get; set; } = PlaybackResume.Empty();
+
+        private async Task LoadResume()
+        {
+            if (_isAdjustingRange) return;
+            try
+            {
+                var (since, until) = GetRangeForTab(SelectedTab);
+                Resume = await _statsService.GetPlaybackResume(since, until);
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Error loading playback resume: {ex.Message}");
+                Resume = PlaybackResume.Empty();
+            }
+        }
+
         #endregion
 
         #region Top Tracks
@@ -172,7 +199,7 @@ namespace MusicWrap.UI.Features.Stats.ViewModels
                 var (since, until) = GetRangeForTab(SelectedTab);
                 var response = await _statsService.GetRecentHistory(HistoryCurrentIndex, HistoryPageSize, since, until);
                 var results = response.Data;
-                Debug.WriteLine("Loaded history \n\t TotalPages: {0} \n\t CurrentPage: {1}", response.TotalPages, response.CurrentPage);
+                //Debug.WriteLine("Loaded history \n\t TotalPages: {0} \n\t CurrentPage: {1}", response.TotalPages, response.CurrentPage);
                 HistoryTotalPages = response.TotalPages;
 
                 RecentHistory.Clear();

@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using MusicWrap.Core.Saving;
+using MusicWrap.Core.Services.Playback;
 using MusicWrap.Core.Services.Stats;
 using MusicWrap.UI.Bootstrap;
 using MusicWrap.UI.Services;
@@ -69,6 +70,9 @@ namespace MusicWrap.UI
                 {
                     var windowManager = Services.GetRequiredService<WindowManagerService>();
                     windowManager.IsShuttingDown = true;
+                    // playback
+                    Services.GetService<MusicPlayerService>()?.Dispose();
+
 
                     // UI
                     Services.GetService<TrayService>()?.Dispose();
