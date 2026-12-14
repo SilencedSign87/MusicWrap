@@ -98,21 +98,29 @@
                 <DataTemplate DataType="{x:Type vm:QueueData}">
                     <Border Padding="4">
                         <Grid ColumnDefinitions="42,8,*,12,Auto">
-                            <Image 
-                                Grid.Column="0"
-                                Source="{Binding AlbumArt}"   
+                            <Grid>
+                                <Image 
+                                    Grid.Column="0"
+                                    Source="{Binding AlbumArt}"   
+                                    Visibility="{Binding IsPlaying, Converter={StaticResource BooleanToVisibilityConverter}, ConverterParameter=invert}"
                                    />
+                                <controls:IsPlayingIcon 
+                                    Width="32" 
+                                    Height="32" 
+                                    VerticalAlignment="Center" 
+                                    HorizontalAlignment="Center"
+                                    BarCount="6"
+                                    Visibility="{Binding IsPlaying, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                    />
+
+                            </Grid>
                             <StackPanel 
                                 Grid.Column="2"
-                                Orientation="Horizontal"
+                                VerticalAlignment="Center"
+                                HorizontalAlignment="Left"
                                 >
-                                <controls:IsPlayingIcon Width="32" Height="32" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                <StackPanel
-                                    VerticalAlignment="Center"
-                                    >
-                                    <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
-                                    <TextBlock Text="{Binding ArtistString}" TextTrimming="CharacterEllipsis" Opacity="0.5" />
-                                </StackPanel>
+                                <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="{Binding ArtistString}" TextTrimming="CharacterEllipsis" Opacity="0.5" />
                             </StackPanel>
                             <StackPanel 
                                 Grid.Column="4"
