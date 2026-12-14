@@ -138,17 +138,26 @@
             Grid.Row="1"
             x:Name="QueueList"
             ItemsSource="{Binding QueueItems}"
-            SelectionMode="Extended"
             SelectionChanged="ListBox_SelectionChanged"
             PreviewMouseRightButtonDown="QueueList_PreviewMouseRightButtonDown"
             PreviewMouseDoubleClick="QueueList_PreviewMouseDoubleClick"
+            ContextMenuOpening="ListBox_ContextMenuOpening"
+            
+            AllowDrop="True"
+            PreviewMouseLeftButtonDown="QueueList_PreviewMouseLeftButtonDown"
+            PreviewMouseLeftButtonUp="QueueList_PreviewMouseLeftButtonUp"
+            MouseMove="QueueList_MouseMove"
+            DragOver="QueueList_DragOver"
+            DragLeave="QueueList_DragLeave"
+            Drop="QueueList_Drop"
+            
+            SelectionMode="Extended"
             HorizontalAlignment="Stretch"
             ScrollViewer.CanContentScroll="True"
             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
             ScrollViewer.VerticalScrollBarVisibility="Auto"
             VirtualizingPanel.IsVirtualizing="True"
             VirtualizingPanel.VirtualizationMode="Recycling"
-            ContextMenuOpening="ListBox_ContextMenuOpening"
             ItemContainerStyle="{StaticResource QueueItemStyle}"
             >
             <ListView.Style>
@@ -200,6 +209,16 @@
                 </DataTemplate>
             </ListBox.ItemTemplate>
         </ListView>
+        <Border 
+            x:Name="DropIndicator"
+            Grid.Row="1"
+            Height="2"
+            Margin="6,0,6,0"
+            CornerRadius="1"
+            VerticalAlignment="Top"
+            Background="{Binding Foreground, ElementName=QueueRoot}"
+            Visibility="Collapsed"
+            IsHitTestVisible="False"/>
     </Grid>
 </UserControl>
 
