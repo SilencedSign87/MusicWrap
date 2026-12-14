@@ -15,9 +15,6 @@ namespace MusicWrap.UI.Features.Playback.ViewModels
         [ObservableProperty] private List<int> selectedTrackIds = [];
 
         [ObservableProperty]
-        private ObservableCollection<TrackRowItem> queueTrackRows = [];
-
-        [ObservableProperty]
         private ObservableCollection<QueueData> queueDataList = [];
 
         private Dictionary<int, BitmapImage?> _albumArtByCoverId = [];
@@ -60,7 +57,6 @@ namespace MusicWrap.UI.Features.Playback.ViewModels
                 .Where(id => _libraryCache.GetTrackById(id) is not null)
                 .ToArray();
             var rowItems = _libraryCache.TrackIdsToTrackRowItems(validTracks);
-            QueueTrackRows = new ObservableCollection<TrackRowItem>(rowItems);
 
             int currentPlaybackIndex = _player.CurrentplaybackIndex;
 
@@ -169,12 +165,26 @@ namespace MusicWrap.UI.Features.Playback.ViewModels
 
     public partial class QueueData : ObservableObject
     {
-        [ObservableProperty] private int trackId;
-        [ObservableProperty] private BitmapImage? albumArt;
-        [ObservableProperty] private string title = string.Empty;
-        [ObservableProperty] private string artistString = string.Empty;
-        [ObservableProperty] private string durationString = "0:00";
-        [ObservableProperty] private bool isPlaying = false;
+        [ObservableProperty]
+        public partial int Index { get; set; }
+
+        [ObservableProperty]
+        public partial int TrackId { get; set; }
+
+        [ObservableProperty]
+        public partial BitmapImage? AlbumArt { get; set; }
+
+        [ObservableProperty]
+        public partial string Title { get; set; } = string.Empty;
+
+        [ObservableProperty]
+        public partial string ArtistString { get; set; } = string.Empty;
+
+        [ObservableProperty]
+        public partial string DurationString { get; set; } = "0:00";
+
+        [ObservableProperty]
+        public partial bool IsPlaying { get; set; } = false;
     }
 }
 
