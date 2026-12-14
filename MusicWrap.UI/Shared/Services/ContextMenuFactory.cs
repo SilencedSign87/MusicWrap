@@ -12,17 +12,17 @@ namespace MusicWrap.UI.Shared.Services
     {
         None = 0,
         Playback = 1 << 0,   // Play now / Play next
-        QueuePlayback = 1 << 1,   // Play now / Play next with queue index
+        //QueuePlayback = 1 << 1,   // Play now / Play next with queue index
         AddToQueue = 1 << 2,
         AddToPlaylist = 1 << 3,
         TrackProperties = 1 << 4,
         ShowInExplorer = 1 << 5,
-        RemoveFromQueue = 1 << 6,
-        MoveToLast = 1 << 7,
+        //RemoveFromQueue = 1 << 6,
+        //MoveToLast = 1 << 7,
         RemoveFromLibrary = 1 << 8,
 
         Standard = Playback | AddToQueue | AddToPlaylist | TrackProperties | ShowInExplorer,
-        Queue = QueuePlayback | AddToPlaylist | RemoveFromQueue | MoveToLast,
+        //Queue = QueuePlayback | AddToPlaylist | RemoveFromQueue | MoveToLast,
     }
     public sealed record ExtraMenuItem(
         string Header,
@@ -48,66 +48,51 @@ namespace MusicWrap.UI.Shared.Services
         public ContextMenu Create(Func<List<int>> getSelectedIds, ContextMenuType type, IReadOnlyList<ExtraMenuItem>? extras = null)
         {
             var menu = new ContextMenu();
-            bool inQueue = type.HasFlag(ContextMenuType.QueuePlayback);
+            Populate(menu.Items, getSelectedIds, type, extras);
+            return menu;
+        }
 
-            if (type.HasFlag(ContextMenuType.Playback) || inQueue)
+        public void Populate(ItemCollection items, Func<List<int>> getSelectedIds, ContextMenuType type, IReadOnlyList<ExtraMenuItem>? extras = null)
+        {
+            if (type.HasFlag(ContextMenuType.Playback))
             {
-                Add(menu.Items, "Play now", "\uE768", () => WithSelection(getSelectedIds, ids =>
-               {
-                   if (inQueue) _actions.PlayNowInQueue(ids);
-                   else _actions.PlayNow(ids);
-               }));
-
-                Add(menu.Items, inQueue ? "Move to next" : "Add to next", "\xE97A", () => WithSelection(getSelectedIds, ids =>
-                {
-                    if (inQueue) _actions.PlayNextInQueue(ids);
-                    else _actions.PlayNext(ids);
-                }));
+                Add(items, "Play now", "\uE768", () => WithSelection(getSelectedIds, _actions.PlayNow));
+                Add(items, "Add to next", "\xE97A", () => WithSelection(getSelectedIds, _actions.PlayNext));
             }
 
             if (type.HasFlag(ContextMenuType.AddToQueue))
-                Add(menu.Items, "Add to queue", "\uE710", () => WithSelection(getSelectedIds, _actions.AddToQueue));
-
-            if (type.HasFlag(ContextMenuType.MoveToLast))
-                Add(menu.Items, "Move to last", "\xEE35", () => WithSelection(getSelectedIds, _actions.MoveToLastInQueue));
-
-            if (type.HasFlag(ContextMenuType.RemoveFromQueue))
-                Add(menu.Items, "Remove", "\uE738", () => WithSelection(getSelectedIds, _actions.RemoveFromQueue));
+                Add(items, "Add to queue", "\uE710", () => WithSelection(getSelectedIds, _actions.AddToQueue));
 
             if (type.HasFlag(ContextMenuType.AddToPlaylist))
             {
-                if (menu.Items.Count > 0)
-                    menu.Items.Add(new Separator());
-                menu.Items.Add(CreateAddToPlaylistMenuItem(getSelectedIds));
+                if (items.Count > 0)
+                    items.Add(new Separator());
+                items.Add(CreateAddToPlaylistMenuItem(getSelectedIds));
             }
 
             if (extras is { Count: > 0 })
             {
-                menu.Items.Add(new Separator());
+                items.Add(new Separator());
                 foreach (var extra in extras)
-                    menu.Items.Add(new MenuItem { Header = extra.Header, Icon = Icon(extra.IconGlyph), Command = extra.Command, CommandParameter = extra.CommandParameter });
+                    items.Add(new MenuItem { Header = extra.Header, Icon = Icon(extra.IconGlyph), Command = extra.Command, CommandParameter = extra.CommandParameter });
             }
-
 
             if (type.HasFlag(ContextMenuType.TrackProperties))
             {
-                if (menu.Items.Count > 0)
-                    menu.Items.Add(new Separator());
-                Add(menu.Items, "Properties", "\uE90F", () => WithSelection(getSelectedIds, (t) => _actions.ShowTrackInformationDialog(t, 0)));
+                if (items.Count > 0)
+                    items.Add(new Separator());
+                Add(items, "Properties", "\uE90F", () => WithSelection(getSelectedIds, t => _actions.ShowTrackInformationDialog(t, 0)));
             }
 
             if (type.HasFlag(ContextMenuType.ShowInExplorer))
             {
-                if (menu.Items.Count > 0)
-                    menu.Items.Add(new Separator());
-                Add(menu.Items, "Show in file explorer", "\uEC50", () => WithSelection(getSelectedIds, _actions.ShowInFileExplorer));
+                if (items.Count > 0)
+                    items.Add(new Separator());
+                Add(items, "Show in file explorer", "\uEC50", () => WithSelection(getSelectedIds, _actions.ShowInFileExplorer));
             }
 
             if (type.HasFlag(ContextMenuType.RemoveFromLibrary))
-            {
-                Add(menu.Items, "Remove from library", "\uE738", () => WithSelection(getSelectedIds, _actions.RemoveFromLibrary));
-            }
-            return menu;
+                Add(items, "Remove from library", "\uE738", () => WithSelection(getSelectedIds, _actions.RemoveFromLibrary));
         }
 
         public MenuItem CreateAddToPlaylistMenuItem(Func<List<int>> selectedIds)
@@ -123,6 +108,23 @@ namespace MusicWrap.UI.Shared.Services
 
             return menu;
 
+        }
+        public static void AddMenuItem(ContextMenu menu, string header, string glyph, Action onClick)
+        {
+            var item = new MenuItem
+            {
+                Header = header,
+                Icon = new TextBlock
+                {
+                    Text = glyph,
+                    FontFamily = new FontFamily("Segoe Fluent Icons"),
+                    FontSize = 16,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                }
+            };
+            item.Click += (_, _) => onClick();
+            menu.Items.Add(item);
         }
 
         #region internal

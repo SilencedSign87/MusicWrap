@@ -199,9 +199,7 @@
                         </DataTemplate.Triggers>
                     </DataTemplate>
                 </ListView.ItemTemplate>
-
             </ListView>
-
         </Grid>
         <Border Grid.Column="1" Background="{DynamicResource BackgroundLayer}">
             <Grid>

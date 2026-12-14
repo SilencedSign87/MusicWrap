@@ -15,7 +15,7 @@
 
     <UserControl.Resources>
         <SolidColorBrush x:Key="LocalStroke" Color="{Binding Foreground.Color, ElementName=QueueRoot}" Opacity="0.2" />
-        
+
         <Style TargetType="Button" BasedOn="{StaticResource SubtleButton}" x:Key="queueButtonStyle">
             <Setter Property="Foreground" Value="{Binding Foreground, ElementName=QueueRoot}"/>
             <Style.Triggers>
@@ -63,19 +63,70 @@
                     />
             </StackPanel>
         </Border>
-        <controlsM:TracksView
-            x:Name="QueueTracksView"
+        <ListBox
             Grid.Row="1"
-            ItemsSource="{Binding QueueTrackRows}"
-            SelectedTrackIds="{Binding SelectedTrackIds, Mode=TwoWay}"
-            VisualMode="WithCoverArt"
-            IndexMode="None"
+            x:Name="QueueList"
+            ItemsSource="{Binding QueueItems}"
             SelectionMode="Extended"
-            IsMouseWheelScrollEnabled="True"
-            AutoScrollToCurrentTrack="True"
-            IsReorderEnabled="True"
-            ReorderRequestedCommand="{Binding ReorderTrackCommand}"
-            TrackActivatedCommand="{Binding ActivateTrackCommand}"/>
+            SelectionChanged="ListBox_SelectionChanged"
+            PreviewMouseRightButtonDown="QueueList_PreviewMouseRightButtonDown"
+            PreviewMouseDoubleClick="QueueList_PreviewMouseDoubleClick"
+            HorizontalAlignment="Stretch"
+            ScrollViewer.CanContentScroll="True"
+            ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+            ScrollViewer.VerticalScrollBarVisibility="Auto"
+            ContextMenuOpening="ListBox_ContextMenuOpening"
+            >
+            <ListBox.Style>
+                <Style TargetType="ListBox" BasedOn="{StaticResource {x:Type ListBox}}">
+                    <Setter Property="Background" Value="Transparent" />
+                    <Setter Property="Padding" Value="6" />
+                    <Setter Property="BorderThickness" Value="0" />
+                    <Setter Property="BorderBrush" Value="Transparent" />
+                </Style>
+            </ListBox.Style>
+            <ListBox.ItemContainerStyle>
+                <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+                    <Setter Property="BorderThickness" Value="0"/>
+                    <Setter Property="Height" Value="auto"/>
+                    <Setter Property="Padding" Value="1,0"/>
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                </Style>
+            </ListBox.ItemContainerStyle>
+            <ListBox.ItemTemplate>
+                <DataTemplate DataType="{x:Type vm:QueueData}">
+                    <Border Padding="4">
+                        <Grid ColumnDefinitions="42,8,*,12,Auto">
+                            <Image 
+                                Grid.Column="0"
+                                Source="{Binding AlbumArt}"   
+                                   />
+                            <StackPanel 
+                                Grid.Column="2"
+                                Orientation="Horizontal"
+                                >
+                                <controls:IsPlayingIcon Width="32" Height="32" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                <StackPanel
+                                    VerticalAlignment="Center"
+                                    >
+                                    <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{Binding ArtistString}" TextTrimming="CharacterEllipsis" Opacity="0.5" />
+                                </StackPanel>
+                            </StackPanel>
+                            <StackPanel 
+                                Grid.Column="4"
+                                VerticalAlignment="Center"
+                                >
+                                <TextBlock 
+                                    Text="{Binding DurationString}"
+                                    />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
     </Grid>
 </UserControl>
 

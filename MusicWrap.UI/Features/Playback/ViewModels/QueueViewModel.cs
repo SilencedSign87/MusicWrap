@@ -12,12 +12,12 @@ namespace MusicWrap.UI.Features.Playback.ViewModels
 {
     public partial class QueueViewModel : ObservableObject
     {
-        [ObservableProperty] private List<int> selectedTrackIds = [];
+        public ObservableCollection<int> SelectedQueueIndices { get; } = [];
 
         [ObservableProperty]
-        private ObservableCollection<QueueData> queueDataList = [];
+        public partial ObservableCollection<QueueData> QueueItems { get; set; } = [];
 
-        private Dictionary<int, BitmapImage?> _albumArtByCoverId = [];
+        private readonly Dictionary<int, BitmapImage?> _albumArtByCoverId = [];
 
         private const int AlbumArtCacheLimit = 256;
         private readonly LinkedList<int> _albumArtLru = [];
@@ -36,7 +36,6 @@ namespace MusicWrap.UI.Features.Playback.ViewModels
             _player = player;
             _imageService = imageService;
             _windowManager = windowmanager;
-            QueueDataList = [];
 
             var currentQueue = _player.GetPlaybackOrder();
             LoadQueueData();
@@ -52,45 +51,31 @@ namespace MusicWrap.UI.Features.Playback.ViewModels
         private void LoadQueueData()
         {
             var orderedTrackIds = _player.GetPlaybackOrderTracks();
+            int current = _player.CurrentIndex; // -1 if no track
 
-            var validTracks = orderedTrackIds
-                .Where(id => _libraryCache.GetTrackById(id) is not null)
-                .ToArray();
-            var rowItems = _libraryCache.TrackIdsToTrackRowItems(validTracks);
+            var rowItems = _libraryCache.TrackIdsToTrackRowItems(orderedTrackIds);
 
-            int currentPlaybackIndex = _player.CurrentplaybackIndex;
-
-            while (QueueDataList.Count > rowItems.Count)
-                QueueDataList.RemoveAt(QueueDataList.Count - 1);
-
-            for (int i = 0; i < rowItems.Count; i++)
+            var rows = new List<QueueData>(orderedTrackIds.Length);
+            for (int i = 0; i < orderedTrackIds.Length; i++)
             {
+                int trackId = orderedTrackIds[i];
+                var track = _libraryCache.GetTrackById(trackId);
+
                 var rowItem = rowItems[i];
-                var track = _libraryCache.GetTrackById(rowItem.Id);
-                if (track is null) continue;
 
-                QueueData row;
-                if (i < QueueDataList.Count)
+                rows.Add(new QueueData
                 {
-                    row = QueueDataList[i];
-                }
-                else
-                {
-                    row = new QueueData();
-                    QueueDataList.Add(row);
-                }
-
-                if (row.TrackId != rowItem.Id)
-                {
-                    row.TrackId = rowItem.Id;
-                    row.Title = rowItem.Title;
-                    row.ArtistString = rowItem.ArtistNames;
-                    row.DurationString = rowItem.DurationText;
-                    row.AlbumArt = GetAlbumArt(track.CoverId, rowItem.CoverAssetPath);
-                }
-
-                row.IsPlaying = (i == currentPlaybackIndex);
+                    Index = i,
+                    TrackId = trackId,
+                    Title = rowItem.Title,
+                    ArtistString = rowItem.ArtistNames,
+                    DurationString = rowItem.DurationText,
+                    AlbumArt = track is null ? null : GetAlbumArt(track.CoverId, rowItem.CoverAssetPath),
+                    IsPlaying = i == current,
+                });
             }
+
+            QueueItems = [.. rows];
         }
         [RelayCommand]
         private void ClearQueue()
@@ -104,7 +89,37 @@ namespace MusicWrap.UI.Features.Playback.ViewModels
 
             _windowManager.LaunchNewPlaylistWindow(trackIds);
         }
-
+        [RelayCommand]
+        private void PlayIndices(IReadOnlyList<int> indices)
+        {
+            if (indices.Count == 0) return;
+            _player.PlayIndex(indices);
+        }
+        [RelayCommand]
+        private void PlaySelectedQueue()
+        {
+            if (SelectedQueueIndices.Count == 0) return;
+            _player.PlayIndex(SelectedQueueIndices);
+        }
+        [RelayCommand]
+        private void PlayNextSelected()
+        {
+            if (SelectedQueueIndices.Count == 0) return;
+            _player.AddIndicesToNext(SelectedQueueIndices);
+        }
+        [RelayCommand]
+        private void MoveSelectedQueueToLast()
+        {
+            if (SelectedQueueIndices.Count == 0) return;
+            var indices = SelectedQueueIndices.OrderBy(i => i).ToList();
+            _player.ReorderQueue(indices, _player.QueueCount);
+        }
+        [RelayCommand]
+        private void RemoveSelectedQueue()
+        {
+            if (SelectedQueueIndices.Count == 0) return;
+            _player.RemoveFromQueue(SelectedQueueIndices);
+        }
         [RelayCommand]
         private void ReorderTrack(TrackReorderRequest request)
         {

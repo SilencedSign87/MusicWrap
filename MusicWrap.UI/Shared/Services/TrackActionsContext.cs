@@ -37,37 +37,37 @@ namespace MusicWrap.UI.Services
             _musicPlayerService.AddToQueue(selectedTrackIds);
         }
 
-        public void PlayNowInQueue(IReadOnlyList<int> selectedTrackIds)
-        {
-            if (selectedTrackIds.Count == 0) return;
-            var indices = _musicPlayerService.GetPlaybackIndices(selectedTrackIds);
-            _musicPlayerService.PlayIndex(indices);
+        //public void PlayNowInQueue(IReadOnlyList<int> selectedTrackIds)
+        //{
+        //    if (selectedTrackIds.Count == 0) return;
+        //    var indices = _musicPlayerService.GetPlaybackIndices(selectedTrackIds);
+        //    _musicPlayerService.PlayIndex(indices);
 
-        }
+        //}
 
-        public void RemoveFromQueue(IReadOnlyList<int> selectedTrackIds)
-        {
-            if (selectedTrackIds.Count == 0) return;
-            var indices = _musicPlayerService.GetPlaybackIndices(selectedTrackIds);
-            if (indices.Length == 0) return;
-            _musicPlayerService.RemoveFromQueue(indices);
-        }
+        //public void RemoveFromQueue(IReadOnlyList<int> selectedTrackIds)
+        //{
+        //    if (selectedTrackIds.Count == 0) return;
+        //    var indices = _musicPlayerService.GetPlaybackIndices(selectedTrackIds);
+        //    if (indices.Length == 0) return;
+        //    _musicPlayerService.RemoveFromQueue(indices);
+        //}
 
-        public void MoveToLastInQueue(IReadOnlyList<int> selectedIds)
-        {
-            if (selectedIds.Count == 0) return;
-            var indices = _musicPlayerService.GetPlaybackIndices(selectedIds);
-            if (indices.Length == 0) return;
-            _musicPlayerService.ReorderQueue(indices, _musicPlayerService.QueueCount);
-        }
+        //public void MoveToLastInQueue(IReadOnlyList<int> selectedIds)
+        //{
+        //    if (selectedIds.Count == 0) return;
+        //    var indices = _musicPlayerService.GetPlaybackIndices(selectedIds);
+        //    if (indices.Length == 0) return;
+        //    _musicPlayerService.ReorderQueue(indices, _musicPlayerService.QueueCount);
+        //}
 
         // Queue-specific behavior: move selected items to play right after current track.
-        public void PlayNextInQueue(IReadOnlyList<int> selectedTrackIds)
-        {
-            if (selectedTrackIds.Count == 0) return;
-            var indices = _musicPlayerService.GetPlaybackIndices(selectedTrackIds);
-            _musicPlayerService.AddIndicesToNext(indices);
-        }
+        //public void PlayNextInQueue(IReadOnlyList<int> selectedTrackIds)
+        //{
+        //    if (selectedTrackIds.Count == 0) return;
+        //    var indices = _musicPlayerService.GetPlaybackIndices(selectedTrackIds);
+        //    _musicPlayerService.AddIndicesToNext(indices);
+        //}
         public void RemoveFromLibrary(IReadOnlyList<int> selectedTrackIds)
         {
             if (selectedTrackIds.Count == 0) return;

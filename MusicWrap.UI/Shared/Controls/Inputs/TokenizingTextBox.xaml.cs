@@ -3,6 +3,7 @@ using System.Collections.Specialized;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using MusicWrap.UI.Helpers;
 
 namespace MusicWrap.UI.Controls
 {
@@ -309,26 +310,12 @@ namespace MusicWrap.UI.Controls
             if (ItemsSource is null)
                 return;
 
-            var presenter = FindAncestor<ContentPresenter>(element);
+            var presenter = XAMLHelper.FindAncestor<ContentPresenter>(element);
 
             if (presenter?.Content is string token)
             {
                 ItemsSource.Remove(token);
             }
-        }
-
-        private static T? FindAncestor<T>(DependencyObject? current) where T : DependencyObject
-        {
-            while (current is not null)
-            {
-                if (current is T result)
-                    return result;
-
-                current = System.Windows.Media.VisualTreeHelper
-                    .GetParent(current);
-            }
-
-            return null;
         }
         #endregion
         #region Input

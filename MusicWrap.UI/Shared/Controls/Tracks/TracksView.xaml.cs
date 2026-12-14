@@ -2,6 +2,7 @@ using ManagedBass;
 using Microsoft.Extensions.DependencyInjection;
 using MusicWrap.Core.Services.Library;
 using MusicWrap.Core.Services.Playback;
+using MusicWrap.UI.Helpers;
 using System.Collections.Specialized;
 using System.Windows;
 using System.Windows.Controls;
@@ -438,7 +439,7 @@ namespace MusicWrap.UI.Controls.Models
         {
             try
             {
-                var listBoxItem = FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject);
+                var listBoxItem = XAMLHelper.FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject);
                 if (listBoxItem == null)
                 {
                     return;
@@ -478,21 +479,6 @@ namespace MusicWrap.UI.Controls.Models
             return new List<int>(_orderedSelectedIds);
         }
 
-        private static T? FindAncestor<T>(DependencyObject? current) where T : DependencyObject
-        {
-            while (current != null)
-            {
-                if (current is T t)
-                {
-                    return t;
-                }
-
-                current = VisualTreeHelper.GetParent(current);
-            }
-
-            return null;
-        }
-
         private void TracksList_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
             if (!IsReorderEnabled)
@@ -501,7 +487,7 @@ namespace MusicWrap.UI.Controls.Models
             }
 
             _dragStartPoint = e.GetPosition(TracksList);
-            _draggedItem = FindAncestor<ListViewItem>(e.OriginalSource as DependencyObject)?.DataContext as TrackRowItem;
+            _draggedItem = XAMLHelper.FindAncestor<ListViewItem>(e.OriginalSource as DependencyObject)?.DataContext as TrackRowItem;
         }
 
         private void TracksList_MouseMove(object sender, MouseEventArgs e)
@@ -550,7 +536,7 @@ namespace MusicWrap.UI.Controls.Models
             }
 
             var source = e.Data.GetData(typeof(TrackRowItem)) as TrackRowItem;
-            var targetRow = FindAncestor<ListViewItem>(e.OriginalSource as DependencyObject);
+            var targetRow = XAMLHelper.FindAncestor<ListViewItem>(e.OriginalSource as DependencyObject);
             var target = targetRow?.DataContext as TrackRowItem;
 
             if (source is null || targetRow is null || target is null || source.Id == target.Id)
