@@ -14,6 +14,11 @@ namespace MusicWrap.UI.Converters
                 var luminance = (0.2126 * color.R + 0.7152 * color.G + 0.0722 * color.B) / 255d;
                 return luminance >= 0.5;
             }
+            else if (value is Color color)
+            {
+                var luminance = (0.2126 * color.R + 0.7152 * color.G + 0.0722 * color.B) / 255d;
+                return luminance >= 0.5;
+            }
 
             return true;
         }

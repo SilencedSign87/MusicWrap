@@ -5,13 +5,12 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              xmlns:local="clr-namespace:MusicWrap.UI.Controls"
              mc:Ignorable="d" 
-             x:Name="IsPlayingIconRoot"
+             x:Name="Root"
              d:DesignHeight="32" d:DesignWidth="32"
              Focusable="False"
-             SnapsToDevicePixels="True"
              IsHitTestVisible="False"
              >
-    <Grid x:Name="Container">
+    <Grid x:Name="Container" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
         <StackPanel x:Name="Bars"
                     Orientation="Horizontal"
                     HorizontalAlignment="Center"
@@ -19,5 +18,4 @@
                     Height="{Binding ActualHeight, ElementName=Root}"
                     Width="{Binding ActualWidth, ElementName=Root}"/>
     </Grid>
-
 </UserControl>

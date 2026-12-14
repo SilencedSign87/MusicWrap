@@ -34,7 +34,7 @@ namespace MusicWrap.UI.Features.Playback.Views
 
         private void ListBox_ContextMenuOpening(object sender, ContextMenuEventArgs e)
         {
-            if (_viewModel is null || sender is not ListBox target) return;
+            if (_viewModel is null || sender is not ListView target) return;
 
             var menu = new ContextMenu();
             ContextMenuFactory.AddMenuItem(menu, "Play now", "\uE768", () => _viewModel.PlaySelectedQueueCommand.Execute(null));
@@ -68,7 +68,7 @@ namespace MusicWrap.UI.Features.Playback.Views
 
         private void QueueList_PreviewMouseRightButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
         {
-            var container = XAMLHelper.FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject);
+            var container = XAMLHelper.FindAncestor<ListViewItem>(e.OriginalSource as DependencyObject);
             if (container is null || container.IsSelected)
                 return;
 
@@ -80,7 +80,7 @@ namespace MusicWrap.UI.Features.Playback.Views
 
         private void QueueList_PreviewMouseDoubleClick(object sender, MouseButtonEventArgs e)
         {
-            var container = XAMLHelper.FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject);
+            var container = XAMLHelper.FindAncestor<ListViewItem>(e.OriginalSource as DependencyObject);
             if (container is null || container is not { DataContext: QueueData data } entry)
                 return;
 

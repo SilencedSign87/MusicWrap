@@ -7,6 +7,7 @@
              xmlns:ex="clr-namespace:MusicWrap.UI.Helpers"
              xmlns:controls="clr-namespace:MusicWrap.UI.Controls"
              xmlns:controlsM="clr-namespace:MusicWrap.UI.Controls.Models"
+             xmlns:converters="clr-namespace:MusicWrap.UI.Converters"
              xmlns:vm="clr-namespace:MusicWrap.UI.Features.Playback.ViewModels"
              mc:Ignorable="d"
              x:Name="QueueRoot"
@@ -14,7 +15,10 @@
              d:DesignHeight="700" d:DesignWidth="500">
 
     <UserControl.Resources>
+        <converters:ForegroundIsLightConverter x:Key="ForegroundIsLightConverter" />
+
         <SolidColorBrush x:Key="LocalStroke" Color="{Binding Foreground.Color, ElementName=QueueRoot}" Opacity="0.2" />
+
 
         <Style TargetType="Button" BasedOn="{StaticResource SubtleButton}" x:Key="queueButtonStyle">
             <Setter Property="Foreground" Value="{Binding Foreground, ElementName=QueueRoot}"/>
@@ -22,6 +26,73 @@
                 <Trigger Property="IsMouseOver" Value="True">
                     <Setter Property="Foreground" Value="{Binding Foreground, ElementName=QueueRoot}"/>
                 </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style TargetType="ListViewItem" x:Key="QueueItemStyle">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="4"/>
+            <Setter Property="Margin" Value="1"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{Binding ElementName=QueueRoot, Path=Foreground}"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="OverridesDefaultStyle" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListViewItem">
+                        <Grid SnapsToDevicePixels="True">
+                            <Border
+                                x:Name="RootBorder"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="2"
+                                />
+
+                            <Border
+                                x:Name="HoverOverlay"
+                                Visibility="Collapsed"
+                                IsHitTestVisible="False"
+                                CornerRadius="2"
+                                Background="{StaticResource LocalStroke}"/>
+
+                            <ContentPresenter
+                                HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                Margin="{TemplateBinding Padding}"
+                                SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsMouseOver" Value="True"/>
+                                    <Condition Property="IsSelected" Value="False"/>
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="HoverOverlay" Property="Visibility" Value="Visible"/>
+                            </MultiTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="True"/>
+                        <Condition Binding="{Binding Foreground.Color, ElementName=QueueRoot, Converter={StaticResource ForegroundIsLightConverter}}" Value="True"/>
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Background" Value="{Binding Foreground, ElementName=QueueRoot}"/>
+                    <Setter Property="Foreground" Value="Black"/>
+                </MultiDataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="True"/>
+                        <Condition Binding="{Binding Foreground.Color, ElementName=QueueRoot, Converter={StaticResource ForegroundIsLightConverter}}" Value="False"/>
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Background" Value="{Binding Foreground, ElementName=QueueRoot}"/>
+                    <Setter Property="Foreground" Value="White"/>
+                </MultiDataTrigger>
             </Style.Triggers>
         </Style>
     </UserControl.Resources>
@@ -63,7 +134,7 @@
                     />
             </StackPanel>
         </Border>
-        <ListBox
+        <ListView
             Grid.Row="1"
             x:Name="QueueList"
             ItemsSource="{Binding QueueItems}"
@@ -75,66 +146,60 @@
             ScrollViewer.CanContentScroll="True"
             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
             ScrollViewer.VerticalScrollBarVisibility="Auto"
+            VirtualizingPanel.IsVirtualizing="True"
+            VirtualizingPanel.VirtualizationMode="Recycling"
             ContextMenuOpening="ListBox_ContextMenuOpening"
+            ItemContainerStyle="{StaticResource QueueItemStyle}"
             >
-            <ListBox.Style>
+            <ListView.Style>
                 <Style TargetType="ListBox" BasedOn="{StaticResource {x:Type ListBox}}">
                     <Setter Property="Background" Value="Transparent" />
                     <Setter Property="Padding" Value="6" />
                     <Setter Property="BorderThickness" Value="0" />
                     <Setter Property="BorderBrush" Value="Transparent" />
                 </Style>
-            </ListBox.Style>
-            <ListBox.ItemContainerStyle>
-                <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
-                    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
-                    <Setter Property="BorderThickness" Value="0"/>
-                    <Setter Property="Height" Value="auto"/>
-                    <Setter Property="Padding" Value="1,0"/>
-                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-                </Style>
-            </ListBox.ItemContainerStyle>
+            </ListView.Style>
             <ListBox.ItemTemplate>
                 <DataTemplate DataType="{x:Type vm:QueueData}">
-                    <Border Padding="4">
-                        <Grid ColumnDefinitions="42,8,*,12,Auto">
-                            <Grid>
-                                <Image 
+                    <Grid ColumnDefinitions="42,8,*,12,Auto" Height="42">
+                        <Grid Grid.Column="0" ColumnDefinitions="*">
+                            <Image 
                                     Grid.Column="0"
                                     Source="{Binding AlbumArt}"   
                                     Visibility="{Binding IsPlaying, Converter={StaticResource BooleanToVisibilityConverter}, ConverterParameter=invert}"
-                                   />
-                                <controls:IsPlayingIcon 
-                                    Width="32" 
-                                    Height="32" 
-                                    VerticalAlignment="Center" 
-                                    HorizontalAlignment="Center"
-                                    BarCount="6"
-                                    Visibility="{Binding IsPlaying, Converter={StaticResource BooleanToVisibilityConverter}}"
                                     />
-
-                            </Grid>
-                            <StackPanel 
+                            
+                            <controls:IsPlayingIcon
+                                Width="32"
+                                Height="32"
+                                Grid.Column="0"
+                                VerticalAlignment="Center" 
+                                HorizontalAlignment="Center"
+                                BarCount="5"
+                                Visibility="{Binding IsPlaying, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                Animate="{Binding ElementName=QueueRoot, Path=DataContext.IsPlayerActive}"
+                                />
+                        </Grid>
+                        <StackPanel 
                                 Grid.Column="2"
                                 VerticalAlignment="Center"
                                 HorizontalAlignment="Left"
                                 >
-                                <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
-                                <TextBlock Text="{Binding ArtistString}" TextTrimming="CharacterEllipsis" Opacity="0.5" />
-                            </StackPanel>
-                            <StackPanel 
+                            <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" FontSize="14"/>
+                            <TextBlock Text="{Binding ArtistString}" TextTrimming="CharacterEllipsis" Opacity="0.5" FontSize="12" />
+                        </StackPanel>
+                        <StackPanel 
                                 Grid.Column="4"
                                 VerticalAlignment="Center"
                                 >
-                                <TextBlock 
+                            <TextBlock 
                                     Text="{Binding DurationString}"
                                     />
-                            </StackPanel>
-                        </Grid>
-                    </Border>
+                        </StackPanel>
+                    </Grid>
                 </DataTemplate>
             </ListBox.ItemTemplate>
-        </ListBox>
+        </ListView>
     </Grid>
 </UserControl>
 

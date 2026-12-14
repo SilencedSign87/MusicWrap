@@ -33,6 +33,19 @@ namespace MusicWrap.UI.Controls
             DependencyProperty.Register(nameof(BarCount), typeof(int), typeof(IsPlayingIcon),
                 new FrameworkPropertyMetadata(5, FrameworkPropertyMetadataOptions.AffectsRender, OnBarCountChanged));
 
+
+
+        public bool Animate
+        {
+            get { return (bool)GetValue(AnimateProperty); }
+            set { SetValue(AnimateProperty, value); }
+        }
+
+        // Using a DependencyProperty as the backing store for Animate.  This enables animation, styling, binding, etc...
+        public static readonly DependencyProperty AnimateProperty =
+            DependencyProperty.Register(nameof(Animate), typeof(bool), typeof(IsPlayingIcon),
+                new FrameworkPropertyMetadata(true, FrameworkPropertyMetadataOptions.AffectsRender, OnAnimateChanged));
+
         #endregion
 
         public IsPlayingIcon()
@@ -45,6 +58,13 @@ namespace MusicWrap.UI.Controls
         }
 
         private static void OnBarCountChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+        {
+            if (d is IsPlayingIcon icon && icon.IsLoaded)
+            {
+                icon.CreateBars();
+            }
+        }
+        private static void OnAnimateChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
         {
             if (d is IsPlayingIcon icon && icon.IsLoaded)
             {
@@ -77,25 +97,34 @@ namespace MusicWrap.UI.Controls
             if (ActualWidth <= 0 || ActualHeight <= 0)
                 return;
 
-            double barWidth = ActualWidth / (BarCount * 2);
+            double barWidth = (2 * ActualWidth) / (3 * BarCount - 1);
             double spacing = barWidth * 0.5;
             double maxHeight = ActualHeight;
+
+            var foregroundBinding = new Binding("Foreground")
+            {
+                Source = this,
+                Mode = BindingMode.OneWay
+            };
 
             for (int i = 0; i < BarCount; i++)
             {
                 var bar = new Border
                 {
                     Width = barWidth,
-                    Height = maxHeight * 0.3,
-                    Background = Foreground,
+                    Height = Animate ? maxHeight * 0.3 : barWidth,
                     CornerRadius = new CornerRadius(barWidth / 2),
                     VerticalAlignment = VerticalAlignment.Center,
-                    Margin = new Thickness(spacing / 2, 0, spacing / 2, 0)
+                    Margin = (i == BarCount - 1)
+                                ? new Thickness(0)
+                                : new Thickness(0, 0, spacing, 0)
                 };
+                bar.SetBinding(Border.BackgroundProperty, foregroundBinding);
 
                 Bars.Children.Add(bar);
 
-                AnimateBar(bar, maxHeight);
+                if (Animate)
+                    AnimateBar(bar, maxHeight);
             }
         }
         private void AnimateBar(Border bar, double maxHeight)
@@ -103,7 +132,7 @@ namespace MusicWrap.UI.Controls
             double min = maxHeight * RandomBetween(0.10, 0.25);
             double max = maxHeight * RandomBetween(0.55, 1.0);
 
-            double duration = RandomBetween(0.35, 0.65);
+            double duration = RandomBetween(0.40, 0.90);
             double offset = RandomBetween(0.0, 0.5);
 
             var animation = new DoubleAnimation

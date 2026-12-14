@@ -17,6 +17,9 @@ namespace MusicWrap.UI.Features.Playback.ViewModels
         [ObservableProperty]
         public partial ObservableCollection<QueueData> QueueItems { get; set; } = [];
 
+        [ObservableProperty]
+        public partial bool IsPlayerActive { get; set; } = false;
+
         private readonly Dictionary<int, BitmapImage?> _albumArtByCoverId = [];
 
         private const int AlbumArtCacheLimit = 256;
@@ -40,8 +43,12 @@ namespace MusicWrap.UI.Features.Playback.ViewModels
             var currentQueue = _player.GetPlaybackOrder();
             LoadQueueData();
 
+            IsPlayerActive = _player.IsPlaying;
             _player.QueueChanged += _player_QueueChanged;
+            _player.PlaybackStateChanged += _player_PlaybackStateChanged;
         }
+
+        private void _player_PlaybackStateChanged(object? sender, ManagedBass.PlaybackState e) => IsPlayerActive = e == ManagedBass.PlaybackState.Playing;
 
         private void _player_QueueChanged(object? sender, int[] e)
         {
