@@ -251,7 +251,7 @@
                                 <Setter Property="ToolTip" Value="Play" />
                                 <Setter Property="Content">
                                     <Setter.Value>
-                                        <controls:Icon Text="&#xE768;" FontSize="20"/>
+                                        <controls:Icon Text="&#xE768;" FontSize="16"/>
                                     </Setter.Value>
                                 </Setter>
                                 <Style.Triggers>
@@ -259,7 +259,7 @@
                                         <Setter Property="ToolTip" Value="Pause" />
                                         <Setter Property="Content">
                                             <Setter.Value>
-                                                <controls:Icon Text="&#xE769;" FontSize="20"/>
+                                                <controls:Icon Text="&#xE769;" FontSize="16"/>
                                             </Setter.Value>
                                         </Setter>
                                     </Trigger>

@@ -11,7 +11,7 @@
              xmlns:conv="clr-namespace:MusicWrap.UI.Converters"
              x:Name="StatsRootUserControl"
              mc:Ignorable="d" 
-             d:DesignHeight="450" d:DesignWidth="800"
+             d:DesignHeight="800" d:DesignWidth="800"
              Padding="16,0"
              d:Foreground="White"
              d:Background="{StaticResource BackgroundSolid}"
@@ -31,6 +31,16 @@
             <Setter Property="Padding" Value="16" />
             <Setter Property="CornerRadius" Value="4" />
             <Setter Property="Margin" Value="1" />
+        </Style>
+        <Style TargetType="TextBlock" x:Key="StatsCardTitle">
+            <Setter Property="Foreground" Value="{DynamicResource AccentTextPrimaryBrush}"/>
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Margin" Value="0,0,0,4" />
+        </Style>
+        <Style TargetType="TextBlock" x:Key="StatsCardKPI">
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="FontSize" Value="24" />
+            <Setter Property="FontWeight" Value="DemiBold"/>
         </Style>
     </UserControl.Resources>
 
@@ -139,105 +149,115 @@
             <StackPanel Margin="16,12">
                 <!-- Resume -->
                 <controls:ResponsiveWrapPanel
-                    MinItemWidth="200"
+                    MinItemWidth="180"
+                    Margin="0,0,0,12"
                     >
                     <Border 
                         Style="{StaticResource StatsCard}">
                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Left">
-                            <TextBlock Text="Listening Time" Foreground="{DynamicResource AccentBrush100}" Margin="0,0,0,4"/>
-                            <TextBlock d:Text="0 secconds" Text="{Binding Resume.PlaytimeSeconds, Converter={StaticResource SecondsToDisplayTimeConverter}}" 
-                                       FontSize="20"
-                                       FontWeight="Bold"
+                            <TextBlock Text="Listening Time" 
+                                       Style="{StaticResource StatsCardTitle}"/>
+                            <TextBlock d:Text="0 secconds" 
+                                       Text="{Binding Resume.PlaytimeSeconds, Converter={StaticResource SecondsToDisplayTimeConverter}}" 
+                                       Style="{StaticResource StatsCardKPI}"
                                        /> 
                         </StackPanel>
                     </Border>
                     <Border 
                        Style="{StaticResource StatsCard}">
                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Left">
-                            <TextBlock Text="Plays" Foreground="{DynamicResource AccentBrush100}" Margin="0,0,0,4"/>
+                            <TextBlock Text="Songs played" 
+                                       Style="{StaticResource StatsCardTitle}"
+                                       />
                             <TextBlock d:Text="0" Text="{Binding Resume.PlaybackCount}" 
-                                       FontSize="20"
-                                       FontWeight="Bold"
+                                       Style="{StaticResource StatsCardKPI}"
                                        />
                         </StackPanel>
                     </Border>
                     <Border 
                         Style="{StaticResource StatsCard}">
                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Left">
-                            <TextBlock Text="Unique Songs" Foreground="{DynamicResource AccentBrush100}" Margin="0,0,0,4"/>
+                            <TextBlock Text="Unique Songs"
+                                       Style="{StaticResource StatsCardTitle}"/>
                             <TextBlock d:Text="0" Text="{Binding Resume.UniqueSongsPlayed}" 
-                                       FontSize="20"
-                                       FontWeight="Bold"
+                                       Style="{StaticResource StatsCardKPI}"
                                        />
                         </StackPanel>
                     </Border>
                     <Border 
                         Style="{StaticResource StatsCard}">
                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Left">
-                            <TextBlock Text="Unique Albums" Foreground="{DynamicResource AccentBrush100}" Margin="0,0,0,4"/>
+                            <TextBlock Text="Unique Albums" 
+                                       Style="{StaticResource StatsCardTitle}"
+                                       />
                             <TextBlock d:Text="0" Text="{Binding Resume.UniqueAlbumsPlayed}" 
-                                       FontSize="20"
-                                       FontWeight="Bold"
+                                       Style="{StaticResource StatsCardKPI}"
                                        />
                         </StackPanel>
                     </Border>
                     <Border 
                         Style="{StaticResource StatsCard}">
                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Left">
-                            <TextBlock Text="Unique Artits" Foreground="{DynamicResource AccentBrush100}" Margin="0,0,0,4"/>
+                            <TextBlock Text="Unique Artists"
+                                       Style="{StaticResource StatsCardTitle}"
+                                       />
                             <TextBlock d:Text="0" Text="{Binding Resume.UniqueArtistsPlayed}" 
-                                       FontSize="20"
-                                       FontWeight="Bold"
+                                       Style="{StaticResource StatsCardKPI}"
                                        />
                         </StackPanel>
                     </Border>
                     <Border 
                         Style="{StaticResource StatsCard}">
                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Left">
-                            <TextBlock Text="Unique Genres" Foreground="{DynamicResource AccentBrush100}" Margin="0,0,0,4"/>
+                            <TextBlock Text="Unique Genres" 
+                                       Style="{StaticResource StatsCardTitle}"
+                                       />
                             <TextBlock d:Text="0" Text="{Binding Resume.UniqueGenresPlayed}" 
-                                       FontSize="20"
-                                       FontWeight="Bold"
+                                       Style="{StaticResource StatsCardKPI}"
                                        />
                         </StackPanel>
                     </Border>
                     <Border 
                         Style="{StaticResource StatsCard}">
                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Left">
-                            <TextBlock Text="New Songs" Foreground="{DynamicResource AccentBrush100}" Margin="0,0,0,4"/>
+                            <TextBlock Text="New Songs" 
+                                       Style="{StaticResource StatsCardTitle}"
+                                       />
                             <TextBlock d:Text="0" Text="{Binding Resume.NewSongsPlayed}" 
-                                       FontSize="20"
-                                       FontWeight="Bold"
+                                       Style="{StaticResource StatsCardKPI}"
                                        />
                         </StackPanel>
                     </Border>
                     <Border 
                         Style="{StaticResource StatsCard}">
                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Left">
-                            <TextBlock Text="New Albums" Foreground="{DynamicResource AccentBrush100}" Margin="0,0,0,4"/>
+                            <TextBlock Text="New Albums" 
+                                       Style="{StaticResource StatsCardTitle}"
+                                       />
                             <TextBlock d:Text="0" Text="{Binding Resume.NewAlbumsPlayed}" 
-                                       FontSize="20"
-                                       FontWeight="Bold"
+                                       Style="{StaticResource StatsCardKPI}"
                                        />
                         </StackPanel>
                     </Border>
                     <Border 
                         Style="{StaticResource StatsCard}">
                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Left">
-                            <TextBlock Text="New Artists" Foreground="{DynamicResource AccentBrush100}" Margin="0,0,0,4"/>
+                            <TextBlock Text="New Artists" 
+                                       Style="{StaticResource StatsCardTitle}"
+                                       />
                             <TextBlock d:Text="0" Text="{Binding Resume.NewArtistsPlayed}" 
-                                       FontSize="20"
-                                       FontWeight="Bold"
+                                       Style="{StaticResource StatsCardKPI}"
                                        />
                         </StackPanel>
                     </Border>
                     <Border 
                         Style="{StaticResource StatsCard}">
                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Left">
-                            <TextBlock Text="New Genres" Foreground="{DynamicResource AccentBrush100}" Margin="0,0,0,4"/>
+                            <TextBlock Text="New Genres" 
+                                       Style="{StaticResource StatsCardTitle}"
+                                       />
                             <TextBlock d:Text="0" Text="{Binding Resume.NewGenresPlayed}" 
-                                       FontSize="20"
-                                       FontWeight="Bold"
+                                       Style="{StaticResource StatsCardKPI}"
                                        />
                         </StackPanel>
                     </Border>
@@ -247,6 +267,7 @@
                 <ItemsControl 
                     ItemsSource="{Binding TopTracks}"
                     ItemsPanel="{StaticResource ColumnFlowPanelTemplate}"
+                    Margin="0,0,0,12"
                     >
                     <ItemsControl.ItemTemplate>
                         <DataTemplate DataType="vm:TrackStatShow">
@@ -258,6 +279,7 @@
                                 Foreground="{Binding Foreground, ElementName=StatsRootUserControl}"
                                 Command="{Binding ElementName=StatsRootUserControl, Path=DataContext.PlayTrackCommand}"
                                 CommandParameter="{Binding TrackId}"
+                                ContextMenuOpening="OnTopTrackButtonContextMenuOpening"
                                 >
                                 <Grid ColumnDefinitions="36,48,12,*,24,Auto">
                                     <TextBlock 
@@ -322,23 +344,24 @@
 
                 <ItemsControl 
                     ItemsSource="{Binding RecentHistory}"
-                    ItemsPanel="{StaticResource ColumnFlowPanelTemplate}">
+                    ItemsPanel="{StaticResource ColumnFlowPanelTemplate}"
+                    Margin="0,0,0,12"
+                    >
                     <ItemsControl.ItemTemplate>
-
                         <DataTemplate DataType="vm:PlaybackHistoryEntryShow">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition SharedSizeGroup="SharedGroup" />
                                 </Grid.ColumnDefinitions>
-                                <Button 
-                                Style="{StaticResource CardButtonStyle}"
-                                MinWidth="300"
-                                Padding="6"
-                                Margin="1"
-                                Foreground="{Binding Foreground, ElementName=StatsRootUserControl}"
-                                Command="{Binding ElementName=StatsRootUserControl, Path=DataContext.PlayTrackCommand}"
-                                CommandParameter="{Binding TrackIndex}"
-                                >
+                                <Button
+                                    Style="{StaticResource CardButtonStyle}"
+                                    MinWidth="300"
+                                    Padding="6"
+                                    Margin="1"
+                                    Foreground="{Binding Foreground, ElementName=StatsRootUserControl}"
+                                    ContextMenuOpening="OnHistoryTrackButtonContextMenuOpening"
+                                    Command="{Binding ElementName=StatsRootUserControl, Path=DataContext.PlayTrackCommand}"
+                                    CommandParameter="{Binding TrackIndex}">
                                     <Grid ColumnDefinitions="48,8,*,Auto">
                                         <Image
                                             Grid.Column="0"

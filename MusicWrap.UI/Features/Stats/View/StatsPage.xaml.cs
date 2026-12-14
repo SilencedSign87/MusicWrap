@@ -1,5 +1,7 @@
-﻿using MusicWrap.UI.Controls.Models;
+﻿using MusicWrap.Core.Services.Stats;
+using MusicWrap.UI.Controls.Models;
 using MusicWrap.UI.Features.Stats.ViewModels;
+using MusicWrap.UI.Shared.Services;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -22,13 +24,16 @@ namespace MusicWrap.UI.Features.Stats.View
     public partial class StatsPage : UserControl
     {
         private readonly StatsViewModel _viewModel;
+        private readonly ContextMenuFactory _menuFactory;
+
         private const double widthThreshold = 800;
 
-        public StatsPage(StatsViewModel viewmodel)
+        public StatsPage(StatsViewModel viewmodel, ContextMenuFactory contextMenuFactory)
         {
             InitializeComponent();
             DataContext = viewmodel;
             _viewModel = viewmodel;
+            _menuFactory = contextMenuFactory;
 
             SizeChanged += StatsPage_SizeChanged;
             Unloaded += StatsPage_Unloaded;
@@ -49,6 +54,33 @@ namespace MusicWrap.UI.Features.Stats.View
             {
                 _viewModel.Columns = 2;
             }
+        }
+
+        private void OnHistoryTrackButtonContextMenuOpening(object sender, ContextMenuEventArgs e)
+        {
+            if (sender is not Button { DataContext: PlaybackHistoryEntryShow entry } target) return;
+
+            var menu = _menuFactory.Create(
+                () => [entry.TrackIndex],
+                ContextMenuType.Playback | ContextMenuType.AddToQueue | ContextMenuType.AddToPlaylist | ContextMenuType.TrackProperties | ContextMenuType.ShowInExplorer
+                );
+
+            e.Handled = true;
+            target.ContextMenu = menu;
+            menu.IsOpen = true;
+        }
+
+        private void OnTopTrackButtonContextMenuOpening(object sender, ContextMenuEventArgs e)
+        {
+            if (sender is not Button { DataContext: TrackStatShow entry } target) return;
+            var menu = _menuFactory.Create(
+                () => [entry.TrackId],
+                ContextMenuType.Playback | ContextMenuType.AddToQueue | ContextMenuType.AddToPlaylist | ContextMenuType.TrackProperties | ContextMenuType.ShowInExplorer
+                );
+
+            e.Handled = true;
+            target.ContextMenu = menu;
+            menu.IsOpen = true;
         }
     }
 }

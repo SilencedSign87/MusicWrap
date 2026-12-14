@@ -51,6 +51,10 @@
     <SolidColorBrush x:Key="TextSecondaryBrush" Color="#FFB0B0B0"/>
     <SolidColorBrush x:Key="TextDisabledBrush" Color="#FF666666"/>
 
+    <SolidColorBrush x:Key="AccentTextPrimaryBrush" Color="{StaticResource Accent120}" />
+    <SolidColorBrush x:Key="AccentTextSecondayBrush" Color="{StaticResource Accent140}" />
+    <SolidColorBrush x:Key="AccentTextDisableBrush" Color="#FF666666" />
+
     <SolidColorBrush x:Key="TintOnText" Color="#000000" Opacity="0.1"/>
 
     <!--Text in accent-->
