@@ -113,11 +113,11 @@
                 ScrollViewer.VerticalScrollBarVisibility="Auto"
                 >
                 <ListView.ItemContainerStyle>
-                    <Style TargetType="ListViewItem">
+                    <Style TargetType="ListViewItem" BasedOn="{StaticResource {x:Type ListViewItem}}">
                         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
                         <Setter Property="BorderThickness" Value="0"/>
                         <Setter Property="Height" Value="auto"/>
-                        <Setter Property="Padding" Value="0"/>
+                        <Setter Property="Padding" Value="1,0"/>
                         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
                     </Style>
                 </ListView.ItemContainerStyle>
@@ -142,15 +142,13 @@
                                     >
 
                                     <controls:SquarePanel Grid.Column="0" Height="42">
-                                        <controls:SquarePanel.Background>
-                                            <ImageBrush 
-                                                ImageSource="{Binding ImagePath, Converter={StaticResource PathToImageConverter}, ConverterParameter=42}"
-                                                Stretch="UniformToFill"
-                                                RenderOptions.BitmapScalingMode="LowQuality"
-                                                AlignmentX="Center"
-                                                AlignmentY="Center"
-                                                />
-                                        </controls:SquarePanel.Background>
+                                        <controls:ImageContainer
+                                            Source="{Binding ImagePath, Converter={StaticResource PathToImageConverter}, ConverterParameter=42}"
+                                            CornerRadius="2"
+                                            Width="42"
+                                            Height="42"
+                                            RenderOptions.BitmapScalingMode="LowQuality"
+                                            />
                                     </controls:SquarePanel>
                                     <Grid Grid.Column="2">
                                         <StackPanel 
@@ -213,46 +211,54 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <Grid Grid.Row="0" Grid.Column="1" VerticalAlignment="Center" RowDefinitions="*,*" ColumnDefinitions="*,Auto" Margin="0,8">
-                        <TextBlock Grid.Row="0" Text="{Binding SelectedEntry.Title}" FontSize="16" FontWeight="SemiBold"/>
-                        <Grid Grid.Row="1">
-                            <TextBlock Text="{Binding SelectedEntry.Description}" FontSize="12" VerticalAlignment="Center"/>
-                        </Grid>
-                        <StackPanel Grid.Column="1" Grid.Row="0" Grid.RowSpan="2" Orientation="Horizontal" Margin="8">
+                    <Grid
+                        Grid.Row="0" 
+                        Grid.Column="1"
+                        ColumnDefinitions="*,Auto"
+                        >
+                        <StackPanel Grid.Column="0" Orientation="Vertical" VerticalAlignment="Center" Margin="0,8">
+                            <TextBlock Text="{Binding SelectedEntry.Title}" FontSize="16" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding SelectedEntry.Description}" Opacity="0.75" FontSize="12" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+
+                        <StackPanel 
+                            Grid.Column="1" 
+                            Orientation="Horizontal" 
+                            Margin="8" 
+                            VerticalAlignment="Bottom">
                             <controls:AppButton
-                        Style="{StaticResource SubtleButton}"
-                        Icon="&#xE768;"
-                        IconFontSize="13"
-                        Height="26"
-                        Width="26"
-                        Padding="0"
-                        ToolTip="Play all" 
-                        Click="PlaySelectedPlaylist_click"
-                        />
+                                Style="{StaticResource SubtleButton}"
+                                Icon="&#xE768;"
+                                IconFontSize="13"
+                                Height="26"
+                                Width="26"
+                                Padding="0"
+                                ToolTip="Play all" 
+                                Click="PlaySelectedPlaylist_click"
+                                />
                             <controls:AppButton
-                        Style="{StaticResource SubtleButton}"
-                        Icon="&#xE8B1;"
-                        IconFontSize="13"
-                        Height="26"
-                        Width="26"
-                        Padding="0"
-                        ToolTip="Shuffle" 
-                        Click="ShufflePlaylist_click"
-                        />
+                                Style="{StaticResource SubtleButton}"
+                                Icon="&#xE8B1;"
+                                IconFontSize="13"
+                                Height="26"
+                                Width="26"
+                                Padding="0"
+                                ToolTip="Shuffle" 
+                                Click="ShufflePlaylist_click"
+                                />
                             <controls:AppDropdownButton
-                        Style="{StaticResource SubtleButton}"
-                        Icon="&#xE712;"
-                        IconFontSize="13"
-                        Height="26"
-                        Width="26"
-                        Padding="0"
-                        ToolTip="More" 
-                        ShowIndicator="False"
-                        Command="{Binding ShuffleAllTracksCommand}">
+                                Style="{StaticResource SubtleButton}"
+                                Icon="&#xE712;"
+                                IconFontSize="13"
+                                Height="26"
+                                Width="26"
+                                Padding="0"
+                                ToolTip="More" 
+                                ShowIndicator="False">
                                 <controls:AppDropdownButton.Menu>
                                     <ContextMenu>
                                         <MenuItem Icon="{ex:Icon Glyph=E8B1}" Header="Randomize order"/>

@@ -50,6 +50,9 @@ namespace MusicWrap.Core
         private float[] _spectrumMagnitudes = Array.Empty<float>();
         private const double WaveformSampleWindowSeconds = 0.020;
 
+        // intensity
+        private const float LevelWindowSeconds = 0.05f;
+        private readonly float[] _levelBuffer = new float[2];
 
         private static string GetNativeLibExtension()
         {
@@ -684,6 +687,26 @@ namespace MusicWrap.Core
         }
 
         public Errors GetLastError() => Bass.LastError;
+
+        public (float Left, float Right) GetCurrentLevel()
+        {
+            if (_mixerStream == 0) return (0f, 0f);
+
+#if WINDOWS
+            if (IsWasapiMode() && _isWasapiInitialized)
+            {
+                int ok = BassWasapi.GetLevel(_levelBuffer, LevelWindowSeconds, LevelRetrievalFlags.RMS);
+                return ok > 0
+                    ? (Math.Clamp(_levelBuffer[0], 0f, 1f), Math.Clamp(_levelBuffer[1], 0f, 1f))
+                    : (0f, 0f);
+            }
+#endif
+            bool ok2 = Bass.ChannelGetLevel(_mixerStream, _levelBuffer, LevelWindowSeconds,
+                                            LevelRetrievalFlags.Stereo | LevelRetrievalFlags.RMS);
+            return ok2
+                ? (Math.Clamp(_levelBuffer[0], 0f, 1f), Math.Clamp(_levelBuffer[1], 0f, 1f))
+                : (0f, 0f);
+        }
 
         public (float[] Magnitudes, int FftSize) GetSpectrumMagnitudes()
         {

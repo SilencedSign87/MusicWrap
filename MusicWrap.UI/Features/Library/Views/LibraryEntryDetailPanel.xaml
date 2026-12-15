@@ -18,10 +18,18 @@
         </Grid.RowDefinitions>
 
         <!-- Header -->
-        <Grid Grid.Row="0" ColumnDefinitions="90,*" RowDefinitions="Auto,Auto">
-            <Grid Grid.Row="0" Grid.Column="1" VerticalAlignment="Center" RowDefinitions="*,*" ColumnDefinitions="*,Auto" Margin="0,8">
-                <TextBlock Grid.Row="0" Grid.Column="0"  Text="{Binding HeaderTitle}" FontSize="16" FontWeight="Bold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-                <Grid Grid.Row="1" Grid.Column="0">
+        <Grid 
+            Grid.Row="0" 
+            ColumnDefinitions="90,*" 
+            RowDefinitions="*,Auto"
+            >
+            <Grid 
+                Grid.Row="0" Grid.Column="1" 
+                VerticalAlignment="Center"
+                ColumnDefinitions="*,Auto" 
+                >
+                <StackPanel Grid.Column="0" Orientation="Vertical" VerticalAlignment="Center" Margin="0,8">
+                    <TextBlock Grid.Row="0" Grid.Column="0"  Text="{Binding HeaderTitle}" FontSize="16" FontWeight="Bold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                     <TextBlock Opacity="0.75" FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
                             <Run Text="{Binding HeaderAlbumsCountText}"/>
                             <Run Text=" Albums"/>
@@ -31,8 +39,13 @@
                             <Run Text=" • "/>
                             <Run Text="{Binding HeaderTotalDurationText}"/>
                     </TextBlock>
-                </Grid>
-                <StackPanel Grid.Row="0" Grid.RowSpan="2" Grid.Column="1" Orientation="Horizontal" Margin="8">
+                </StackPanel>
+                <StackPanel 
+                    Grid.Column="1" 
+                    Orientation="Horizontal" 
+                    Margin="8"
+                    VerticalAlignment="Bottom"
+                    >
                     <contros:AppButton
                         Style="{StaticResource SubtleButton}"
                         Icon="&#xE768;"

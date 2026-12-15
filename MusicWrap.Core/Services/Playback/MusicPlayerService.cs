@@ -984,6 +984,10 @@ namespace MusicWrap.Core.Services.Playback
         }
         public (float[] Magnitudes, int FftSize) GetSpectrumMagnitudes()
             => _audioEngine.GetSpectrumMagnitudes();
+
+        public (float left, float right) GetCurrentLevels()
+            => _audioEngine.GetCurrentLevel();
+
         public PlaybackQueueSnapshot BuildPlaybackSnapshot()
         {
             return new PlaybackQueueSnapshot
