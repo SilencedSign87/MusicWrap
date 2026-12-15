@@ -10,14 +10,13 @@
              xmlns:controlsM="clr-namespace:MusicWrap.UI.Controls.Models"
              xmlns:converters="clr-namespace:MusicWrap.UI.Converters"
              mc:Ignorable="d" 
-             d:DataContext="{d:DesignInstance Type=vm:LibraryEntryAlbumViewModel}"
+             d:DataContext="{d:DesignInstance Type=vm:AlbumData}"
              d:DesignHeight="200" d:DesignWidth="160"
              Cursor="Hand">
     <!-- Renders an album -->
     <Border 
         x:Name="RootBorder"
         Background="Transparent" 
-        ToolTip="{Binding Title}"
         BorderThickness="0"
         CornerRadius="4"
         Margin="0"
@@ -35,10 +34,74 @@
                     Source="{Binding CoverImage}"
                     CornerRadius="4"
                     />
+                <controls:HiddenPanel>
+                    <controls:AppButton
+                        x:Name="PlayPauseButton"
+                        Click="OnPlayPauseButtonClick"
+                        Width="32"
+                        Height="32"
+                        Icon="&#xF5B0;"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Bottom"
+                        Margin="4"
+                        >
+                        <controls:AppButton.Style>
+                            <Style TargetType="controls:AppButton" BasedOn="{StaticResource CircleButton}">
+                                <Setter Property="Padding" Value="0"/>
+                                <Setter Property="Background" Value="{DynamicResource BackgroundFloating}"/>
+                                <Setter Property="BorderThickness" Value="1"/>
+                                <Setter Property="BorderBrush" Value="{DynamicResource StrokeFloating}"/>
+                                <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
+                                <Setter Property="RenderTransform">
+                                    <Setter.Value>
+                                        <ScaleTransform ScaleX="1" ScaleY="1"/>
+                                    </Setter.Value>
+                                </Setter>
+
+                                <Style.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Trigger.EnterActions>
+                                            <BeginStoryboard>
+                                                <Storyboard>
+                                                    <DoubleAnimation
+                                                        Storyboard.TargetProperty="RenderTransform.ScaleX"
+                                                        To="1.1"
+                                                        Duration="0:0:0.2"/>
+
+                                                    <DoubleAnimation
+                                                        Storyboard.TargetProperty="RenderTransform.ScaleY"
+                                                        To="1.1"
+                                                        Duration="0:0:0.2"/>
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </Trigger.EnterActions>
+
+                                        <Trigger.ExitActions>
+                                            <BeginStoryboard>
+                                                <Storyboard>
+                                                    <DoubleAnimation
+                                                        Storyboard.TargetProperty="RenderTransform.ScaleX"
+                                                        To="1"
+                                                        Duration="0:0:0.2"/>
+
+                                                    <DoubleAnimation
+                                                        Storyboard.TargetProperty="RenderTransform.ScaleY"
+                                                        To="1"
+                                                        Duration="0:0:0.2"/>
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </Trigger.ExitActions>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </controls:AppButton.Style>
+                    </controls:AppButton>
+                </controls:HiddenPanel>
             </controls:SquarePanel>
             <!-- Album Info -->
             <Border Grid.Row="1" 
                     Padding="2,4"
+                    ToolTip="{Binding Title}"
                     Background="Transparent">
                 <Grid>
                     <Grid.RowDefinitions>

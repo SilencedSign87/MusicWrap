@@ -178,7 +178,7 @@
                                     Visibility="{Binding IsPlaying, Converter={StaticResource BooleanToVisibilityConverter}, ConverterParameter=invert}"
                                     />
                             
-                            <controls:IsPlayingIcon
+                            <controls:PlayingIcon
                                 Width="32"
                                 Height="32"
                                 Grid.Column="0"

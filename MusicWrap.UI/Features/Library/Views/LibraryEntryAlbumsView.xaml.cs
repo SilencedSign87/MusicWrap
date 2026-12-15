@@ -23,7 +23,7 @@ namespace MusicWrap.UI.Features.Library.Views
                 return;
 
 
-            if (sender is Button button && button.DataContext is LibraryViewModel.AlbumData albumData)
+            if (sender is Button button && button.DataContext is AlbumData albumData)
                 viewModel.ExpandAlbum(albumData.Id);
         }
 

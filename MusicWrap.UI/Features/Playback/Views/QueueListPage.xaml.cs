@@ -35,7 +35,7 @@ namespace MusicWrap.UI.Features.Playback.Views
 
         private void ListBox_ContextMenuOpening(object sender, ContextMenuEventArgs e)
         {
-            if (_viewModel is null || sender is not ListView target) return;
+            if (_viewModel is null || sender is not ListView target || GetSelectedTrackIds().Count == 0) return;
 
             var menu = new ContextMenu();
             ContextMenuFactory.AddMenuItem(menu, "Play now", "\uE768", () => _viewModel.PlaySelectedQueueCommand.Execute(null));
@@ -53,11 +53,10 @@ namespace MusicWrap.UI.Features.Playback.Views
             menu.IsOpen = true;
         }
         private List<int> GetSelectedTrackIds()
-            => QueueList.SelectedItems
+            => [.. QueueList.SelectedItems
             .OfType<QueueData>()
             .Select(row => row.TrackId)
-            .Distinct()
-            .ToList();
+            .Distinct()];
 
         private void ListBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {

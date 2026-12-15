@@ -384,103 +384,102 @@ namespace MusicWrap.UI.Features.Library.ViewModels
             EntriesViewSource = new();
             Entries = [];
         }
-
-        public class AlbumGridRowModel : INotifyPropertyChanged
+    }
+    public class AlbumGridRowModel : INotifyPropertyChanged
+    {
+        //public List<AlbumData> Albums { get; set; } = [];
+        private List<AlbumData> _albums = [];
+        public List<AlbumData> Albums
         {
-            //public List<AlbumData> Albums { get; set; } = [];
-            private List<AlbumData> _albums = [];
-            public List<AlbumData> Albums
+            get => _albums;
+            set
             {
-                get => _albums;
-                set
-                {
-                    _albums = value;
-                    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Albums)));
-                }
+                _albums = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Albums)));
             }
-
-            private AlbumTracksViewModel? _tracksViewModel;
-            public AlbumTracksViewModel? TracksViewModel
-            {
-                get => _tracksViewModel;
-                set
-                {
-                    if (_tracksViewModel != value)
-                    {
-                        _tracksViewModel = value;
-                        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(TracksViewModel)));
-                    }
-                }
-            }
-
-            private int? _expandedAlbumId;
-            public int? ExpandedAlbumId
-            {
-                get => _expandedAlbumId;
-                set
-                {
-                    if (_expandedAlbumId != value)
-                    {
-                        _expandedAlbumId = value;
-
-
-                        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ExpandedAlbumId)));
-                        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ExpandedAlbum)));
-                        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ExpandedImagePath)));
-                        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ExpandedDominantColor)));
-                        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ExpandedForegroundColor)));
-                        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ExpandedHighlightColor)));
-                        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ExpandedHighlightForeground)));
-                    }
-                }
-            }
-
-            public AlbumData? ExpandedAlbum => Albums.FirstOrDefault(a => a.Id == ExpandedAlbumId);
-            public string? ExpandedImagePath => ExpandedAlbum?.ImagePath;
-            public string ExpandedDominantColor => ExpandedAlbum?.DominantColor ?? CommonColors.DominantColorFallback;
-            public string ExpandedForegroundColor => ExpandedAlbum?.ForegroundColor ?? CommonColors.ForegroundOnFallback;
-            public string ExpandedHighlightColor => ExpandedAlbum?.HighlightColor ?? CommonColors.HighlightColorFallback;
-            public string ExpandedHighlightForeground => ExpandedAlbum?.HighlightForeground ?? CommonColors.ForegroundOnFallback;
-
-
-            public event PropertyChangedEventHandler? PropertyChanged;
         }
 
-        public class AlbumData : INotifyPropertyChanged
+        private AlbumTracksViewModel? _tracksViewModel;
+        public AlbumTracksViewModel? TracksViewModel
         {
-            public int Id { get; set; }
-            public string Title { get; set; } = string.Empty;
-            public int Year { get; set; }
-            public string ArtistNames { get; set; } = string.Empty;
-            public string? ImagePath { get; set; }
-            public string DominantColor { get; set; } = CommonColors.DominantColorFallback;
-            public string ForegroundColor { get; set; } = CommonColors.ForegroundOnFallback;
-            public string HighlightColor { get; set; } = CommonColors.HighlightColorFallback;
-            public string HighlightForeground { get; set; } = CommonColors.ForegroundOnFallback;
-
-            private BitmapSource? _coverImage;
-            public BitmapSource? CoverImage
+            get => _tracksViewModel;
+            set
             {
-                get => _coverImage;
-                set
+                if (_tracksViewModel != value)
                 {
-                    if (_coverImage != value)
-                    {
-                        _coverImage = value;
-                        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(CoverImage)));
-                    }
+                    _tracksViewModel = value;
+                    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(TracksViewModel)));
                 }
             }
-            public event PropertyChangedEventHandler? PropertyChanged;
         }
 
-        public class TrackListPlaceholder
+        private int? _expandedAlbumId;
+        public int? ExpandedAlbumId
         {
-            public int AlbumId { get; set; }
-            public string? ImagePath { get; set; }
-            public string DominantColor { get; set; } = CommonColors.DominantColorFallback;
-            public string ForegroundColor { get; set; } = CommonColors.ForegroundOnFallback;
+            get => _expandedAlbumId;
+            set
+            {
+                if (_expandedAlbumId != value)
+                {
+                    _expandedAlbumId = value;
+
+
+                    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ExpandedAlbumId)));
+                    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ExpandedAlbum)));
+                    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ExpandedImagePath)));
+                    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ExpandedDominantColor)));
+                    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ExpandedForegroundColor)));
+                    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ExpandedHighlightColor)));
+                    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ExpandedHighlightForeground)));
+                }
+            }
         }
+
+        public AlbumData? ExpandedAlbum => Albums.FirstOrDefault(a => a.Id == ExpandedAlbumId);
+        public string? ExpandedImagePath => ExpandedAlbum?.ImagePath;
+        public string ExpandedDominantColor => ExpandedAlbum?.DominantColor ?? CommonColors.DominantColorFallback;
+        public string ExpandedForegroundColor => ExpandedAlbum?.ForegroundColor ?? CommonColors.ForegroundOnFallback;
+        public string ExpandedHighlightColor => ExpandedAlbum?.HighlightColor ?? CommonColors.HighlightColorFallback;
+        public string ExpandedHighlightForeground => ExpandedAlbum?.HighlightForeground ?? CommonColors.ForegroundOnFallback;
+
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+    }
+
+    public class AlbumData : INotifyPropertyChanged
+    {
+        public int Id { get; set; }
+        public string Title { get; set; } = string.Empty;
+        public int Year { get; set; }
+        public string ArtistNames { get; set; } = string.Empty;
+        public string? ImagePath { get; set; }
+        public string DominantColor { get; set; } = CommonColors.DominantColorFallback;
+        public string ForegroundColor { get; set; } = CommonColors.ForegroundOnFallback;
+        public string HighlightColor { get; set; } = CommonColors.HighlightColorFallback;
+        public string HighlightForeground { get; set; } = CommonColors.ForegroundOnFallback;
+
+        private BitmapSource? _coverImage;
+        public BitmapSource? CoverImage
+        {
+            get => _coverImage;
+            set
+            {
+                if (_coverImage != value)
+                {
+                    _coverImage = value;
+                    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(CoverImage)));
+                }
+            }
+        }
+        public event PropertyChangedEventHandler? PropertyChanged;
+    }
+
+    public class TrackListPlaceholder
+    {
+        public int AlbumId { get; set; }
+        public string? ImagePath { get; set; }
+        public string DominantColor { get; set; } = CommonColors.DominantColorFallback;
+        public string ForegroundColor { get; set; } = CommonColors.ForegroundOnFallback;
     }
 }
 

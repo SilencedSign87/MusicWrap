@@ -60,7 +60,7 @@
                                         Style="{StaticResource AccentButton}" 
                                         Click="SwapArtwork_Click"
                                         IsSquare="True"
-                                        Icon="&#xE8AB;"
+                                        Icon="&#xEE71;"
                                         IconFontSize="18"
                                         ToolTip="Swap artwork"
                                         />
@@ -68,7 +68,7 @@
                                         Style="{StaticResource AccentButton}" 
                                         Click="RemoveArtwork_click"
                                         IsSquare="True"
-                                        Icon="&#xECC9;" 
+                                        Icon="&#xE894;" 
                                         IconFontSize="18"
                                         ToolTip="Remove"
                                         Margin="2,0,0,0" 

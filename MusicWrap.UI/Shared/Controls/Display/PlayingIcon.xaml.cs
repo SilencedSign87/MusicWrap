@@ -17,9 +17,10 @@ namespace MusicWrap.UI.Controls
     /// <summary>
     /// Lógica de interacción para IsPlayingIcon.xaml
     /// </summary>
-    public partial class IsPlayingIcon : UserControl
+    public partial class PlayingIcon : UserControl
     {
         private readonly Random _random = new();
+        private readonly double _waveDuration;
 
         #region Dependency Properties
 
@@ -30,7 +31,7 @@ namespace MusicWrap.UI.Controls
         }
 
         public static readonly DependencyProperty BarCountProperty =
-            DependencyProperty.Register(nameof(BarCount), typeof(int), typeof(IsPlayingIcon),
+            DependencyProperty.Register(nameof(BarCount), typeof(int), typeof(PlayingIcon),
                 new FrameworkPropertyMetadata(5, FrameworkPropertyMetadataOptions.AffectsRender, OnBarCountChanged));
 
 
@@ -43,14 +44,16 @@ namespace MusicWrap.UI.Controls
 
         // Using a DependencyProperty as the backing store for Animate.  This enables animation, styling, binding, etc...
         public static readonly DependencyProperty AnimateProperty =
-            DependencyProperty.Register(nameof(Animate), typeof(bool), typeof(IsPlayingIcon),
+            DependencyProperty.Register(nameof(Animate), typeof(bool), typeof(PlayingIcon),
                 new FrameworkPropertyMetadata(true, FrameworkPropertyMetadataOptions.AffectsRender, OnAnimateChanged));
 
         #endregion
 
-        public IsPlayingIcon()
+        public PlayingIcon()
         {
             InitializeComponent();
+
+            _waveDuration = RandomBetween(0.45, 0.75);
 
             Loaded += OnLoaded;
             Unloaded += OnUnloaded;
@@ -59,14 +62,14 @@ namespace MusicWrap.UI.Controls
 
         private static void OnBarCountChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
         {
-            if (d is IsPlayingIcon icon && icon.IsLoaded)
+            if (d is PlayingIcon icon && icon.IsLoaded)
             {
                 icon.CreateBars();
             }
         }
         private static void OnAnimateChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
         {
-            if (d is IsPlayingIcon icon && icon.IsLoaded)
+            if (d is PlayingIcon icon && icon.IsLoaded)
             {
                 icon.CreateBars();
             }
@@ -124,30 +127,28 @@ namespace MusicWrap.UI.Controls
                 Bars.Children.Add(bar);
 
                 if (Animate)
-                    AnimateBar(bar, maxHeight);
+                    AnimateBar(bar, maxHeight, i);
             }
         }
-        private void AnimateBar(Border bar, double maxHeight)
+        private void AnimateBar(Border bar, double maxHeight, int index)
         {
-            double min = maxHeight * RandomBetween(0.10, 0.25);
-            double max = maxHeight * RandomBetween(0.55, 1.0);
+            double min = maxHeight * 0.30;
+            double max = maxHeight;
 
-            double duration = RandomBetween(0.40, 0.90);
-            double offset = RandomBetween(0.0, 0.5);
+            double phaseStep = _waveDuration * 0.30;
 
             var animation = new DoubleAnimation
             {
                 From = min,
                 To = max,
-                Duration = TimeSpan.FromSeconds(duration),
+                Duration = TimeSpan.FromSeconds(_waveDuration),
                 AutoReverse = true,
                 RepeatBehavior = RepeatBehavior.Forever,
-                BeginTime = TimeSpan.FromSeconds(offset)
-            };
-
-            animation.EasingFunction = new SineEase
-            {
-                EasingMode = EasingMode.EaseInOut
+                BeginTime = TimeSpan.FromSeconds(index * phaseStep),
+                EasingFunction = new SineEase
+                {
+                    EasingMode = EasingMode.EaseInOut
+                }
             };
 
             var storyboard = new Storyboard();

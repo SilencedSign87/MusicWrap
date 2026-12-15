@@ -11,10 +11,10 @@ namespace MusicWrap.UI.Selectors
 
         public override DataTemplate? SelectTemplate(object item, DependencyObject container)
         {
-            if (item is LibraryViewModel.AlbumData)
+            if (item is AlbumData)
                 return AlbumTemplate;
 
-            if (item is LibraryViewModel.TrackListPlaceholder)
+            if (item is TrackListPlaceholder)
                 return TrackListTemplate;
 
             return base.SelectTemplate(item, container);
