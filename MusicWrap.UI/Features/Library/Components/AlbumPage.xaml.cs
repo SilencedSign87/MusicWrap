@@ -1,10 +1,10 @@
+using System.Windows;
+using System.Windows.Controls;
 using Microsoft.Extensions.DependencyInjection;
 using MusicWrap.Core.Services.Library;
 using MusicWrap.Core.Services.Playback;
 using MusicWrap.UI.Features.Library.ViewModels;
 using MusicWrap.UI.Shared.Services;
-using System.Windows;
-using System.Windows.Controls;
 
 namespace MusicWrap.UI.Features.Library.Components
 {
@@ -33,7 +33,7 @@ namespace MusicWrap.UI.Features.Library.Components
 
         private void AlbumPage_Unloaded(object sender, RoutedEventArgs e)
         {
-            _musicPlayerService.QueueChanged -= _musicPlayerService_QueueChanged;
+            _musicPlayerService.QueueChanged -= MusicPlayerService_QueueChanged;
         }
 
         private void AlbumPage_Loaded(object sender, RoutedEventArgs e)
@@ -47,15 +47,12 @@ namespace MusicWrap.UI.Features.Library.Components
                     ContextMenuType.Playback | ContextMenuType.AddToQueue | ContextMenuType.AddToPlaylist | ContextMenuType.TrackProperties
                     );
             }
-            _musicPlayerService.QueueChanged += _musicPlayerService_QueueChanged;
+            _musicPlayerService.QueueChanged += MusicPlayerService_QueueChanged;
 
             UpdatePlayPauseButtonState();
         }
 
-        private void _musicPlayerService_QueueChanged(object? sender, int[] e)
-        {
-            UpdatePlayPauseButtonState();
-        }
+        private void MusicPlayerService_QueueChanged(object? sender, int[] e) => UpdatePlayPauseButtonState();
 
         private int[] GetAllAlbumTracksId(int albumId)
         {
@@ -66,9 +63,9 @@ namespace MusicWrap.UI.Features.Library.Components
         {
             if (DataContext is not AlbumData albumData) return;
 
-            if (HasATrackPlaying() && _musicPlayerService.IsPlaying)
+            if (HasATrackPlaying())
             {
-                _musicPlayerService.Pause();
+                _musicPlayerService.TogglePlayPause();
             }
             else
             {
@@ -79,6 +76,7 @@ namespace MusicWrap.UI.Features.Library.Components
                 _musicPlayerService.PlayIndex(0);
             }
 
+            UpdatePlayPauseButtonState();
             e.Handled = true;
         }
         private void UpdatePlayPauseButtonState()
