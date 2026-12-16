@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
-		<TargetFrameworks>net10.0-windows;net11.0-android</TargetFrameworks>
+		<TargetFrameworks>net11.0-windows;net11.0-android</TargetFrameworks>
 		<Nullable>enable</Nullable>
 		<ImplicitUsings>enable</ImplicitUsings>
 	</PropertyGroup>
@@ -36,7 +36,7 @@
 	</ItemGroup>
 
 	<!-- Windows Libraries-->
-	<ItemGroup Condition="'$(TargetFramework)' == 'net10.0-windows'">
+	<ItemGroup Condition="'$(TargetFramework)' == 'net11.0-windows'">
 		<None Update="Native\Windows\x64\bass.dll">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 			<Link>bass.dll</Link>
@@ -59,7 +59,7 @@
 		</None>
 	</ItemGroup>
 	<!-- Android libraries -->
-	<ItemGroup Condition="'$(TargetFramework)' == 'net10.0-android'">
+	<ItemGroup Condition="'$(TargetFramework)' == 'net11.0-android'">
 		<AndroidNativeLibrary Include="Native\Android\arm64-v8a\libbass.so" />
 		<AndroidNativeLibrary Include="Native\Android\arm64-v8a\libbassmix.so" />
 		<AndroidNativeLibrary Include="Native\Android\arm64-v8a\libbassflac.so" />

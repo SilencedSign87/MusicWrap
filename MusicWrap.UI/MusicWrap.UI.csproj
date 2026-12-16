@@ -2,7 +2,7 @@
 
 	<PropertyGroup>
 		<OutputType>WinExe</OutputType>
-		<TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+		<TargetFramework>net11.0-windows</TargetFramework>
 		<Nullable>enable</Nullable>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<UseWPF>true</UseWPF>
@@ -53,7 +53,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\MusicWrap.Core\MusicWrap.Core.csproj" SetTargetFramework="TargetFramework=net10.0-windows" />
+		<ProjectReference Include="..\MusicWrap.Core\MusicWrap.Core.csproj" SetTargetFramework="TargetFramework=net11.0-windows" />
 		<ProjectReference Include="..\MusicWrap.Data\MusicWrap.Data.csproj" />
 	</ItemGroup>
 

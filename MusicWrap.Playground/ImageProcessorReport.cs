@@ -1,9 +1,8 @@
-﻿#:property TargetFramework=net10.0-windows
+﻿#:property TargetFramework=net11.0-windows
 #:project ../MusicWrap.Core/MusicWrap.Core.csproj
 #:package Microsoft.Extensions.Logging.Console@10.*
 
 using Microsoft.Extensions.Logging;
-using MusicWrap.Core.Services.Images;
 
 using var loggerFactory = LoggerFactory.Create(b => b
     .SetMinimumLevel(LogLevel.Debug)
