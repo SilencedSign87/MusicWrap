@@ -1,12 +1,13 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+﻿using System.Collections.ObjectModel;
+using System.Diagnostics;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MusicWrap.Core.Services.Library;
 using MusicWrap.Core.Services.Playback;
 using MusicWrap.Core.Services.Stats;
 using MusicWrap.Data.Helpers;
-using System.Collections.ObjectModel;
-using System.Diagnostics;
-using static System.Windows.Forms.VisualStyles.VisualStyleElement;
+using MusicWrap.UI.Features.Library.ViewModels;
+using MusicWrap.UI.Services;
 
 namespace MusicWrap.UI.Features.Stats.ViewModels
 {
@@ -15,13 +16,15 @@ namespace MusicWrap.UI.Features.Stats.ViewModels
         private readonly PlaybackStatsService _statsService;
         private readonly ILibraryService _libraryService;
         private readonly MusicPlayerService _musicPlayer;
+        private readonly IwindowsImageService _imageService;
 
 
-        public StatsViewModel(PlaybackStatsService statsService, ILibraryService libraryService, MusicPlayerService musicPlayer)
+        public StatsViewModel(PlaybackStatsService statsService, ILibraryService libraryService, MusicPlayerService musicPlayer, IwindowsImageService imageService)
         {
             _statsService = statsService;
             _libraryService = libraryService;
             _musicPlayer = musicPlayer;
+            _imageService = imageService;
 
             _ = LoadResume();
             _ = LoadCurrentHistory();
@@ -145,9 +148,11 @@ namespace MusicWrap.UI.Features.Stats.ViewModels
 
         #endregion
 
-        #region Top Tracks
+        #region Tops
         private const int TopTracksPageSize = 10;
         public ObservableCollection<TrackStatShow> TopTracks { get; } = [];
+        public ObservableCollection<ArtistStatShow> TopArtists { get; } = [];
+        public ObservableCollection<AlbumData> TopAlbums { get; } = [];
 
         private async Task LoadTopTracks()
         {
@@ -156,9 +161,13 @@ namespace MusicWrap.UI.Features.Stats.ViewModels
             try
             {
                 var (since, until) = GetRangeForTab(SelectedTab);
-                var response = await _statsService.GetTopPlayedTracks(0, TopTracksPageSize, since, until);
+                var response = await _statsService.GetTopPlayed(TopTracksPageSize, since, until);
+
                 TopTracks.Clear();
-                foreach (var stat in response.Data)
+                TopArtists.Clear();
+                TopAlbums.Clear();
+                
+                foreach (var stat in response.TopTracks)
                 {
                     var track = _libraryService.GetTrackById(stat.TrackId);
                     if (track is null) continue;
@@ -170,14 +179,44 @@ namespace MusicWrap.UI.Features.Stats.ViewModels
                         ArtworkPath: cover?.FileName ?? "",
                         Title: track.Title,
                         Artists: artistsString,
-                        PlayCount: stat.PlayCount
+                        PlayCount: stat.PlayCount,
+                        Seconds: stat.PlayedSeconds
                         ));
+                }
+                foreach (var item in response.TopArtists)
+                {
+                    var artist = _libraryService.GetArtistById(item.ArtistId);
+                    if (artist is null) continue;
+                    var cover = _libraryService.FindCover(artistids: [artist.Id]);
+                    TopArtists.Add(new(
+                        Index: item.Index,
+                        ArtistId: artist.Id,
+                        Name: _libraryService.GetArtistNameById(artist.Id),
+                        ImagePath: cover ?? ""
+                    ));
+                }
+                foreach (var item in response.TopAlbums)
+                {
+                    var album = _libraryService.GetAlbumById(item.AlbumId);
+                    if (album is null) continue;
+                    var artistNames = _libraryService.GetArtistNamesForAlbum(item.AlbumId);
+                    var coverImage = _libraryService.FindCover(albumIds: [album.Id]);
+                    TopAlbums.Add(new AlbumData
+                    {
+                        Id = album.Id,
+                        Title = album.Title,
+                        ArtistNames = artistNames,
+                        Year = album.Year,
+                        CoverImage = _imageService.LoadForSize(coverImage, 100)
+                    });
                 }
             }
             catch (Exception ex)
             {
                 Debug.WriteLine($"Error loading top tracks: {ex.Message}");
                 TopTracks.Clear();
+                TopArtists.Clear();
+                TopAlbums.Clear();
             }
         }
 
@@ -199,7 +238,7 @@ namespace MusicWrap.UI.Features.Stats.ViewModels
                 var (since, until) = GetRangeForTab(SelectedTab);
                 var response = await _statsService.GetRecentHistory(HistoryCurrentIndex, HistoryPageSize, since, until);
                 var results = response.Data;
-                //Debug.WriteLine("Loaded history \n\t TotalPages: {0} \n\t CurrentPage: {1}", response.TotalPages, response.CurrentPage);
+
                 HistoryTotalPages = response.TotalPages;
 
                 RecentHistory.Clear();
@@ -241,15 +280,22 @@ namespace MusicWrap.UI.Features.Stats.ViewModels
         #endregion
 
     }
-
-    public record TrackStatShow(
+    #region Models
+    public sealed record TrackStatShow(
         int Index,
         int TrackId,
         string ArtworkPath,
         string Title,
         string Artists,
-        int PlayCount
+        int PlayCount,
+        int Seconds
         );
+    public sealed record ArtistStatShow(
+        int Index,
+        int ArtistId,
+        string Name,
+        string ImagePath
+    );
     public record PlaybackHistoryEntryShow(
         int Index,
         int TrackIndex,
@@ -259,5 +305,5 @@ namespace MusicWrap.UI.Features.Stats.ViewModels
         string Album,
         string RelativePlayedAt
         );
-
+    #endregion
 }

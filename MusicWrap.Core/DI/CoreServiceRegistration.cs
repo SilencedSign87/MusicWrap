@@ -1,7 +1,6 @@
 ﻿using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Http;
 using MusicWrap.Core.Metadata;
 using MusicWrap.Core.Queue;
 using MusicWrap.Core.Saving;
@@ -111,7 +110,7 @@ namespace MusicWrap.Core.DI
             );
             services.AddSingleton<PlaybackHistoryService>();
             services.AddSingleton<PlaybackStatsService>(
-                sp => new PlaybackStatsService(connectionString, sp.GetRequiredService<ILogger<PlaybackStatsService>>())
+                sp => new PlaybackStatsService(connectionString, sp.GetRequiredService<ILogger<PlaybackStatsService>>(), sp.GetRequiredService<ILibraryService>())
              );
 
 

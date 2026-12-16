@@ -177,14 +177,15 @@
                                 Grid.Column="0"
                                 Source="{Binding AlbumArt}"   
                                 Visibility="{Binding IsPlaying, Converter={StaticResource BooleanToVisibilityConverter}, ConverterParameter=invert}"
-                                Width="42"
-                                Height="42"
-                                    />
+                                RenderOptions.BitmapScalingMode="LowQuality"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                />
                             
                             <controls:PlayingIcon
                                 Grid.Column="0"
-                                Width="36"
-                                Height="36"
+                                Width="29"
+                                Height="32"
                                 VerticalAlignment="Center" 
                                 HorizontalAlignment="Center"
                                 BarCount="6"

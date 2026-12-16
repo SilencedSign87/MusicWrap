@@ -1,9 +1,6 @@
-﻿using MusicWrap.Data.Helpers;
-using System;
-using System.Collections.Generic;
-using System.Globalization;
-using System.Text;
+﻿using System.Globalization;
 using System.Windows.Data;
+using MusicWrap.Data.Helpers;
 
 namespace MusicWrap.UI.Converters
 {
@@ -11,7 +8,21 @@ namespace MusicWrap.UI.Converters
     {
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
-            if (value is not long seconds || seconds <= 0)
+            if (value is not IConvertible || value is string)
+                return "0 seconds";
+
+            double seconds;
+
+            try
+            {
+                seconds = System.Convert.ToDouble(value, CultureInfo.InvariantCulture);
+            }
+            catch (Exception)
+            {
+                return "0 seconds";
+            }
+
+            if (seconds <= 0 || double.IsNaN(seconds) || double.IsInfinity(seconds))
                 return "0 seconds";
 
             var timespan = TimeSpan.FromSeconds(seconds);

@@ -1,18 +1,22 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-  </PropertyGroup>
+	<PropertyGroup>
+		<TargetFramework>net11.0</TargetFramework>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
+	</PropertyGroup>
 
-  <ItemGroup>
-    <PackageReference Include="MessagePack" Version="4.1.1" />
-    <PackageReference Include="Microsoft.Extensions.Logging" Version="11.0.1" />
-  </ItemGroup>
+	<ItemGroup>
+		<PackageReference Include="MessagePack" Version="4.1.1" />
+		<PackageReference Include="Microsoft.Extensions.Logging" Version="11.0.1" />
+	</ItemGroup>
 
-  <ItemGroup>
-    <None Include="Playlist\Models\PlaylistItem.cs" />
-  </ItemGroup>
+	<ItemGroup>
+		<None Include="Playlist\Models\PlaylistItem.cs" />
+	</ItemGroup>
+
+	<PropertyGroup>
+		<NoWarn>$(NoWarn);MsgPack111</NoWarn>
+	</PropertyGroup>
 
 </Project>

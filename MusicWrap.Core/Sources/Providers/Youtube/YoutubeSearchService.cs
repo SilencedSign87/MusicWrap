@@ -1,11 +1,10 @@
+using Microsoft.Extensions.Logging;
 using MusicWrap.Core.Sources.Contracts;
-using System.Net.Http;
+using YoutubeExplode;
 using YouTubeMusicAPI.Client;
 using YouTubeMusicAPI.Models;
 using YouTubeMusicAPI.Models.Info;
 using YouTubeMusicAPI.Models.Search;
-using YoutubeExplode;
-using Microsoft.Extensions.Logging;
 
 namespace MusicWrap.Core.Sources.Providers.Youtube;
 
@@ -254,7 +253,7 @@ public sealed class YoutubeSearchService : IYoutubeSearchService
                 .Take(200)
                 .Select(s => new YoutubeDetailTrack
                 {
-                    Id = s.Id,
+                    Id = s.Id ?? string.Empty,
                     Title = s.Name,
                     Artist = JoinArtists(s.Artists),
                     Album = s.Album?.Name ?? string.Empty,

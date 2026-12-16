@@ -15,16 +15,20 @@ namespace MusicWrap.Core.Services.Library
 {
     public interface ILibraryService
     {
-        Track? GetTrackById(int trackId);
         void ApplyVerification(TrackVerificationResult result);
+        Track? GetTrackById(int trackId);
         IReadOnlyList<Track> GetTrackById(IEnumerable<int> trackIds);
         Album? GetAlbumById(int albumId);
         List<Genre> GetGenreById(List<int> genreIds);
+        CoverAsset? GetCoverAsset(int coverId);
+        Artist? GetArtistById(int id);
+        IReadOnlyList<Artist> GetArtistById(IReadOnlyList<int> artistIds);
         int[] GetTracksForAlbum(int albumId, bool useSearchQuery = false);
         int[] GetTrackIdsForEntryAlbum(LibraryEntry entry, int AlbumId, bool useSearchQuery = false);
         int[] GetTrackIdsForEntry(LibraryEntry entry, bool useSearchQuery = false);
         int GetAlbumDuration(int albumId);
-        CoverAsset? GetCoverAsset(int coverId);
+
+        string GetArtistNameById(int artistId);
         string[] GetArtistNamesByIds(int[] artistIds);
         int[] GetAlbumIdsForArtist(int artistId);
         int[] GetAlbumIdsForGenre(int genreId);
@@ -36,7 +40,7 @@ namespace MusicWrap.Core.Services.Library
         List<TrackRowItem> TrackIdsToTrackRowItems(IEnumerable<int> trackIds);
         string GetArtistNamesForAlbum(int albumId);
         string GetArtistNamesForTrack(int trackId);
-        string? FindCover(IEnumerable<int>? albumIds = null, IEnumerable<int>? trackIds = null);
+        string? FindCover(IEnumerable<int>? albumIds = null, IEnumerable<int>? trackIds = null, IEnumerable<int>? artistids = null);
         int[] GetTrackQueueForAlbum(int albumId);
         void SaveToDisk();
         void ClearLibraryCache();
@@ -206,7 +210,7 @@ namespace MusicWrap.Core.Services.Library
         public void RemoveTracks(IReadOnlyList<int> selectedTrackIds)
         {
             if (selectedTrackIds.Count == 0) return;
-            
+
             var tracksToRemove = _library.Tracks.Where(t => selectedTrackIds.Contains(t.Id)).ToList();
             var affectedAlbums = tracksToRemove.Select(t => t.AlbumId).Distinct().ToList();
 
@@ -220,7 +224,7 @@ namespace MusicWrap.Core.Services.Library
                 }
             }
 
-           RefreshLibrary();
+            RefreshLibrary();
         }
 
         public void SaveToDisk()
@@ -537,6 +541,21 @@ namespace MusicWrap.Core.Services.Library
             return _coverLookUp.TryGetValue(coverId, out var cover) ? cover : null;
         }
 
+        public Artist? GetArtistById(int id)
+        {
+            EnsureIndexes();
+            return _library.Artists.FirstOrDefault(a => a.Id == id);
+        }
+        public IReadOnlyList<Artist> GetArtistById(IReadOnlyList<int> artistIds)
+        {
+            EnsureIndexes();
+            return [.. _library.Artists.Where(a => artistIds.Contains(a.Id))];
+        }
+        public string GetArtistNameById(int artistId)
+        {
+            EnsureIndexes();
+            return _artistNameById.TryGetValue(artistId, out var name) ? name : _unknownArtist;
+        }
         public string[] GetArtistNamesByIds(int[] artistIds)
         {
             EnsureIndexes();
@@ -575,7 +594,7 @@ namespace MusicWrap.Core.Services.Library
         {
             return _library.Directories.ToArray();
         }
-        public string? FindCover(IEnumerable<int>? albumIds = null, IEnumerable<int>? trackIds = null)
+        public string? FindCover(IEnumerable<int>? albumIds = null, IEnumerable<int>? trackIds = null, IEnumerable<int>? artistids = null)
         {
 
             if (albumIds is not null)
@@ -606,6 +625,16 @@ namespace MusicWrap.Core.Services.Library
                     {
                         return cover.FileName;
                     }
+                }
+                return null;
+            }
+
+            if (artistids is not null)
+            {
+                foreach (var item in artistids)
+                {
+                    if (!_trackIdsByArtistId.TryGetValue(item, out var outtrackIds) || outtrackIds.Length == 0) continue;
+                    return FindCover(trackIds: outtrackIds);
                 }
                 return null;
             }
@@ -706,7 +735,7 @@ namespace MusicWrap.Core.Services.Library
             for (int i = 0; i < artists.Count; i++)
             {
                 if (!_trackIdsByArtistId.TryGetValue(artists[i].Id, out var trackIds) || trackIds.Length == 0) continue;
-                var imagePath = FindCover(null, trackIds);
+                var imagePath = FindCover(trackIds: trackIds);
 
                 entries[w++] = new LibraryEntry
                 {
@@ -1004,7 +1033,7 @@ namespace MusicWrap.Core.Services.Library
                     SearchableStrings = names.TryGetValue(c.Id, out var s) ? s.ToArray() : [],
                 })
                 .ToList();
-        }       
+        }
         #endregion
     }
     public sealed class TrackRowItem
