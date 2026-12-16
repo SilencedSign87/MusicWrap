@@ -72,6 +72,7 @@
                 Height="90"
                 BarCount="64"
                 Opacity="0.5"
+                Visibility="{Binding IsVisualizerVisible, Converter={StaticResource BooleanToVisibilityConverter}}"
                 Foreground="{DynamicResource TextPrimaryBrush}"
                 Visualizer="{Binding PreferredVisualizer}"
                 SpectrumType="{Binding PreferredSpectrumType}" />

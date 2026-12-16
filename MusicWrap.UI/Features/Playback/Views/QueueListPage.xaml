@@ -174,18 +174,20 @@
                     <Grid ColumnDefinitions="42,8,*,12,Auto" Height="42">
                         <Grid Grid.Column="0" ColumnDefinitions="*">
                             <Image 
-                                    Grid.Column="0"
-                                    Source="{Binding AlbumArt}"   
-                                    Visibility="{Binding IsPlaying, Converter={StaticResource BooleanToVisibilityConverter}, ConverterParameter=invert}"
+                                Grid.Column="0"
+                                Source="{Binding AlbumArt}"   
+                                Visibility="{Binding IsPlaying, Converter={StaticResource BooleanToVisibilityConverter}, ConverterParameter=invert}"
+                                Width="42"
+                                Height="42"
                                     />
                             
                             <controls:PlayingIcon
-                                Width="32"
-                                Height="32"
                                 Grid.Column="0"
+                                Width="36"
+                                Height="36"
                                 VerticalAlignment="Center" 
                                 HorizontalAlignment="Center"
-                                BarCount="5"
+                                BarCount="6"
                                 Visibility="{Binding IsPlaying, Converter={StaticResource BooleanToVisibilityConverter}}"
                                 Animate="{Binding ElementName=QueueRoot, Path=DataContext.IsPlayerActive}"
                                 />
