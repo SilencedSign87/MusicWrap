@@ -11,6 +11,7 @@
              xmlns:ex="clr-namespace:MusicWrap.UI.Helpers"
              xmlns:vm="clr-namespace:MusicWrap.UI.Features.Stats.ViewModels"
              xmlns:conv="clr-namespace:MusicWrap.UI.Converters"
+             xmlns:livcomp="clr-namespace:MusicWrap.UI.Features.Library.Components"
              x:Name="StatsRootUserControl"
              mc:Ignorable="d"
              d:DesignHeight="800" d:DesignWidth="800"
@@ -309,38 +310,34 @@
                     Title="Top Artists"
                     Margin="0,0,0,12"
                     Height="32" />
-                <ItemsControl
+                <controls:SelectableWrapControl
                     ItemsSource="{Binding TopArtists}"
-                    Margin="0,0,0,12">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <controls:ResponsiveWrapPanel
-                                HorizontalSpacing="8"
-                                VerticalSpacing="8"
-                                MinItemWidth="120" />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate DataType="vm:ArtistStatShow">
-                            <StackPanel>
-                                <Border Width="100" Height="100" CornerRadius="50">
-                                    <Border.Background>
-                                        <ImageBrush
-                                            ImageSource="{Binding ImagePath, Converter={StaticResource PathToImageConverter}, ConverterParameter=medium:100}"
-                                            AlignmentX="Center"
-                                            AlignmentY="Center"
-                                            Stretch="UniformToFill" />
-                                    </Border.Background>
-                                </Border>
-                                <Border Padding="0,4,0,0">
-                                    <TextBlock Text="{Binding Name}" TextAlignment="Center"
-                                               TextWrapping="WrapWithOverflow" />
-                                </Border>
-                            </StackPanel>
+                    Margin="0,0,0,12"
+                    HorizontalSpacing="8"
+                    VerticalSpacing="8"
+                    MinItemWidth="120" 
+                    >
+                    <controls:SelectableWrapControl.ItemTemplate>
+                        <DataTemplate DataType="libcomps:ArtistData">
+                            <libcomps:ArtistControl
+                                Width="100"
+                                DataContext="{Binding}"
+                                />
                         </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-
+                    </controls:SelectableWrapControl.ItemTemplate>
+                    <controls:SelectableWrapControl.SelectedContent>
+                        <Border 
+                            Background="{DynamicResource BackgroundLayer}" 
+                            MinHeight="200"
+                            BorderThickness="1"
+                            BorderBrush="{DynamicResource StrokeLayerCard}"
+                            CornerRadius="8"
+                            >
+                            
+                        </Border>
+                    </controls:SelectableWrapControl.SelectedContent>
+                </controls:SelectableWrapControl>
+              
                 <controls:SectionTitleSeparator
                     IconGlyph="&#xE93C;"
                     Title="Top Albums"

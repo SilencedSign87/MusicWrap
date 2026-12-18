@@ -1,0 +1,39 @@
+﻿<UserControl x:Class="MusicWrap.UI.Features.Library.Components.ArtistControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:local="clr-namespace:MusicWrap.UI.Features.Library.Components"
+             xmlns:controls="clr-namespace:MusicWrap.UI.Controls"
+             x:Name="ArtistControlRoot"
+             mc:Ignorable="d" 
+             d:DesignHeight="150" d:DesignWidth="100"
+             Width="100"
+             d:DataContext="{d:DesignInstance Type=local:ArtistData}"
+             >
+    <Grid
+        RowDefinitions="Auto,8,*"
+        >
+        <controls:SquarePanel
+            Grid.Row="0"
+            >
+            <Border 
+                CornerRadius="10000">
+                <Border.Background>
+                    <ImageBrush
+                        ImageSource="{Binding Image, Converter={StaticResource PathToImageConverter}, ConverterParameter=medium:100}"
+                        AlignmentX="Center"
+                        AlignmentY="Center"
+                        Stretch="UniformToFill" />
+                </Border.Background>
+            </Border>
+        </controls:SquarePanel>
+        <Border 
+            Grid.Row="2">
+            <TextBlock 
+                Text="{Binding Name}" 
+                TextAlignment="Center"
+                TextWrapping="WrapWithOverflow" />
+        </Border>
+    </Grid>
+</UserControl>

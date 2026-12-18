@@ -33,6 +33,7 @@ namespace MusicWrap.Core.Services.Library
         int[] GetAlbumIdsForArtist(int artistId);
         int[] GetAlbumIdsForGenre(int genreId);
         int[] GetAlbumIdsForDecade(int decadeStart);
+        IReadOnlyList<int> GetTrackIdsForArtist(int id);
         IReadOnlyList<Album> GetAlbumsByIds(IEnumerable<int> albumIds);
         ScanDirectory[] GetDirectories();
         Task<IReadOnlyList<LibraryEntry>> GetEntriesAsync(LibraryEntryType viewType, bool ascending, bool useSearchQuery = false);
@@ -579,7 +580,11 @@ namespace MusicWrap.Core.Services.Library
             EnsureIndexes();
             return _albumIdsByDecade.TryGetValue(decadeStart, out var albumIds) ? albumIds : Array.Empty<int>();
         }
-
+        public IReadOnlyList<int> GetTrackIdsForArtist(int id)
+        {
+            EnsureIndexes();
+            return _trackIdsByArtistId.TryGetValue(id, out var trackIds) ? trackIds : Array.Empty<int>();
+        }
         public IReadOnlyList<Album> GetAlbumsByIds(IEnumerable<int> albumIds)
         {
             EnsureIndexes();

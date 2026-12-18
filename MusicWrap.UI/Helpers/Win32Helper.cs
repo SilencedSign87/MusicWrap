@@ -64,6 +64,9 @@ namespace MusicWrap.UI.Helpers
         [return: MarshalAs(UnmanagedType.Bool)]
         public static extern bool IsWindow([In] IntPtr hWnd);
 
+
+        [DllImport("user32.dll")]
+        public static extern uint GetDoubleClickTime();
         #endregion
 
 

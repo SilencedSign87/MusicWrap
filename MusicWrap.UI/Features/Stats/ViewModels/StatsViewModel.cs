@@ -6,6 +6,7 @@ using MusicWrap.Core.Services.Library;
 using MusicWrap.Core.Services.Playback;
 using MusicWrap.Core.Services.Stats;
 using MusicWrap.Data.Helpers;
+using MusicWrap.UI.Features.Library.Components;
 using MusicWrap.UI.Features.Library.ViewModels;
 using MusicWrap.UI.Services;
 
@@ -151,7 +152,7 @@ namespace MusicWrap.UI.Features.Stats.ViewModels
         #region Tops
         private const int TopTracksPageSize = 10;
         public ObservableCollection<TrackStatShow> TopTracks { get; } = [];
-        public ObservableCollection<ArtistStatShow> TopArtists { get; } = [];
+        public ObservableCollection<ArtistData> TopArtists { get; } = [];
         public ObservableCollection<AlbumData> TopAlbums { get; } = [];
 
         private async Task LoadTopTracks()
@@ -166,7 +167,7 @@ namespace MusicWrap.UI.Features.Stats.ViewModels
                 TopTracks.Clear();
                 TopArtists.Clear();
                 TopAlbums.Clear();
-                
+
                 foreach (var stat in response.TopTracks)
                 {
                     var track = _libraryService.GetTrackById(stat.TrackId);
@@ -188,12 +189,12 @@ namespace MusicWrap.UI.Features.Stats.ViewModels
                     var artist = _libraryService.GetArtistById(item.ArtistId);
                     if (artist is null) continue;
                     var cover = _libraryService.FindCover(artistids: [artist.Id]);
-                    TopArtists.Add(new(
-                        Index: item.Index,
-                        ArtistId: artist.Id,
-                        Name: _libraryService.GetArtistNameById(artist.Id),
-                        ImagePath: cover ?? ""
-                    ));
+                    TopArtists.Add(new()
+                    {
+                        Id = artist.Id,
+                        Name = _libraryService.GetArtistNameById(artist.Id),
+                        Image = cover ?? ""
+                    });
                 }
                 foreach (var item in response.TopAlbums)
                 {
