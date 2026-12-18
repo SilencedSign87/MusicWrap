@@ -5,14 +5,13 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:local="clr-namespace:MusicWrap.UI.Features.Library.Components"
+             xmlns:controls="clr-namespace:MusicWrap.UI.Controls"
              xmlns:ex="clr-namespace:MusicWrap.UI.Helpers"
              xmlns:vm="clr-namespace:MusicWrap.UI.Features.Library.ViewModels"
              xmlns:views="clr-namespace:MusicWrap.UI.Features.Library.Views"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:LibraryEntryAlbumViewModel}"
              d:DesignHeight="450" d:DesignWidth="800"
-             Loaded="RootAlbumsView_Loaded"
-             Unloaded="RootAlbumsView_Unloaded"
              >
     <UserControl.Resources>
         <DataTemplate DataType="{x:Type vm:AlbumTracksViewModel}">
@@ -20,7 +19,88 @@
         </DataTemplate>
     </UserControl.Resources>
     <Grid Background="Transparent">
-        <ListBox x:Name="AlbumsViewport"
+        <controls:SelectableWrapControl
+            ItemsSource="{Binding Albums}"
+            SelectedItem="{Binding SelectedAlbum, Mode=TwoWay}"
+            MinItemWidth="168"
+            HorizontalSpacing="4"
+            VerticalSpacing="4"
+            Padding="0,0,0,0"
+            DisableScrolling="False"
+            >
+            <controls:SelectableWrapControl.ItemTemplate>
+                <DataTemplate DataType="vm:AlbumData">
+                    <local:AlbumPage DataContext="{Binding}" 
+                                     Width="160" 
+                                     HorizontalAlignment="Center"
+                                     Margin="4"
+                                     />
+                </DataTemplate>
+            </controls:SelectableWrapControl.ItemTemplate>
+
+            <controls:SelectableWrapControl.SelectedContent>
+                <Border Margin="6" CornerRadius="4" HorizontalAlignment="Stretch">
+                    <Border.Background>
+                        <ImageBrush ImageSource="{Binding ExpandedImagePath, Converter={StaticResource PathToImageConverter}, ConverterParameter=blur:512}"
+                            RenderOptions.BitmapScalingMode="HighQuality"
+                            AlignmentX="Center" AlignmentY="Center" Stretch="UniformToFill"/>
+                    </Border.Background>
+                    <Border CornerRadius="4">
+                        <Border.Background>
+                            <SolidColorBrush Color="{Binding ExpandedDominantColor}" Opacity="0.6"/>
+                        </Border.Background>
+                        <Grid Margin="8">
+                            
+                            <views:AlbumTracksPage DataContext="{Binding ExpandedTracks}" HorizontalAlignment="Stretch" VerticalAlignment="Top"/>
+                            
+                            <Button Content="{ex:Icon Glyph=E711}"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Top"
+                                    Click="CloseTracksButton_Click">
+                                <Button.Style>
+                                    <Style TargetType="Button">
+                                        <Setter Property="Width" Value="28" />
+                                        <Setter Property="Height" Value="28" />
+                                        <Setter Property="Background" Value="Transparent"/>
+                                        <Setter Property="Foreground" Value="{Binding ExpandedForegroundColor}"/>
+                                        <Setter Property="BorderBrush" Value="Transparent"/>
+                                        <Setter Property="BorderThickness" Value="0"/>
+                                        <Setter Property="FontSize" Value="14"/>
+                                        <Setter Property="Cursor" Value="Hand"/>
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border
+                                                        CornerRadius="14"
+                                                        Width="{TemplateBinding Width}"
+                                                        Height="{TemplateBinding Height}"
+                                                        Background="{TemplateBinding Background}"
+                                                        BorderBrush="{TemplateBinding BorderBrush}"
+                                                        BorderThickness="{TemplateBinding BorderThickness}"
+                                                        Padding="0"
+                                                        >
+                                                        <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"/>
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter Property="Background" Value="{Binding ExpandedForegroundColor}"/>
+                                                            <Setter Property="Foreground" Value="{Binding ExpandedDominantColor}"/>
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                        </Grid>
+                    </Border>
+                </Border>
+            </controls:SelectableWrapControl.SelectedContent>
+
+        </controls:SelectableWrapControl>
+        <!--<ListBox x:Name="AlbumsViewport"
                  ItemsSource="{Binding GridRows}"
                  SelectionMode="Single"
                  Background="Transparent"
@@ -191,6 +271,6 @@
                     </Grid>
                 </DataTemplate>
             </ListBox.ItemTemplate>
-        </ListBox>
+        </ListBox>-->
     </Grid>
 </UserControl>

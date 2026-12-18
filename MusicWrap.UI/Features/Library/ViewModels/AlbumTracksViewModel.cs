@@ -10,7 +10,6 @@ namespace MusicWrap.UI.Features.Library.ViewModels
         [ObservableProperty] private int albumId;
 
         [ObservableProperty] private string albumTitle = "";
-
         [ObservableProperty] private string albumArtists = "";
 
         [ObservableProperty] private int albumYear;

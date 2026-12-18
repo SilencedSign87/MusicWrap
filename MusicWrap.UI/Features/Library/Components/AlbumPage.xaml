@@ -28,10 +28,13 @@
             </Grid.RowDefinitions>
 
             <!-- Album Cover -->
-            <controls:SquarePanel Grid.Row="0">
+            <controls:SquarePanel 
+                Grid.Row="0"
+                >
                 <controls:ImageContainer
                     Source="{Binding CoverImage}"
                     CornerRadius="4"
+                    RenderOptions.BitmapScalingMode="LowQuality"
                     />
                 <controls:HiddenPanel>
                     <controls:AppButton

@@ -37,6 +37,17 @@ namespace MusicWrap.UI.Controls
         #region Dependency Properties
 
 
+        public bool DisableScrolling
+        {
+            get { return (bool)GetValue(DisableScrollingProperty); }
+            set { SetValue(DisableScrollingProperty, value); }
+        }
+
+        public static readonly DependencyProperty DisableScrollingProperty =
+            DependencyProperty.Register(nameof(DisableScrolling), typeof(bool), typeof(SelectableWrapControl), new PropertyMetadata(true));
+
+
+
         public double MinItemWidth
         {
             get { return (double)GetValue(MinItemWidthProperty); }
@@ -183,6 +194,7 @@ namespace MusicWrap.UI.Controls
 
         protected override void OnPreviewMouseWheel(MouseWheelEventArgs e)
         {
+            if (!DisableScrolling) return;
             e.Handled = true;
             var parent = XAMLHelper.FindAncestor<ScrollViewer>(this);
             if (parent is not null)

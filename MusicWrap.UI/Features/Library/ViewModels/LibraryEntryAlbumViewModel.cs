@@ -3,6 +3,7 @@ using MusicWrap.Core.Services.Contracts;
 using MusicWrap.Core.Services.Library;
 using MusicWrap.Core.Services.Library.Models;
 using MusicWrap.Core.Services.Search;
+using MusicWrap.Data.Helpers;
 using MusicWrap.UI.Features.Library.Services;
 using MusicWrap.UI.Services;
 using System.Collections.ObjectModel;
@@ -19,13 +20,15 @@ namespace MusicWrap.UI.Features.Library.ViewModels
         private readonly LibraryWorkspace _workspace;
 
         // Props
-        [ObservableProperty] private int layoutColumns = 1;
+        public ObservableCollection<AlbumData> Albums { get; } = [];
+        [ObservableProperty] public partial AlbumData? SelectedAlbum { get; set; } = null;
 
-        // View State
-        public ObservableCollection<AlbumGridRowModel> GridRows { get; } = [];
-        private int? _expandedAlbumId;
-        private AlbumTracksViewModel? _expandedTracks;
-        private AlbumGridRowModel? _expandedRow;
+        [ObservableProperty] private AlbumTracksViewModel? expandedTracks;
+
+        public string? ExpandedImagePath => SelectedAlbum?.ImagePath;
+        public string ExpandedDominantColor => SelectedAlbum?.DominantColor ?? CommonColors.DominantColorFallback;
+        public string ExpandedForegroundColor => SelectedAlbum?.ForegroundColor ?? CommonColors.ForegroundOnFallback;
+
 
         // internal state
         private bool _isHibernating = true;
@@ -71,35 +74,39 @@ namespace MusicWrap.UI.Features.Library.ViewModels
         }
 
         #region Public
-        public void ExpandAlbum(int albumId)
-        {
-            if (_expandedAlbumId == albumId) { CollapseAlbum(); return; }
-            CollapseAlbum();
-            var row = GridRows.FirstOrDefault(r => r.Albums.Any(a => a.Id == albumId));
-            
-            if (row is null) return;
+        //public void ExpandAlbum(int albumId)
+        //{
+        //    if (_expandedAlbumId == albumId) { CollapseAlbum(); return; }
+        //    CollapseAlbum();
+        //    var row = GridRows.FirstOrDefault(r => r.Albums.Any(a => a.Id == albumId));
 
-            _expandedTracks = CreateTracksViewModel(row, albumId);
-            row.ExpandedAlbumId = albumId;
-            row.TracksViewModel = _expandedTracks;
-            _expandedRow = row;
-            _expandedAlbumId = albumId;
-        }
-        public void CollapseAlbum()
-        {
-            DetachExpandedRow();
-            _expandedAlbumId = null;
-            DisposeExpandedTracks();
-        }
+        //    if (row is null) return;
+
+        //    _expandedTracks = CreateTracksViewModel(row, albumId);
+        //    row.ExpandedAlbumId = albumId;
+        //    row.TracksViewModel = _expandedTracks;
+        //    _expandedRow = row;
+        //    _expandedAlbumId = albumId;
+        //}
+        public void CollapseAlbum() => SelectedAlbum = null;
         #endregion
         #region Partial functions
-        partial void OnLayoutColumnsChanged(int value) => Reflow();
+        partial void OnSelectedAlbumChanged(AlbumData? value)
+        {
+            DisposeExpandedTracks();
+            if (value is not null)
+                ExpandedTracks = CreateTracksViewModel(value.Id);
+
+            OnPropertyChanged(nameof(ExpandedImagePath));
+            OnPropertyChanged(nameof(ExpandedDominantColor));
+            OnPropertyChanged(nameof(ExpandedForegroundColor));
+        }
 
 
         #endregion
 
         #region Internal
-        private AlbumTracksViewModel CreateTracksViewModel(AlbumGridRowModel row, int albumId)
+        private AlbumTracksViewModel CreateTracksViewModel(int albumId)
         {
             int[]? filteredTracks = null;
             var entry = _workspace.SelectedEntry;
@@ -137,7 +144,7 @@ namespace MusicWrap.UI.Features.Library.ViewModels
             if (_isHibernating || entry is null) return;
 
             CancelImageLoading();
-            DisposeExpandedTracks();
+            //DisposeExpandedTracks();
 
             var fresh = _libraryService
                .GetAlbumsForEntry(entry, useSearchQuery: true)
@@ -152,81 +159,92 @@ namespace MusicWrap.UI.Features.Library.ViewModels
         {
             if (_isHibernating) return;
             _sortedAlbums = ApplySort(_rawAlbums);
-            Reflow();
+            SyncAlbums();
         }
-        private void Reflow()
+        private void SyncAlbums()
         {
-            if (_isHibernating) return;
+            var selectedId = SelectedAlbum?.Id;
 
-            var columns = ClampColumns(LayoutColumns);
-            var rowCount = (_sortedAlbums.Count + columns - 1) / columns;
-            //DetachExpandedRow();
-            while (GridRows.Count > rowCount)
-            {
-                GridRows.RemoveAt(GridRows.Count - 1);
-            }
+            Albums.Clear();
+            foreach (var album in _sortedAlbums)
+                Albums.Add(album);
 
-            for (int r = 0; r < rowCount; r++)
-            {
-                var slice = _sortedAlbums.GetRange(
-             r * columns, Math.Min(columns, _sortedAlbums.Count - r * columns));
-
-                if (r < GridRows.Count)
-                {
-                    var row = GridRows[r];
-                    if (SameAlbums(row.Albums, slice)) continue;
-                    row.Albums = slice;
-                }
-                else
-                {
-                    GridRows.Add(new AlbumGridRowModel { Albums = slice });
-                }
-            }
-            AttachExpandedRow();
+            if (selectedId is { } id)
+                SelectedAlbum = Albums.FirstOrDefault(a => a.Id == id);
         }
-        private static bool SameAlbums(List<AlbumData> a, List<AlbumData> b)
-        {
-            if (a.Count != b.Count) return false;
-            for (int i = 0; i < a.Count; i++)
-                if (!ReferenceEquals(a[i], b[i])) return false;
-            return true;
-        }
-        private int ClampColumns(int available) => Math.Clamp(available, 1, Math.Max(1, _sortedAlbums.Count));
-        private void DetachExpandedRow()
-        {
-            //if (_expandedAlbumId is not { } id) return;
-            if (_expandedRow is null) return;
-            _expandedRow.ExpandedAlbumId = null;
-            _expandedRow.TracksViewModel = null;
-            _expandedRow = null;
-        }
-        private void AttachExpandedRow()
-        {
-            if (_expandedAlbumId is not { } id) return;
+        //private void Reflow()
+        //{
+        //    if (_isHibernating) return;
 
-            var row = GridRows.FirstOrDefault(r => r.Albums.Any(a => a.Id == id));
-            if (row is null)
-            {
-                _expandedAlbumId = null;
-                DetachExpandedRow();
-                DisposeExpandedTracks();
-                return;
-            }
+        //    var columns = ClampColumns(LayoutColumns);
+        //    var rowCount = (_sortedAlbums.Count + columns - 1) / columns;
+        //    //DetachExpandedRow();
+        //    while (GridRows.Count > rowCount)
+        //    {
+        //        GridRows.RemoveAt(GridRows.Count - 1);
+        //    }
 
-            if (ReferenceEquals(row, _expandedRow)) return;
+        //    for (int r = 0; r < rowCount; r++)
+        //    {
+        //        var slice = _sortedAlbums.GetRange(
+        //     r * columns, Math.Min(columns, _sortedAlbums.Count - r * columns));
 
-            DetachExpandedRow();
-            _expandedTracks ??= CreateTracksViewModel(row, id);
-            row.ExpandedAlbumId = id;
-            row.TracksViewModel = _expandedTracks;
-            _expandedRow = row;
+        //        if (r < GridRows.Count)
+        //        {
+        //            var row = GridRows[r];
+        //            if (SameAlbums(row.Albums, slice)) continue;
+        //            row.Albums = slice;
+        //        }
+        //        else
+        //        {
+        //            GridRows.Add(new AlbumGridRowModel { Albums = slice });
+        //        }
+        //    }
+        //    AttachExpandedRow();
+        //}
+        //private static bool SameAlbums(List<AlbumData> a, List<AlbumData> b)
+        //{
+        //    if (a.Count != b.Count) return false;
+        //    for (int i = 0; i < a.Count; i++)
+        //        if (!ReferenceEquals(a[i], b[i])) return false;
+        //    return true;
+        //}
+        //private int ClampColumns(int available) => Math.Clamp(available, 1, Math.Max(1, _sortedAlbums.Count));
+        //private void DetachExpandedRow()
+        //{
+        //    //if (_expandedAlbumId is not { } id) return;
+        //    if (_expandedRow is null) return;
+        //    _expandedRow.ExpandedAlbumId = null;
+        //    _expandedRow.TracksViewModel = null;
+        //    _expandedRow = null;
+        //}
+        //private void AttachExpandedRow()
+        //{
+        //    if (_expandedAlbumId is not { } id) return;
 
-        }
+        //    var row = GridRows.FirstOrDefault(r => r.Albums.Any(a => a.Id == id));
+        //    if (row is null)
+        //    {
+        //        _expandedAlbumId = null;
+        //        DetachExpandedRow();
+        //        DisposeExpandedTracks();
+        //        return;
+        //    }
+
+        //    if (ReferenceEquals(row, _expandedRow)) return;
+
+        //    DetachExpandedRow();
+        //    _expandedTracks ??= CreateTracksViewModel(row, id);
+        //    row.ExpandedAlbumId = id;
+        //    row.TracksViewModel = _expandedTracks;
+        //    _expandedRow = row;
+
+        //}
 
         private void DisposeExpandedTracks()
         {
-            _expandedTracks?.Dispose();
-            _expandedTracks = null;
+            ExpandedTracks?.Dispose();
+            ExpandedTracks = null;
         }
         private void CancelImageLoading()
         {
@@ -363,8 +381,8 @@ namespace MusicWrap.UI.Features.Library.ViewModels
             CancelImageLoading();
             _rawAlbums.Clear();
             _sortedAlbums.Clear();
-            CollapseAlbum();
-            GridRows.Clear();
+            //CollapseAlbum();
+            //GridRows.Clear();
         }
         public void Dispose()
         {

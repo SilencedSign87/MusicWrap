@@ -61,7 +61,8 @@
                                       CanContentScroll="False"
                                       HorizontalScrollBarVisibility="Disabled"
                                       VerticalScrollBarVisibility="Auto">
-                            <ItemsPresenter x:Name="PART_ItemsPresenter" />
+                            <ItemsPresenter 
+                                x:Name="PART_ItemsPresenter" />
                         </ScrollViewer>
                     </Border>
                 </ControlTemplate>
