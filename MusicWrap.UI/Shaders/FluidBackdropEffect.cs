@@ -1,6 +1,4 @@
-﻿
-using System;
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
 using System.Windows.Media.Media3D;
@@ -9,7 +7,7 @@ namespace MusicWrap.UI.Shaders
 {
     public sealed class FluidBackdropEffect : ShaderEffect
     {
-        private const double TargetFps = 30.0;
+        private const double TargetFps = 20.0;
 
         private static readonly TimeSpan FrameInterval =
             TimeSpan.FromSeconds(1.0 / TargetFps);
