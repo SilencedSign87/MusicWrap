@@ -6,6 +6,7 @@ namespace MusicWrap.Data.User.Models
     public sealed class MusicWrapSettings : ObservableClass
     {
         private bool _keepAppInTray = false;
+        private bool _isSidebarOpen = true;
         [Key(0)] public PlaybackSettings Playback { get; set; } = new PlaybackSettings();
         [Key(1)] public LibrarySettings Library { get; set; } = new LibrarySettings();
         [Key(2)] public FFMpegSettings FFMpeg { get; set; } = new FFMpegSettings();
@@ -15,13 +16,19 @@ namespace MusicWrap.Data.User.Models
         [Key(6)] public StartupBehavior StartupBehavior { get; set; } = StartupBehavior.RestorePosition;
         [Key(7)] public PlayerMode LastWindowMode { get; set; } = PlayerMode.MainPlayer;
 
-        [Key(8)] public bool KeepAppInTray
+        [Key(8)]
+        public bool KeepAppInTray
         {
             get => _keepAppInTray;
             set => SetProperty(ref _keepAppInTray, value);
         }
-        [Key(9)] public bool IsSidebarOpen { get; set; } = true;
-        [Key(10)] public int MainWindowTab{ get; set; } = 0;
+        [Key(9)]
+        public bool IsSidebarOpen
+        {
+            get => _isSidebarOpen;
+            set => SetProperty(ref _isSidebarOpen, value);
+        }
+        [Key(10)] public int MainWindowTab { get; set; } = 0;
         [Key(11)] public TrayPopupPosition TrayPopupPosition { get; set; } = TrayPopupPosition.BottomRight;
         [Key(12)] public ThemePreference AppThemePreference { get; set; } = ThemePreference.System;
         [Key(13)] public WindowBoundsState MainPlayerBounds { get; set; } = new WindowBoundsState();
