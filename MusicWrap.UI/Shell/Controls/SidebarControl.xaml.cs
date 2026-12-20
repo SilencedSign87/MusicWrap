@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
+using MusicWrap.Data.User.Models;
 using MusicWrap.UI.Features.Lyrics.View;
 using MusicWrap.UI.Features.Playback.ViewModels;
 using MusicWrap.UI.Features.Playback.Views;
@@ -12,29 +13,39 @@ namespace MusicWrap.UI.Shell.Controls
     /// </summary>
     public partial class SidebarControl : UserControl
     {
-        private new int TabIndex = 0;
+        private readonly MusicWrapSettings _userSettings;
+
         private UIElement? cachedLyricsPage;
+        private bool isInitialized = false;
+
         public SidebarControl()
         {
             InitializeComponent();
             DataContext = App.Services.GetRequiredService<NowPlayingViewModel>();
-            LoadIndex(0);
+            _userSettings = App.Services.GetRequiredService<MusicWrapSettings>();
+
+            LoadIndex(_userSettings.SidebarIndex);
         }
 
         private void ShellTabControl_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (sender is TabControl tabControl)
             {
-                if (tabControl.SelectedIndex != TabIndex)
-                {
-                    TabIndex = tabControl.SelectedIndex;
-                    LoadIndex(TabIndex);
-                }
+                var index = tabControl.SelectedIndex;
+                LoadIndex(index);
             }
         }
 
         private void LoadIndex(int index)
         {
+            if (index == _userSettings.SidebarIndex && isInitialized)
+                return;
+            
+            if (!isInitialized)
+                isInitialized = true;
+
+            _userSettings.SidebarIndex = index;
+
             var children = ContentContainer.Children;
 
             foreach (var item in children)

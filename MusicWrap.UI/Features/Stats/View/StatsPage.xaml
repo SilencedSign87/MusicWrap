@@ -21,13 +21,10 @@
              d:DataContext="{d:DesignInstance Type=vm:StatsViewModel}">
     <UserControl.Resources>
         <conv:SecondsToDisplayTime x:Key="SecondsToDisplayTimeConverter" />
-        <ItemsPanelTemplate x:Key="ResponsiveWrapPanelTemplate">
-            <controls:ResponsiveWrapPanel
-                MinItemWidth="300" />
-        </ItemsPanelTemplate>
         <ItemsPanelTemplate x:Key="ColumnFlowPanelTemplate">
             <ex:ColumnFlowPanel
-                ex:ColumnFlowPanel.Columns="{Binding ElementName=StatsRootUserControl, Path=DataContext.Columns}" />
+                ex:ColumnFlowPanel.Columns="{Binding ElementName=StatsRootUserControl, Path=DataContext.Columns}" 
+                />
         </ItemsPanelTemplate>
         <Style TargetType="Border" x:Key="StatsCard">
             <Setter Property="Background" Value="{DynamicResource BackgroundCard1}" />
@@ -310,33 +307,27 @@
                     Title="Top Artists"
                     Margin="0,0,0,12"
                     Height="32" />
-                <controls:SelectableWrapControl
-                    ItemsSource="{Binding TopArtists}"
+                <ItemsControl
                     Margin="0,0,0,12"
-                    HorizontalSpacing="8"
-                    VerticalSpacing="8"
-                    MinItemWidth="120" 
+                    ItemsSource="{Binding TopArtists}"
                     >
-                    <controls:SelectableWrapControl.ItemTemplate>
+                    <ItemsControl.ItemTemplate>
                         <DataTemplate DataType="libcomps:ArtistData">
                             <libcomps:ArtistControl
                                 Width="100"
                                 DataContext="{Binding}"
                                 />
                         </DataTemplate>
-                    </controls:SelectableWrapControl.ItemTemplate>
-                    <controls:SelectableWrapControl.SelectedContent>
-                        <Border 
-                            Background="{DynamicResource BackgroundLayer}" 
-                            MinHeight="200"
-                            BorderThickness="1"
-                            BorderBrush="{DynamicResource StrokeLayerCard}"
-                            CornerRadius="8"
-                            >
-                            
-                        </Border>
-                    </controls:SelectableWrapControl.SelectedContent>
-                </controls:SelectableWrapControl>
+                    </ItemsControl.ItemTemplate>
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <controls:ResponsiveWrapPanel
+                                HorizontalSpacing="8"
+                                VerticalSpacing="8"
+                                MinItemWidth="120" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
               
                 <controls:SectionTitleSeparator
                     IconGlyph="&#xE93C;"

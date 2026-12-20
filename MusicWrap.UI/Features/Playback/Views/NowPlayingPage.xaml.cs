@@ -5,6 +5,7 @@ using System.Windows.Data;
 using System.Windows.Media;
 using MusicWrap.Data.User.Models;
 using MusicWrap.UI.Controls;
+using MusicWrap.UI.Features.Lyrics.View;
 using MusicWrap.UI.Features.Playback.ViewModels;
 using MusicWrap.UI.Helpers;
 using MusicWrap.UI.ViewModels;
@@ -23,8 +24,11 @@ namespace MusicWrap.UI.Features.Playback.Views
         private double _artworkAspectRatio = DefaultAspectRatio;
 
         private readonly MusicWrapSettings _userSettings;
+
         private SpectrumVisualizerControl? _visualizerControl;
         private Binding? _visualizerForegroundBinding;
+        private LyricsLineView? _lyricsControl;
+        private Binding? _lyricsForegroundBinding;
 
         public NowPlayingPage(PlayerViewModel viewModel, NowPlayingViewModel helperVm, MusicWrapSettings usersettings)
         {
@@ -56,9 +60,11 @@ namespace MusicWrap.UI.Features.Playback.Views
 
         private void RenderVisualizer()
         {
-            if (_userSettings.NowPlaying.PreferredVisualizer == PreferredVisualizer.None 
+            // visualizer
+            if (_userSettings.NowPlaying.PreferredVisualizer == PreferredVisualizer.None
                 || _userSettings.IsSidebarOpen)
             {
+                VisualizerPresenter.Content = null;
                 VisualizerPresenter.Visibility = Visibility.Collapsed;
             }
             else
@@ -76,6 +82,33 @@ namespace MusicWrap.UI.Features.Playback.Views
                 _visualizerControl.SetBinding(SpectrumVisualizerControl.ForegroundProperty, _visualizerForegroundBinding);
 
                 VisualizerPresenter.Content = _visualizerControl;
+            }
+
+            // lyrics
+            if (_userSettings.SidebarIndex == 1 && !_userSettings.IsSidebarOpen)
+            {
+                LyricsPresenter.Visibility = Visibility.Visible;
+                
+                _lyricsControl ??= new LyricsLineView()
+                {
+                    LyricsAlignment = TextAlignment.Center,
+                    IsHitTestVisible = false,
+                    FontSize = 18,
+                };
+
+                _lyricsForegroundBinding ??= XAMLHelper.CreateBinding(
+                    nameof(Foreground),
+                    this,
+                    mode: BindingMode.OneWay);
+
+                _lyricsControl.SetBinding(LyricsView.ForegroundProperty, _lyricsForegroundBinding);
+
+                LyricsPresenter.Content = _lyricsControl;
+            }
+            else
+            {
+                LyricsPresenter.Content = null;
+                LyricsPresenter.Visibility = Visibility.Collapsed;
             }
         }
 

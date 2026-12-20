@@ -101,7 +101,6 @@
                     >
                     <shellControls:SidebarControl x:Name="SidebarContent" />
                 </Border>
-
             </Grid>
 
             <Grid Grid.Row="2" x:Name="PlayerContainer" Panel.ZIndex="10">

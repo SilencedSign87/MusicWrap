@@ -3,6 +3,7 @@ using MusicWrap.Core.Services.Lyrics;
 using MusicWrap.UI.Features.Lyrics.Viewmodel;
 using NetVips;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -19,6 +20,7 @@ namespace MusicWrap.UI.Features.Lyrics.View
         private Window? _hostWindow;
         private bool _isActive;
 
+        private int _lastActiveIndex = int.MinValue;
         private const float VerticalLyricsMarginPercent = 0.2f;
         private bool _followLyrics = true;
         private readonly LyricsViewModel _viewModel;
@@ -192,14 +194,29 @@ namespace MusicWrap.UI.Features.Lyrics.View
         }
         private void OnActiveIndexChanged()
         {
-            UpdateLineOpacities();
-            RenderAllLines();
+            Debug.WriteLine($"[LyricsView] ActiveIndex changed to {_viewModel.ActiveIndex}");
+            int newIndex = _viewModel.ActiveIndex;
+            int oldIndex = _lastActiveIndex;
+            _lastActiveIndex = newIndex;
+
+            if (oldIndex >= 0 && oldIndex != newIndex)
+            {
+                RenderLine(oldIndex);
+                SetLineOpacity(oldIndex, isActive: false);
+            }
+
+            if (newIndex >= 0)
+            {
+                RenderLine(newIndex);
+                SetLineOpacity(newIndex, isActive: true);
+            }
 
             if (!_followLyrics) return;
 
             Dispatcher.BeginInvoke(
                 DispatcherPriority.Loaded,
                 new Action(() => AlignLyrics()));
+
         }
         private void OnLyricsChanged()
         {
@@ -418,6 +435,40 @@ namespace MusicWrap.UI.Features.Lyrics.View
             }
         }
 
+        private void RenderLine(int index)
+        {
+            var lines = _viewModel?.Lines;
+            if (lines is null || index < 0 || index >= lines.Count) return;
+
+            if (LyricsItems.ItemContainerGenerator.ContainerFromIndex(index) is not FrameworkElement container)
+                return;
+
+            var tb = FindTextBlock(container);
+            if (tb is null) return;
+
+            tb.Inlines.Clear();
+            var line = lines[index];
+
+            if (index == _viewModel?.ActiveIndex && line.HasWordSync)
+            {
+                SyncWordBrushes(tb.Foreground);
+                foreach (var word in line.Words)
+                    tb.Inlines.Add(new Run(word.Text) { Foreground = _dimBrush });
+
+                ApplyWordBrushes(tb);
+            }
+            else
+            {
+                tb.Inlines.Add(new Run(line.Text));
+            }
+        }
+
+        private void SetLineOpacity(int index, bool isActive)
+        {
+            if (LyricsItems.ItemContainerGenerator.ContainerFromIndex(index) is FrameworkElement container)
+                container.Opacity = isActive ? 1.0 : DimWordOpacity;
+        }
+
         private void RenderAllLines()
         {
             var lines = _viewModel?.Lines;
@@ -428,27 +479,10 @@ namespace MusicWrap.UI.Features.Lyrics.View
 
             for (int i = 0; i < count; i++)
             {
-                if (LyricsItems.ItemContainerGenerator.ContainerFromIndex(i) is not FrameworkElement container)
-                    continue;
-
-                var tb = FindTextBlock(container);
-                if (tb is null) continue;
-
-                tb.Inlines.Clear();
-                var line = lines[i];
-
-                if (i == active && line.Words.Count > 1)
-                {
-                    foreach (var word in line.Words)
-                        tb.Inlines.Add(new Run(word.Text) { Foreground = _dimBrush });
-
-                    ApplyWordBrushes(tb);
-                }
-                else
-                {
-                    tb.Inlines.Add(new Run(line.Text)); // hereda Foreground
-                }
+                RenderLine(i);
             }
+
+            _lastActiveIndex = _viewModel.ActiveIndex;
         }
         private void UpdateActiveWordBrushes()
         {

@@ -51,6 +51,9 @@ namespace MusicWrap.Data.User.Models
             set => SetProperty(ref _playerProgressRenderMirror, value);
         }
 
+        [Key(17)]
+        public int SidebarIndex { get; set; } = 0;
+
         [Key(100)] public DateTime SavedAtUtc { get; set; } = DateTime.UtcNow;
     }
 

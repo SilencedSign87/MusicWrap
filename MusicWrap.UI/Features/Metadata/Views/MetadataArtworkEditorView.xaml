@@ -242,11 +242,10 @@
                             </Grid.Style>
                         </Grid>
                     </Grid>
-                    <StackPanel Orientation="Horizontal">
-
+                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                         <Label Content="Dominant Color" />
                         <controls:ColorPicker Width="32" Height="32" />
-                        
+
                         <Label Content="Highlight Color" />
                         <controls:ColorPicker Width="32" Height="32" />
                     </StackPanel>
@@ -255,21 +254,28 @@
         </DataTemplate>
 
     </UserControl.Resources>
-    <Grid RowDefinitions="*,48">
+    <Grid RowDefinitions="*,48" >
+        <ScrollViewer
+            Grid.Row="0" 
+            VerticalScrollBarVisibility="Auto"
+            HorizontalScrollBarVisibility="Disabled"
+            >
 
-        <StackPanel Grid.Row="0" Margin="8,8,8,0">
-            <controls:SectionTitleSeparator Title="{Binding AlbumSectionTitle}"/>
-            <ContentPresenter
+            <StackPanel 
+                Margin="8,8,8,0">
+                <controls:SectionTitleSeparator Title="{Binding AlbumSectionTitle}"/>
+                <ContentPresenter
             Content="{Binding AlbumArtworkSource}"
             ContentTemplate="{StaticResource ArtworkEntryTemplate}"
             />
 
-            <controls:SectionTitleSeparator Title="{Binding TrackSectionTitle}" Margin="0,16,0,0" />
-            <ContentPresenter
+                <controls:SectionTitleSeparator Title="{Binding TrackSectionTitle}" Margin="0,16,0,0" />
+                <ContentPresenter
             Content="{Binding TrackArtworkSource}"
             ContentTemplate="{StaticResource ArtworkEntryTemplate}"
             />
-        </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
         <Border 
             Grid.Row="1"
             Padding="8"

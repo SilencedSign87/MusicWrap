@@ -64,14 +64,20 @@
                     </TextBlock>
                 </StackPanel>
 
-                <ContentPresenter
-                    x:Name="VisualizerPresenter"
+                <StackPanel
                     HorizontalAlignment="Stretch"
                     VerticalAlignment="Bottom"
-                    Height="100"
-                    MinWidth="400"
                     >
-                </ContentPresenter>
+                    <ContentPresenter
+                        x:Name="LyricsPresenter"
+                        Margin="8,24"
+                        />
+                    <ContentPresenter
+                        x:Name="VisualizerPresenter"
+                        Height="100"
+                        MinWidth="400"
+                        />
+                </StackPanel>
             </Grid>
         </Border>
 

@@ -33,7 +33,11 @@
             <TextBlock 
                 Text="{Binding Name}" 
                 TextAlignment="Center"
-                TextWrapping="WrapWithOverflow" />
+                TextWrapping="NoWrap"
+                TextTrimming="CharacterEllipsis"
+                FontSize="12" 
+                FontWeight="SemiBold"
+                />
         </Border>
     </Grid>
 </UserControl>
