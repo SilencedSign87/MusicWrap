@@ -242,7 +242,14 @@
                             </Grid.Style>
                         </Grid>
                     </Grid>
+                    <StackPanel Orientation="Horizontal">
 
+                        <Label Content="Dominant Color" />
+                        <controls:ColorPicker Width="32" Height="32" />
+                        
+                        <Label Content="Highlight Color" />
+                        <controls:ColorPicker Width="32" Height="32" />
+                    </StackPanel>
                 </StackPanel>
             </Grid>
         </DataTemplate>
@@ -274,7 +281,7 @@
                 <StackPanel Orientation="Horizontal" Grid.Column="0">
 
                 </StackPanel>
-                
+
                 <StackPanel Grid.Column="1" Orientation="Horizontal">
                     <controls:AppButton 
                         Style="{StaticResource AccentButton}"
