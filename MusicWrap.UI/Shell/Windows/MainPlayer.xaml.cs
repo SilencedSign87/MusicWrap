@@ -55,18 +55,20 @@ namespace MusicWrap.UI.Shell.Windows
         private void AnimateSidebar(bool isSidePanelVisible, bool animate = true)
         {
             var restingX = isSidePanelVisible ? 0d : SidebarExpandedWidth;
-
             if (!animate)
             {
                 _sidebarSlide.BeginAnimation(TranslateTransform.XProperty, null);
                 _sidebarSlide.X = restingX;
+                SidebarHost.BeginAnimation(UIElement.OpacityProperty, null);
                 SidebarHost.Opacity = isSidePanelVisible ? 1d : 0d;
+                SidebarHost.Visibility = isSidePanelVisible ? Visibility.Visible : Visibility.Collapsed;
                 SetSidebarColumnWidth(isSidePanelVisible);
                 return;
             }
 
             if (isSidePanelVisible)
             {
+                SidebarHost.Visibility = Visibility.Visible;
                 SetSidebarColumnWidth(true);
             }
 
@@ -80,8 +82,11 @@ namespace MusicWrap.UI.Shell.Windows
             {
                 slide.Completed += (s, e) =>
                 {
-                    if (!_viewmodel.IsSidePanelVisible) // Check again in case it changed during the animation
+                    if (!_viewmodel.IsSidePanelVisible)
+                    {
                         SetSidebarColumnWidth(false);
+                        SidebarHost.Visibility = Visibility.Collapsed;
+                    }
                 };
             }
 

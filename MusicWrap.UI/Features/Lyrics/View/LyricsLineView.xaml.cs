@@ -107,7 +107,7 @@ namespace MusicWrap.UI.Features.Lyrics.View
             {
                 case nameof(LyricsViewModel.ActiveIndex):
                 case nameof(LyricsViewModel.Lyrics):
-                    RenderCurrentLine(animate: false);
+                    RenderCurrentLine(animate: true);
                     break;
                 case nameof(LyricsViewModel.ActiveWordIndex):
                     UpdateActiveWordBrushes();

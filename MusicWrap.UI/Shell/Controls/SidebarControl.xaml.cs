@@ -16,7 +16,7 @@ namespace MusicWrap.UI.Shell.Controls
         private readonly MusicWrapSettings _userSettings;
 
         private UIElement? cachedLyricsPage;
-        private bool isInitialized = false;
+        private bool initialized = false;
 
         public SidebarControl()
         {
@@ -24,25 +24,42 @@ namespace MusicWrap.UI.Shell.Controls
             DataContext = App.Services.GetRequiredService<NowPlayingViewModel>();
             _userSettings = App.Services.GetRequiredService<MusicWrapSettings>();
 
+            Loaded += OnSidebarLoaded;
+
             LoadIndex(_userSettings.SidebarIndex);
         }
 
-        private void ShellTabControl_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        private void OnSidebarLoaded(object sender, RoutedEventArgs e)
         {
-            if (sender is TabControl tabControl)
+            initialized = false;
+            SidebarIndex = _userSettings.SidebarIndex; // should not trigger LoadIndex again, but just in case
+        }
+
+        public int SidebarIndex
+        {
+            get { return (int)GetValue(SidebarIndexProperty); }
+            set { SetValue(SidebarIndexProperty, value); }
+        }
+        public static readonly DependencyProperty SidebarIndexProperty =
+            DependencyProperty.Register(nameof(SidebarIndex), typeof(int), typeof(SidebarControl), new PropertyMetadata(0, OnSidebarIndexChanged));
+
+
+        private static void OnSidebarIndexChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+        {
+            if (d is SidebarControl sidebarControl && e.NewValue is int newIndex)
             {
-                var index = tabControl.SelectedIndex;
-                LoadIndex(index);
+                sidebarControl.LoadIndex(newIndex);
             }
         }
 
+
         private void LoadIndex(int index)
         {
-            if (index == _userSettings.SidebarIndex && isInitialized)
+            if (index == _userSettings.SidebarIndex && initialized)
                 return;
             
-            if (!isInitialized)
-                isInitialized = true;
+            if (!initialized)
+                initialized = true;
 
             _userSettings.SidebarIndex = index;
 

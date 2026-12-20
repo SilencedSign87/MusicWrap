@@ -7,6 +7,7 @@
              xmlns:nav="clr-namespace:MusicWrap.UI.Shared.Controls.Navigation"
              xmlns:controls="clr-namespace:MusicWrap.UI.Controls"
              xmlns:ex="clr-namespace:MusicWrap.UI.Helpers"
+             x:Name="SidebarRoot"
              mc:Ignorable="d" 
              d:DesignHeight="800" d:DesignWidth="300"
              d:DataContext="{d:DesignInstance Type=vm:NowPlayingViewModel}"
@@ -21,10 +22,11 @@
         <Grid Grid.Row="0">
             <Border Background="{DynamicResource BackgroundLayer}" CornerRadius="0">
                 <Grid ColumnDefinitions="*,Auto">
-                    <nav:ShellTabControl Grid.Column="0"
-                    SelectionChanged="ShellTabControl_SelectionChanged"
-                    VerticalAlignment="Bottom"
-                    CompactWidthThreshold="0">
+                    <nav:ShellTabControl 
+                        Grid.Column="0"
+                        SelectedIndex="{Binding ElementName=SidebarRoot, Path=SidebarIndex}"
+                        VerticalAlignment="Bottom"
+                        CompactWidthThreshold="0">
                         <nav:ShellTabItem Icon="&#xE8FD;" IconSize="20" Spacing="0" TabIndex="0" ToolTip="Queue"/>
                         <nav:ShellTabItem Icon="&#xEC4F;" IconSize="20" Spacing="0" TabIndex="1" ToolTip="Lyrics"/>
                         <nav:ShellTabItem Icon="&#xE93C;" IconSize="20" Spacing="0" TabIndex="2" ToolTip="Information"/>
