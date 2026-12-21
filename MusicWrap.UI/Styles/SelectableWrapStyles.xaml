@@ -2,6 +2,11 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:controls="clr-namespace:MusicWrap.UI.Controls"
                     >
+    <Style TargetType="{x:Type controls:SelectableWrapItem}"
+       BasedOn="{StaticResource {x:Type ListBoxItem}}">
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        <Setter Property="VerticalContentAlignment" Value="Stretch"/>
+    </Style>
     
     <Style TargetType="controls:SelectableWrapControl">
         <Setter Property="Background" Value="Transparent" />

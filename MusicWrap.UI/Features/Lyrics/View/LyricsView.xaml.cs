@@ -194,7 +194,7 @@ namespace MusicWrap.UI.Features.Lyrics.View
         }
         private void OnActiveIndexChanged()
         {
-            Debug.WriteLine($"[LyricsView] ActiveIndex changed to {_viewModel.ActiveIndex}");
+            //Debug.WriteLine($"[LyricsView] ActiveIndex changed to {_viewModel.ActiveIndex}");
             int newIndex = _viewModel.ActiveIndex;
             int oldIndex = _lastActiveIndex;
             _lastActiveIndex = newIndex;

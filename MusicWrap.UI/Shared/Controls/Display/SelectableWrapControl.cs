@@ -199,6 +199,11 @@ namespace MusicWrap.UI.Controls
 
     internal sealed class SelectableWrapItem : ListBoxItem
     {
+        static SelectableWrapItem()
+        {
+            DefaultStyleKeyProperty.OverrideMetadata(typeof(SelectableWrapItem),
+                new FrameworkPropertyMetadata(typeof(SelectableWrapItem)));
+        }
         protected override void OnMouseRightButtonDown(MouseButtonEventArgs e)
         {
             // no selection on right click

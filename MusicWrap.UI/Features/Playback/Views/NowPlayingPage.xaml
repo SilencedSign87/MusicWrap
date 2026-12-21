@@ -23,7 +23,7 @@
         <DockPanel.Background>
             <SolidColorBrush 
                 Color="{Binding CurrentTrackDominantColorHex}"
-                Opacity="0.4"
+                Opacity="0.5"
                 />
         </DockPanel.Background>
 

@@ -141,7 +141,7 @@ namespace MusicWrap.UI.Features.Lyrics.View
 
         private void RenderCurrentLine(bool animate)
         {
-            Debug.WriteLine($"[LyricsLineView] ActiveIndex changed to {_viewModel.ActiveIndex}");
+            //Debug.WriteLine($"[LyricsLineView] ActiveIndex changed to {_viewModel.ActiveIndex}");
 
             LyricsLine? line = GetActiveLine();
             int version = ++_renderVersion;
