@@ -16,8 +16,12 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
         <!-- Cover -->
-        <Border CornerRadius="6" ClipToBounds="True" Grid.Row="0"
-                    Background="{Binding DominantColorHex}">
+        <Border 
+            CornerRadius="6" 
+            ClipToBounds="True" 
+            Grid.Row="0"
+            Visibility="{Binding ShowArtwork, Converter={StaticResource BooleanToVisibilityConverter}}"
+            Background="{Binding DominantColorHex}">
             <Image Source="{Binding TrackImagePath, Converter={StaticResource PathToImageConverter}, ConverterParameter=large:300}"
                        RenderOptions.BitmapScalingMode="Linear"
                        Stretch="UniformToFill"/>

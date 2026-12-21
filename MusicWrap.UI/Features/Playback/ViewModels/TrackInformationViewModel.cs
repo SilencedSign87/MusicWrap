@@ -6,7 +6,9 @@ using MusicWrap.Core.Services.Library;
 using MusicWrap.Core.Services.Playback;
 using MusicWrap.Core.Threading;
 using MusicWrap.Data.Helpers;
+using MusicWrap.Data.Infrastructure;
 using MusicWrap.Data.Library.Models;
+using MusicWrap.Data.User.Models;
 using MusicWrap.UI.Services;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
@@ -23,6 +25,7 @@ namespace MusicWrap.UI.ViewModels
         private readonly IUIDispatcher _uiDispatcher;
         private readonly IMessenger _messenger;
         private readonly TrackActionService _trackActions;
+        private readonly MusicWrapSettings _userSettings;
 
         private string _artworkPath = string.Empty;
 
@@ -34,7 +37,7 @@ namespace MusicWrap.UI.ViewModels
         private int[] _currentGenreIds = [];
 
         // view properties
-
+        [ObservableProperty] public partial bool ShowArtwork { get; set; } = true;
         [ObservableProperty]
         private bool hasTrack;
         [ObservableProperty]
@@ -98,6 +101,7 @@ namespace MusicWrap.UI.ViewModels
             IUIDispatcher uiDispatcher,
             IwindowsImageService imageService,
             TrackActionService trackActions,
+            MusicWrapSettings userSettings,
             IMessenger messenger)
         {
             _musicPlayerService = playerService;
@@ -105,11 +109,56 @@ namespace MusicWrap.UI.ViewModels
             _imageService = imageService;
             _uiDispatcher = uiDispatcher;
             _trackActions = trackActions;
+            _userSettings = userSettings;
             _messenger = messenger;
 
             _musicPlayerService.TrackChanged += OnTrackChanged;
+            _userSettings.PropertyChanged += OnUserSettingsPropertychanged;
 
             UpdateCurrentTrackInfo();
+        }
+
+        private void OnUserSettingsPropertychanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            switch (e.PropertyName)
+            {
+                case nameof(MusicWrapSettings.MainWindowTab):
+                    UpdateArtworkStatus();
+                    break;
+            }
+        }
+
+        private void UpdateArtworkStatus()
+        {
+            if (_userSettings.MainWindowTab == 4)
+            {
+                TrackImagePath = null;
+                _artworkPath = string.Empty;
+                DominantColorHex = CommonColors.DominantColorFallback;
+                ForegroundColorHex = CommonColors.ForegroundOnFallback;
+
+
+                ShowArtwork = false;
+
+            }
+            else
+            {
+                var trackId = _musicPlayerService.CurrentTrackId;
+                var track = _libraryService.GetTrackById(trackId);
+                if (track is not null)
+                {
+                    var coverAsset = _libraryService.GetCoverAsset(track.CoverId);
+                    if (coverAsset != null)
+                    {
+                        TrackImagePath = coverAsset.FileName;
+                        _artworkPath = _imageService.ResolvePath(coverAsset.FileName, ImageVariant.Large) ?? string.Empty;
+                        DominantColorHex = coverAsset.DominantColorHex;
+                        ForegroundColorHex = coverAsset.DominantForegroundHex;
+                    }
+                }
+
+                ShowArtwork = true;
+            }
         }
 
         #region Relay Commands
@@ -254,20 +303,7 @@ namespace MusicWrap.UI.ViewModels
             TechnicalInfoSummary = string.Join(" • ", parts);
 
             // cover
-            int coverId = track.CoverId;
-            if (coverId == 0 && album != null)
-                coverId = album.CoverId;
-            if (coverId > 0)
-            {
-                var coverAsset = _libraryService.GetCoverAsset(coverId);
-                if (coverAsset != null)
-                {
-                    TrackImagePath = coverAsset.FileName;
-                    _artworkPath = _imageService.ResolvePath(coverAsset.FileName, ImageVariant.Original) ?? string.Empty;
-                    DominantColorHex = coverAsset.DominantColorHex;
-                    ForegroundColorHex = coverAsset.DominantForegroundHex;
-                }
-            }
+            UpdateArtworkStatus();
 
             // source
             IsFromYouTube = track.Origin == TrackOrigin.Youtube;
@@ -276,8 +312,8 @@ namespace MusicWrap.UI.ViewModels
             SourceUri = track.SourceUri;
 
             // Fallbacks
-            DominantColorHex ??= "#808080";
-            ForegroundColorHex ??= "#FFFFFF";
+            DominantColorHex ??= CommonColors.DominantColorFallback;
+            ForegroundColorHex ??= CommonColors.ForegroundOnFallback;
         }
         private void ClearCurrentTrackInfo()
         {
@@ -288,8 +324,8 @@ namespace MusicWrap.UI.ViewModels
             _currentGenreIds = [];
             TrackTitle = string.Empty;
             TrackImagePath = null;
-            DominantColorHex = "#808080";
-            ForegroundColorHex = "#FFFFFF";
+            DominantColorHex = CommonColors.DominantColorFallback;
+            ForegroundColorHex = CommonColors.ForegroundOnFallback;
             AlbumTitle = string.Empty;
             Year = string.Empty;
             TrackNumber = string.Empty;

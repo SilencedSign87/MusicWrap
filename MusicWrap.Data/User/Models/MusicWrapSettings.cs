@@ -28,7 +28,14 @@ namespace MusicWrap.Data.User.Models
             get => _isSidebarOpen;
             set => SetProperty(ref _isSidebarOpen, value);
         }
-        [Key(10)] public int MainWindowTab { get; set; } = 0;
+        private int _mainWindowTab = 0;
+
+        [Key(10)]
+        public int MainWindowTab
+        {
+            get => _mainWindowTab;
+            set => SetProperty(ref _mainWindowTab, value);
+        }
         [Key(11)] public TrayPopupPosition TrayPopupPosition { get; set; } = TrayPopupPosition.BottomRight;
         [Key(12)] public ThemePreference AppThemePreference { get; set; } = ThemePreference.System;
         [Key(13)] public WindowBoundsState MainPlayerBounds { get; set; } = new WindowBoundsState();
