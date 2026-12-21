@@ -13,7 +13,7 @@
             Color="{Binding ElementName=ColorPickerRoot, Path=SelectedColor}"
             />
     </UserControl.Resources>
-    <Grid>
+    <Grid x:Name="PART_Root">
         <local:AppButton
             x:Name="PART_Button"
             Click="OnSelectorOpen"
@@ -27,118 +27,112 @@
                 Background="{StaticResource EffectiveColorBrush}"
                 />
         </local:AppButton>
-        <Popup
-            x:Name="PART_Popup"
-            PlacementTarget="{Binding ElementName=PART_Button}"
-            Placement="Bottom"
-            StaysOpen="False"
-            AllowsTransparency="True"
+
+        <Border
+            x:Name="PART_EditorContent"
+            Visibility="Collapsed"
             Width="300"
+            Padding="12"
             >
-            <Border 
-                CornerRadius="8"
-                Margin="8,0,16,16">
-                <Border 
-                    Background="{DynamicResource BackgroundFloating}"
-                    BorderBrush="{StaticResource StrokeFloating}"
-                    BorderThickness="1"
-                    Padding="16,12"
-                    CornerRadius="8">
-                    <Border.Effect>
-                        <DropShadowEffect BlurRadius="16" Opacity="0.4"/>
-                    </Border.Effect>
-                    <StackPanel
-                        >
-                        <!-- Saturation x Luminosity -->
-                        <local:SquarePanel>
-                            <Rectangle
-                                x:Name="PART_SaturationLuminosity"
-                                Stroke="{StaticResource StrokeFloating}"
-                                StrokeThickness="1"
-                                />
-                        </local:SquarePanel>
+            <StackPanel>
+                <!--Saturation x Luminosity-->
+                <local:SquarePanel>
+                    <Rectangle
+                    x:Name="PART_SaturationLuminosity"
+                    Stroke="{StaticResource StrokeFloating}"
+                    StrokeThickness="1"
+                    />
+                </local:SquarePanel>
 
-                        <!-- Hue Slider -->
-                        <Grid Margin="0,12,0,0">
-                            <Rectangle
-                                x:Name="PART_HueSlider"
-                                Height="16"
-                                Stroke="{StaticResource StrokeFloating}"
-                                StrokeThickness="1"
-                                />
-                            <Ellipse
-                                x:Name="PART_HueSliderThumb"
-                                Width="16" Height="16"
-                                Stroke="{StaticResource TextPrimaryBrush}"
-                                StrokeThickness="2"
-                                Fill="Transparent"
-                                HorizontalAlignment="Left"
-                                />
-                        </Grid>
+                <!--Hue Slider-->
+                <Grid Margin="0,12,0,0">
+                    <Rectangle
+                    x:Name="PART_HueSlider"
+                    Height="16"
+                    Stroke="{StaticResource StrokeFloating}"
+                    StrokeThickness="1"
+                    />
+                    <Ellipse
+                    x:Name="PART_HueSliderThumb"
+                    Width="16" Height="16"
+                    Stroke="{StaticResource TextPrimaryBrush}"
+                    StrokeThickness="2"
+                    Fill="Transparent"
+                    HorizontalAlignment="Left"
+                    />
+                </Grid>
 
-                        <ToggleButton
-                            IsChecked="{Binding ElementName=ColorPickerRoot, Path=TextEditorOpen}"
-                            >
-                            <ToggleButton.Style>
-                                <Style TargetType="ToggleButton" BasedOn="{StaticResource SubtleToggleButtonStyle}">
-                                    <Setter Property="Margin" Value="0,12,0,0"/>
-                                    <Setter Property="ToolTip" Value="Open Color Editor"/>
+                <ToggleButton
+                IsChecked="{Binding ElementName=ColorPickerRoot, Path=TextEditorOpen}"
+                >
+                    <ToggleButton.Style>
+                        <Style TargetType="ToggleButton" BasedOn="{StaticResource SubtleToggleButtonStyle}">
+                            <Setter Property="Margin" Value="0,12,0,0"/>
+                            <Setter Property="ToolTip" Value="Open Color Editor"/>
+                            <Setter Property="Content">
+                                <Setter.Value>
+                                    <local:Icon Text="&#xE70D;"/>
+                                </Setter.Value>
+                            </Setter>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ElementName=ColorPickerRoot, Path=TextEditorOpen}" Value="True">
+                                    <Setter Property="ToolTip" Value="Close Color Editor"/>
                                     <Setter Property="Content">
                                         <Setter.Value>
-                                            <local:Icon Text="&#xE70D;"/>
+                                            <local:Icon Text="&#xE711;"/>
                                         </Setter.Value>
                                     </Setter>
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding ElementName=ColorPickerRoot, Path=TextEditorOpen}" Value="True">
-                                            <Setter Property="ToolTip" Value="Close Color Editor"/>
-                                            <Setter Property="Content">
-                                                <Setter.Value>
-                                                    <local:Icon Text="&#xE711;"/>
-                                                </Setter.Value>
-                                            </Setter>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </ToggleButton.Style>
-                        </ToggleButton>
-                        <StackPanel>
-                            <StackPanel.Style>
-                                <Style TargetType="StackPanel">
-                                    <Setter Property="Margin" Value="0,16,0,0"/>
-                                    <Setter Property="Visibility" Value="Collapsed"/>
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding ElementName=ColorPickerRoot, Path=TextEditorOpen}" Value="True">
-                                            <Setter Property="Visibility" Value="Visible"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </StackPanel.Style>
-                            <Grid ColumnDefinitions="*,8,*,8,*" RowDefinitions="*,8,*">
-                                <TextBlock Text="Red" TextAlignment="Center" Grid.Column="0" Grid.Row="0"/>
-                                <TextBlock Text="Green" TextAlignment="Center" Grid.Column="2" Grid.Row="0"/>
-                                <TextBlock Text="Blue" TextAlignment="Center" Grid.Column="4" Grid.Row="0"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ToggleButton.Style>
+                </ToggleButton>
+                <StackPanel>
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Setter Property="Margin" Value="0,16,0,0"/>
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ElementName=ColorPickerRoot, Path=TextEditorOpen}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <Grid ColumnDefinitions="*,8,*,8,*" RowDefinitions="*,8,*">
+                        <TextBlock Text="Red" TextAlignment="Center" Grid.Column="0" Grid.Row="0"/>
+                        <TextBlock Text="Green" TextAlignment="Center" Grid.Column="2" Grid.Row="0"/>
+                        <TextBlock Text="Blue" TextAlignment="Center" Grid.Column="4" Grid.Row="0"/>
 
-                                <TextBox
-                                    Grid.Column="0"
-                                    Grid.Row="2"
-                                    />
-                                <TextBox
-                                    Grid.Column="2"
-                                    Grid.Row="2"
-                                    />
-                                <TextBox
-                                    Grid.Column="4"
-                                    Grid.Row="2"
-                                    />
-                            </Grid>
-                            
-                            <TextBlock Text="Hex" TextAlignment="Center" Margin="0,12,0,0"/>
-                            <TextBox Margin="0,8,0,0"/>
+                        <TextBox
+                        Grid.Column="0"
+                        Grid.Row="2"
+                        />
+                        <TextBox
+                        Grid.Column="2"
+                        Grid.Row="2"
+                        />
+                        <TextBox
+                        Grid.Column="4"
+                        Grid.Row="2"
+                        />
+                    </Grid>
 
-                        </StackPanel>
+                    <TextBlock Text="Hex" TextAlignment="Center" Margin="0,12,0,0"/>
+                    <TextBox Margin="0,8,0,0"/>
+                </StackPanel>
+
+                <Border Margin="0,12,0,0">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <local:AppButton Grid.Column="0" Content="Cancel"
+                                Style="{StaticResource DefaultButton}"/>
+
+                        <local:AppButton Grid.Column="2" Content="Confirm"
+                                 Style="{StaticResource AccentButton}"
+                                 Margin="8,0,0,0"/>
                     </StackPanel>
                 </Border>
-            </Border>
-        </Popup>
+            </StackPanel>
+        </Border>
     </Grid>
 </UserControl>

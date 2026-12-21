@@ -1,6 +1,7 @@
 ﻿using MusicWrap.Core.Services.Playback;
 using MusicWrap.Data.User.Models;
 using MusicWrap.UI.Helpers;
+using MusicWrap.UI.Services;
 using MusicWrap.UI.Shared.Services;
 using System.ComponentModel;
 using System.Windows;
@@ -36,13 +37,15 @@ namespace MusicWrap.UI.Shell.Windows
         private readonly WindowManagerService _windowManager;
         private readonly MusicWrapSettings _settings;
         private readonly MusicPlayerService _musicPlayerService;
+        private readonly TrackActionService _trackActionService;
         public PlayerMode CurrentMode { get; private set; }
-        public ShellWindow(WindowManagerService windowManager, MusicWrapSettings settings, MusicPlayerService musicPlayerService)
+        public ShellWindow(WindowManagerService windowManager, MusicWrapSettings settings, MusicPlayerService musicPlayerService, TrackActionService trackActionService)
         {
             InitializeComponent();
             _windowManager = windowManager;
             _settings = settings;
             _musicPlayerService = musicPlayerService;
+            _trackActionService = trackActionService;
             CurrentMode = PlayerMode.MainPlayer;
         }
         public void ApplyMode(PlayerMode mode)
@@ -197,23 +200,34 @@ namespace MusicWrap.UI.Shell.Windows
         #region Listeners
         private void ShellWindow_KeyDown(object sender, KeyEventArgs e)
         {
-            switch (e.Key)
+            Key actualKey = (e.Key == Key.System) ? e.SystemKey : e.Key;
+            var modifiers = Keyboard.Modifiers;
+
+            switch (actualKey)
             {
                 case Key.F11:
                     Mouse.OverrideCursor = null; // ensure cursor is visible if we are in the middle of a transition
 
-                    if (CurrentMode == PlayerMode.MainPlayer)
+                    if (CurrentMode != PlayerMode.FullScreenPlayer)
                         _windowManager.SwitchToFullScreenPlayer();
-                    else if (CurrentMode == PlayerMode.FullScreenPlayer)
+                    else
                         _windowManager.SwitchToMainPlayer();
-                    
+
                     e.Handled = true;
                     return;
                 case Key.K:
                     if (!WindowHelper.IsTextInputFocused())
                     {
-                        _musicPlayerService.TogglePlayPause();
-                        e.Handled = true;
+                        if (modifiers.HasFlag(ModifierKeys.Control))
+                        {
+                            _trackActionService.ShowTrackInformationDialog([_musicPlayerService.CurrentTrackId]);
+                            e.Handled = true;
+                        }
+                        else
+                        {
+                            _musicPlayerService.TogglePlayPause();
+                            e.Handled = true;
+                        }
                     }
                     break;
                 case Key.L:
@@ -227,6 +241,30 @@ namespace MusicWrap.UI.Shell.Windows
                     if (!WindowHelper.IsTextInputFocused())
                     {
                         _musicPlayerService.Previous();
+                        e.Handled = true;
+                    }
+                    break;
+                case Key.OemComma:
+                    if (!WindowHelper.IsTextInputFocused())
+                    {
+                        _windowManager.LaunchSettingsWindow();
+                        e.Handled = true;
+                    }
+                    break;
+                case Key.S:
+                    if (!WindowHelper.IsTextInputFocused() && modifiers.HasFlag(ModifierKeys.Control))
+                    {
+                        _settings.IsSidebarOpen = !_settings.IsSidebarOpen;
+                        e.Handled = true;
+                    }
+                    break;
+                case Key.I:
+                    if (!WindowHelper.IsTextInputFocused() && modifiers.HasFlag(ModifierKeys.Control))
+                    {
+                        if (CurrentMode != PlayerMode.CompactPlayer)
+                            _windowManager.SwitchToCompactPlayer();
+                        else
+                            _windowManager.SwitchToMainPlayer();
                         e.Handled = true;
                     }
                     break;

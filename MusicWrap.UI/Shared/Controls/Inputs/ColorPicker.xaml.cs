@@ -15,14 +15,14 @@ using System.Windows.Shapes;
 
 namespace MusicWrap.UI.Controls
 {
-    /// <summary>
-    /// Lógica de interacción para ColorPicker.xaml
-    /// </summary>
     public partial class ColorPicker : UserControl
     {
         // flags
         private bool IsDragingHue = false;
         private bool IsDragingSL = false;
+
+        private ModalSession? _modalSession;
+
 
         public ColorPicker()
         {
@@ -68,11 +68,34 @@ namespace MusicWrap.UI.Controls
 
         #endregion
 
-        private void OnSelectorOpen(object sender, RoutedEventArgs e)
+        private async void OnSelectorOpen(object sender, RoutedEventArgs e)
         {
-            PART_Popup.IsOpen = !PART_Popup.IsOpen;
+            if (_modalSession is not null) return;
+
+            var colorBeforeOpen = SelectedColor;
+
+            try
+            {
+                var sent = await WindowHelper.ShowOverlayModalAsync(this, session =>
+                {
+                    _modalSession = session;
+                    return PART_EditorContent;
+                });
+
+                if (!sent) SelectedColor = colorBeforeOpen;
+            }
+            finally
+            {
+                _modalSession = null;
+                if (PART_EditorContent.Parent is null)
+                    PART_Root.Children.Add(PART_EditorContent);
+                PART_Button.Focus();
+            }
         }
         #region LifeCyle
+        private void OnEditorSubmit(object sender, RoutedEventArgs e) => _modalSession?.Submit();
+        private void OnEditorCancel(object sender, RoutedEventArgs e) => _modalSession?.Cancel();
+
         private void OnHueSliderMouseDown(object sender, MouseButtonEventArgs e)
         {
             if (e.LeftButton != MouseButtonState.Pressed)
@@ -109,7 +132,7 @@ namespace MusicWrap.UI.Controls
         private void SetEventHue(MouseEventArgs e)
         {
             var (normalize, _) = GetNormalizeFromMouse(e);
-            SelectedColor = ColorHelper.FromHSL(normalize*360, 1, 0.5);
+            SelectedColor = ColorHelper.FromHSL(normalize * 360, 1, 0.5);
             UpdateSaturationLuminosityPanel();
             UpdateHueThumbPosition(normalize);
         }

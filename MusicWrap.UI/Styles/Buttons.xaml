@@ -57,15 +57,18 @@
 
     <!-- Accent button -->
     <Style x:Key="AccentButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
-        <Setter Property="Background" Value="{DynamicResource AccentBrush90}" />
+        <Setter Property="Background" Value="{DynamicResource AccentBackgroundControlDefault}" />
         <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource TextOnAccentPrimaryBrush}"/>
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="true">
-                <Setter Property="Background" Value="{DynamicResource AccentBrush100}"/>
+                <Setter Property="Background" Value="{DynamicResource AccentBackgroundControlHover}"/>
             </Trigger>
             <Trigger Property="IsPressed" Value="true">
-                <Setter Property="Background" Value="{DynamicResource AccentBrush110}"/>
+                <Setter Property="Background" Value="{DynamicResource AccentBackgroundControlPressed}"/>
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="false">
+                <Setter Property="Background" Value="{DynamicResource AccentBackgroundControlDisable}"/>
             </Trigger>
         </Style.Triggers>
     </Style>

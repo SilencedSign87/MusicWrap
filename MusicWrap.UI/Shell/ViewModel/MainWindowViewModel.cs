@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using MusicWrap.Core.Services.Playback;
 using MusicWrap.Data.User.Models;
 using MusicWrap.UI.Shared.Services;
+using System.ComponentModel;
 
 namespace MusicWrap.UI.Shell.ViewModel
 {
@@ -30,6 +31,7 @@ namespace MusicWrap.UI.Shell.ViewModel
             _playerService = playerService;
             _windowManager = manager;
             _userSettings = userSettings;
+            _userSettings.PropertyChanged += OnUserSettingsPropertyChanged;
 
             IsSidePanelVisible = _userSettings.IsSidebarOpen;
 
@@ -79,11 +81,19 @@ namespace MusicWrap.UI.Shell.ViewModel
         private void ToggleSidebar()
         {
             IsSidePanelVisible = !IsSidePanelVisible;
-            _userSettings.IsSidebarOpen = IsSidePanelVisible;
         }
         #endregion
         #region Partial Functions
+        private void OnUserSettingsPropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(MusicWrapSettings.IsSidebarOpen)
+                && IsSidePanelVisible != _userSettings.IsSidebarOpen)
+            {
+                IsSidePanelVisible = _userSettings.IsSidebarOpen;
+            }
+        }
         partial void OnSelectedTabIndexChanged(int value) => _userSettings.MainWindowTab = value;
+        partial void OnIsSidePanelVisibleChanged(bool value) => _userSettings.IsSidebarOpen = value;
         #endregion
     }
 }
