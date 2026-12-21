@@ -1,5 +1,7 @@
 ﻿using MusicWrap.Data.User.Models;
+using MusicWrap.UI.Features.Library.ViewModels;
 using MusicWrap.UI.Features.Lyrics.View;
+using MusicWrap.UI.Features.Lyrics.Viewmodel;
 using MusicWrap.UI.Features.Playback.Views;
 using MusicWrap.UI.Shaders;
 using MusicWrap.UI.Shell.ViewModel;
@@ -21,8 +23,9 @@ namespace MusicWrap.UI.Shell.Windows
     public partial class FullScreenWindow : UserControl
     {
         private readonly TimeSpan PanelAnimationDuration = TimeSpan.FromMilliseconds(300);
-        private readonly LyricsView LyricsView;
-        private readonly QueueListPage QueueListPage;
+        private readonly LyricsView _lyricsView;
+        private readonly LyricsViewModel _lyricsViewModel;
+        private readonly QueueListPage _queueListPage;
         private readonly Grid _panelHost = new();
         private readonly TranslateTransform _panelSlide = new();
         private UIElement? _openPanelChild;
@@ -32,16 +35,17 @@ namespace MusicWrap.UI.Shell.Windows
         private bool _isCursorHidden;
 
 
-        public FullScreenWindow(FullscreenWindowViewModel viewmodel, QueueListPage queueListPage)
+        public FullScreenWindow(FullscreenWindowViewModel viewmodel, QueueListPage queueListPage, LyricsViewModel lyricsViewModel)
         {
             InitializeComponent();
             PanelContainer.RenderTransform = _panelSlide;
 
-            QueueListPage = queueListPage;
-            QueueListPage.Margin = new Thickness(0, 52, 52, 52);
-            QueueListPage.ShowToolbar = false;
+            _lyricsViewModel = lyricsViewModel;
+            _queueListPage = queueListPage;
+            _queueListPage.Margin = new Thickness(0, 52, 52, 52);
+            _queueListPage.ShowToolbar = false;
 
-            LyricsView = new LyricsView
+            _lyricsView = new LyricsView
             {
                 FontSize = 36,
                 LyricsPadding = new Thickness(0, 24, 0, 24),
@@ -54,10 +58,10 @@ namespace MusicWrap.UI.Shell.Windows
                 IsHitTestVisible = false
             };
 
-            QueueListPage.Visibility = Visibility.Collapsed;
+            _queueListPage.Visibility = Visibility.Collapsed;
 
-            _panelHost.Children.Add(LyricsView);
-            _panelHost.Children.Add(QueueListPage);
+            _panelHost.Children.Add(_lyricsView);
+            _panelHost.Children.Add(_queueListPage);
             PanelContainer.Child = _panelHost;
 
             DataContext = viewmodel;
@@ -210,27 +214,27 @@ namespace MusicWrap.UI.Shell.Windows
 
         private void HidePanelChildren()
         {
-            LyricsView.Visibility = Visibility.Collapsed;
-            QueueListPage.Visibility = Visibility.Collapsed;
+            _lyricsView.Visibility = Visibility.Collapsed;
+            _queueListPage.Visibility = Visibility.Collapsed;
         }
 
         private void ShowPanelChild(UIElement target)
         {
-            LyricsView.Visibility = ReferenceEquals(target, LyricsView) ? Visibility.Visible : Visibility.Collapsed;
-            QueueListPage.Visibility = ReferenceEquals(target, QueueListPage) ? Visibility.Visible : Visibility.Collapsed;
+            _lyricsView.Visibility = ReferenceEquals(target, _lyricsView) ? Visibility.Visible : Visibility.Collapsed;
+            _queueListPage.Visibility = ReferenceEquals(target, _queueListPage) ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private bool ShouldShowPanel(FullscreenWindowViewModel vm) => vm.ActivePanel switch
         {
-            FullscreenPlayerPanel.Lyrics => LyricsView.HasLyrics && LyricsView.HasSyncedLyrics,
+            FullscreenPlayerPanel.Lyrics => _lyricsViewModel.HasLyrics && _lyricsViewModel.HasSyncedLyrics,
             FullscreenPlayerPanel.Queue => true,
             _ => false
         };
 
         private UIElement ResolvePanelChild(FullscreenWindowViewModel vm) => vm.ActivePanel switch
         {
-            FullscreenPlayerPanel.Queue => QueueListPage,
-            _ => LyricsView,
+            FullscreenPlayerPanel.Queue => _queueListPage,
+            _ => _lyricsView,
         };
 
 
@@ -251,8 +255,8 @@ namespace MusicWrap.UI.Shell.Windows
                 vm.PropertyChanged += OnViewmodelPropertyChanged;
             }
 
-            LyricsView.LyricsStateChanged -= LyricsControl_LyricsStateChanged;
-            LyricsView.LyricsStateChanged += LyricsControl_LyricsStateChanged;
+            _lyricsViewModel.PropertyChanged -= OnLyricsViewModelPropertyChanged;
+            _lyricsViewModel.PropertyChanged += OnLyricsViewModelPropertyChanged;
 
             ApplyPanelState(animate: false);
             ApplyProgress();
@@ -271,7 +275,7 @@ namespace MusicWrap.UI.Shell.Windows
             PreviewMouseMove -= OnPreviewMouseMove;
             MouseLeave -= OnMouseLeave;
 
-            LyricsView.LyricsStateChanged -= LyricsControl_LyricsStateChanged;
+            _lyricsViewModel.PropertyChanged -= OnLyricsViewModelPropertyChanged;
         }
         private void OnPlayerViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
@@ -290,7 +294,13 @@ namespace MusicWrap.UI.Shell.Windows
             SpectrumVisualizer.Height = 100 / dpi.DpiScaleY;
         }
 
-        private void LyricsControl_LyricsStateChanged(object? sender, LyricsStateChangedEventArgs e) => ApplyPanelState(animate: true);
+        private void OnLyricsViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName is nameof(LyricsViewModel.HasLyrics) or nameof(LyricsViewModel.HasSyncedLyrics))
+            {
+                ApplyPanelState(animate: true);
+            }
+        }
 
         private void VolumeButton_Click(object sender, RoutedEventArgs e)
         {

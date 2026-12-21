@@ -19,9 +19,6 @@ using System.Windows.Threading;
 
 namespace MusicWrap.UI.Features.Lyrics.View
 {
-    /// <summary>
-    /// Lógica de interacción para LyricsLineView.xaml
-    /// </summary>
     public partial class LyricsLineView : UserControl
     {
         private const double DimWordOpacity = 0.25;
@@ -141,7 +138,7 @@ namespace MusicWrap.UI.Features.Lyrics.View
 
         private void RenderCurrentLine(bool animate)
         {
-            //Debug.WriteLine($"[LyricsLineView] ActiveIndex changed to {_viewModel.ActiveIndex}");
+            //Debug.WriteLine($"[LyricsLineView] ActiveIndex changed to {_viewModel.ActiveIndex}, ActiveWordIndex: {_viewModel.ActiveWordIndex}, Animated: {animate}, Version: {_renderVersion}");
 
             LyricsLine? line = GetActiveLine();
             int version = ++_renderVersion;

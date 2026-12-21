@@ -14,7 +14,7 @@
         <ImageBrush
             ImageSource="{Binding CurrentTrackImagePath, Converter={StaticResource PathToImageConverter}, ConverterParameter=blur:1080}"
             Stretch="UniformToFill"
-            AlignmentX="Right"
+            AlignmentX="Left"
             AlignmentY="Center" />
     </UserControl.Background>
     <DockPanel

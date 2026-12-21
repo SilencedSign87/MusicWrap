@@ -17,7 +17,7 @@ namespace MusicWrap.UI.Features.Lyrics.Viewmodel
     public partial class LyricsViewModel : ObservableObject, IRecipient<TrackLyricsChangedMessage>, IDisposable
     {
         private int _activeConsumers;
-        private bool _subscribed;
+        private bool _syncSubscribed;
         private bool _disposed;
 
         private readonly LyricsProviderService _provider;
@@ -74,9 +74,12 @@ namespace MusicWrap.UI.Features.Lyrics.Viewmodel
 
             _scheduler = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
             _scheduler.Tick += OnSchedulerTick;
+            _player.TrackChanged += OnTrackChanged;
 
             _messenger.Register<TrackLyricsChangedMessage>(this);
+            _=LoadAsync();
         }
+
         public void Receive(TrackLyricsChangedMessage message)
         {
             if (_disposed) return;
@@ -86,8 +89,15 @@ namespace MusicWrap.UI.Features.Lyrics.Viewmodel
             {
                 if (_disposed || message.TrackId != _player.CurrentTrackId) return;
 
-                _provider.Invalidate();
-                _ = LoadAsync();
+                if (message.ChangeType is LyricsChangeType.EntryAdded or LyricsChangeType.EntryUpdated or LyricsChangeType.EntryRemoved)
+                {
+                    RefreshAvailableLyrics();
+                }
+                else if (message.ChangeType is LyricsChangeType.Reload)
+                {
+                    _provider.Invalidate();
+                    _ = LoadAsync();
+                }
             });
         }
         public void Activate()
@@ -95,7 +105,7 @@ namespace MusicWrap.UI.Features.Lyrics.Viewmodel
             if (_disposed) return;
             if (++_activeConsumers > 1) return;
 
-            Subscribe();
+            SubscribeSync();
             _ = LoadAsync();
         }
 
@@ -104,26 +114,24 @@ namespace MusicWrap.UI.Features.Lyrics.Viewmodel
             if (_disposed || _activeConsumers == 0) return;
             if (--_activeConsumers > 0) return;
 
-            Unsubscribe();
+            UnsubscribeSync();
             _scheduler.Stop();
             _loadVersion++;
         }
-        private void Subscribe()
+        private void SubscribeSync()
         {
-            if (_subscribed) return;
-            _subscribed = true;
+            if (_syncSubscribed) return;
+            _syncSubscribed = true;
             _player.PositionChanged += OnPositionChanged;
-            _player.TrackChanged += OnTrackChanged;
             _player.PlaybackStateChanged += OnPlaybackStateChanged;
             SyncBaseline();
         }
 
-        private void Unsubscribe()
+        private void UnsubscribeSync()
         {
-            if (!_subscribed) return;
-            _subscribed = false;
+            if (!_syncSubscribed) return;
+            _syncSubscribed = false;
             _player.PositionChanged -= OnPositionChanged;
-            _player.TrackChanged -= OnTrackChanged;
             _player.PlaybackStateChanged -= OnPlaybackStateChanged;
         }
         public void SeekToIndex(int index)
@@ -157,17 +165,21 @@ namespace MusicWrap.UI.Features.Lyrics.Viewmodel
         #endregion
 
         #region Internal
-
+        private void RefreshAvailableLyrics()
+        {
+            var available = _provider.LoadLyricsByTrackId(_player.CurrentTrackId);
+            AvailableLyrics = [.. available];
+        }
         private async Task LoadAsync()
         {
-            if (_disposed || _activeConsumers == 0) return;
+            if (_disposed) return;
 
             var version = ++_loadVersion;
             var result = await _provider.GetCurrentAsync();
 
             _dispatcher.Invoke(() =>
             {
-                if (version != _loadVersion || _disposed || _activeConsumers == 0) return;
+                if (version != _loadVersion || _disposed) return;
 
                 Apply(result);
             });
@@ -283,10 +295,11 @@ namespace MusicWrap.UI.Features.Lyrics.Viewmodel
         private void ScheduleNext()
         {
             _scheduler.Stop();
-            if (!HasSyncedLyrics || !_isPlaying || Lyrics == null || Lyrics.Lines.Count == 0) return;
+            
+            if (_activeConsumers == 0 || !HasSyncedLyrics || !_isPlaying || Lyrics == null || Lyrics.Lines.Count == 0) return;
+
             var now = PredictedPosition();
-            //int nextIdx = ActiveIndex + 1;
-            //if (nextIdx < Lyrics.Lines.Count && Lyrics.Lines[nextIdx].Timestamp.TotalSeconds <= now)
+            
             UpdateActiveState();
 
             double? nextAt = null;
@@ -340,7 +353,8 @@ namespace MusicWrap.UI.Features.Lyrics.Viewmodel
             _disposed = true;
             
             _messenger.UnregisterAll(this);
-            Unsubscribe();
+            _player.TrackChanged -= OnTrackChanged;
+            UnsubscribeSync();
             _scheduler.Stop();
             _scheduler.Tick -= OnSchedulerTick;
         }

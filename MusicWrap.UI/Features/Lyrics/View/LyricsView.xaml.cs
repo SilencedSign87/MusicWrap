@@ -17,7 +17,6 @@ namespace MusicWrap.UI.Features.Lyrics.View
 {
     public partial class LyricsView : UserControl
     {
-        private Window? _hostWindow;
         private bool _isActive;
 
         private int _lastActiveIndex = int.MinValue;
@@ -25,9 +24,6 @@ namespace MusicWrap.UI.Features.Lyrics.View
         private bool _followLyrics = true;
         private readonly LyricsViewModel _viewModel;
 
-        public bool HasLyrics => _viewModel?.HasLyrics ?? false;
-        public bool HasSyncedLyrics => _viewModel?.HasSyncedLyrics ?? false;
-        public event EventHandler<LyricsStateChangedEventArgs>? LyricsStateChanged;
 
         private bool _hasBeenShown;
 
@@ -123,15 +119,10 @@ namespace MusicWrap.UI.Features.Lyrics.View
 
         private void OnLoaded(object sender, RoutedEventArgs e)
         {
-            _viewModel.PropertyChanged += OnViewmodelPropertyChanged;
-            _hostWindow = Window.GetWindow(this);
+            //Debug.WriteLine($"[LyricsView #{System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(this):X8}] OnLoaded");
 
-            _hostWindow = Window.GetWindow(this);
-            if (_hostWindow is not null)
-            {
-                _hostWindow.IsVisibleChanged -= OnHostWindowIsVisibleChanged;
-                _hostWindow.IsVisibleChanged += OnHostWindowIsVisibleChanged;
-            }
+            _viewModel.PropertyChanged -= OnViewmodelPropertyChanged;
+            _viewModel.PropertyChanged += OnViewmodelPropertyChanged;
 
             UpdateActivation();
 
@@ -142,35 +133,29 @@ namespace MusicWrap.UI.Features.Lyrics.View
             _viewModel.PropertyChanged -=
                 OnViewmodelPropertyChanged;
 
-            _hostWindow?.IsVisibleChanged -= OnHostWindowIsVisibleChanged;
-            _hostWindow = null;
-
             SetActive(false);
 
         }
 
-        private void OnHostWindowIsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e) => UpdateActivation();
-        private void UpdateActivation() => SetActive(_hostWindow is { IsVisible: true });
+        private void UpdateActivation() => SetActive(IsVisible);
 
         private void OnViewmodelPropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
             switch (e.PropertyName)
             {
                 case nameof(LyricsViewModel.ActiveIndex):
+                    if (!IsVisible) break;
                     OnActiveIndexChanged();
                     break;
                 case nameof(LyricsViewModel.ActiveWordIndex):
+                    if (!IsVisible) break;
                     UpdateActiveWordBrushes();
                     break;
                 case nameof(LyricsViewModel.Lyrics):
                     OnLyricsChanged();
-                    RaiseLyricsStateChanged();
-                    break;
-                case nameof(LyricsViewModel.HasLyrics):
-                case nameof(LyricsViewModel.HasSyncedLyrics):
-                    RaiseLyricsStateChanged();
                     break;
                 case nameof(LyricsViewModel.AvailableLyrics):
+                    if (!IsVisible) break;
                     RefreshVariantsCombobox();
                     break;
             }
@@ -188,13 +173,10 @@ namespace MusicWrap.UI.Features.Lyrics.View
             }));
         }
 
-        private void RaiseLyricsStateChanged()
-        {
-            LyricsStateChanged?.Invoke(this, new LyricsStateChangedEventArgs(HasLyrics, HasSyncedLyrics, _viewModel?.Lyrics));
-        }
         private void OnActiveIndexChanged()
         {
-            //Debug.WriteLine($"[LyricsView] ActiveIndex changed to {_viewModel.ActiveIndex}");
+            //Debug.WriteLine($"[LyricsView #{System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(this):X8} win='{Window.GetWindow(this)?.Title}' visible={IsVisible} ActiveIndex changed to {_viewModel.ActiveIndex}");
+
             int newIndex = _viewModel.ActiveIndex;
             int oldIndex = _lastActiveIndex;
             _lastActiveIndex = newIndex;
@@ -221,6 +203,7 @@ namespace MusicWrap.UI.Features.Lyrics.View
         private void OnLyricsChanged()
         {
             _followLyrics = true;
+            if(!IsVisible) return;
             LyricsScrollViewer.ScrollToVerticalOffset(0);
 
             Dispatcher.BeginInvoke(
@@ -291,13 +274,6 @@ namespace MusicWrap.UI.Features.Lyrics.View
         #region Rendering
         private void SyncWordBrushes(Brush source)
         {
-            //_activeBrush?.BeginAnimation(Brush.OpacityProperty, null);
-
-            //_dimBrush = Foreground?.Clone();
-            //_dimBrush?.Opacity = DimWordOpacity;
-
-            //_activeBrush = Foreground?.Clone();
-            //_activeBrush?.Opacity = 1.0;
             var color = (source as SolidColorBrush)?.Color ?? Colors.White;
             _dimBrush = new SolidColorBrush(color) { Opacity = DimWordOpacity };
             _activeBrush = new SolidColorBrush(color) { Opacity = 1.0 };
@@ -598,6 +574,7 @@ namespace MusicWrap.UI.Features.Lyrics.View
 
         private void LyricsViewRoot_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
         {
+            UpdateActivation();
             if (!IsVisible) return;
 
             var animate = _hasBeenShown;
@@ -627,18 +604,5 @@ namespace MusicWrap.UI.Features.Lyrics.View
     {
         Top,
         Center
-    }
-    public class LyricsStateChangedEventArgs : EventArgs
-    {
-        public bool HasLyrics { get; }
-        public bool HasSyncedLyrics { get; }
-        public ParsedLyrics? Lyrics { get; }
-
-        public LyricsStateChangedEventArgs(bool hasLyrics, bool hasSyncedLyrics, ParsedLyrics? lyrics)
-        {
-            HasLyrics = hasLyrics;
-            HasSyncedLyrics = hasSyncedLyrics;
-            Lyrics = lyrics;
-        }
     }
 }

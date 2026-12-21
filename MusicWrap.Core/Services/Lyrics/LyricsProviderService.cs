@@ -289,6 +289,17 @@ namespace MusicWrap.Core.Services.Lyrics
         {
             if (trackIds.Count == 0 || edits.Count == 0) return false;
 
+            var affectedTrackIds = trackIds
+                .Concat(edits.SelectMany(edit => edit.Sources.Select(source => source.TrackId)))
+                .Distinct()
+                .ToList();
+
+            var selectedBefore = affectedTrackIds.ToDictionary(
+                id => id,
+                id => GetSelectedLyrics(id)?.Id);
+
+            var affected = new List<AffectedEntry>();
+
             bool anyChange = false;
 
             foreach (var edit in edits)
@@ -296,9 +307,14 @@ namespace MusicWrap.Core.Services.Lyrics
                 if (edit.Delete)
                 {
                     foreach (var source in edit.Sources)
-                        if (await DeleteEntryAsync(source, ct))
+                    {
+                        if (await DeleteEntryAsync(source, ct) is { } deleted)
+                        {
+                            affected.Add(deleted);
                             anyChange = true;
+                        }
 
+                    }
                     continue;
                 }
 
@@ -306,27 +322,62 @@ namespace MusicWrap.Core.Services.Lyrics
                 {
                     // new entry
                     foreach (var trackId in trackIds)
-                        if (await InsertEntryAsync(trackId, edit, ct))
+                        if (await InsertEntryAsync(trackId, edit, ct) is { } inserted)
+                        {
+                            affected.Add(inserted);
                             anyChange = true;
+                        }
                     continue;
                 }
 
                 // existing entry
                 foreach (var source in edit.Sources)
-                    if (await UpdateEntryAsync(source, edit, ct))
+                {
+
+                    if (await UpdateEntryAsync(source, edit, ct) is { } updated)
+                    {
+                        affected.Add(updated);
                         anyChange = true;
+                    }
+                }
             }
 
             if (!anyChange) return false;
 
             _saveCoordinator.Enqueue(SaveKind.Lyrics);
-            Invalidate();
 
-            foreach (var trackId in trackIds)
-                _messenger.Send(new TrackLyricsChangedMessage(trackId, LyricsChangeType.Reload));
+            var messages = new List<TrackLyricsChangedMessage>();
+            var invalidateCache = false;
+
+            foreach (var trackId in affected.Select(a => a.TrackId).Distinct())
+            {
+                var trackAffected = affected.Where(a => a.TrackId == trackId).ToList();
+                var before = selectedBefore.TryGetValue(trackId, out var selectedBeforeId) ? selectedBeforeId : null;
+                var after = GetSelectedLyrics(trackId)?.Id;
+
+                bool reload = before != after
+                    || trackAffected.Any(a => a.LyricsId == before)
+                    || trackAffected.Any(a => a.IsEmbedded);
+                if (reload)
+                {
+                    messages.Add(new TrackLyricsChangedMessage(trackId, LyricsChangeType.Reload));
+                    if (trackId == _cachedTrackId)
+                        invalidateCache = true;
+                }
+                else
+                {
+                    foreach (var kind in trackAffected.Select(a => a.Kind).Distinct())
+                        messages.Add(new TrackLyricsChangedMessage(trackId, kind));
+                }
+            }
+
+            if (invalidateCache)
+                Invalidate();
+
+            foreach (var message in messages)
+                _messenger.Send(message);
 
             return true;
-
         }
 
         public LyricsSearchQuery? BuildWebSearchForTrackIds(IReadOnlyList<int> trackIds)
@@ -355,6 +406,12 @@ namespace MusicWrap.Core.Services.Lyrics
         }
 
         #region Internal
+
+        private sealed record AffectedEntry(
+        int TrackId,
+        int LyricsId,
+        LyricsChangeType Kind,
+        bool IsEmbedded);
 
         private bool IsCacheHit(int id, string path, long ticks) =>
             id == _cachedTrackId && path == _cachedPath && ticks == _cachedTicks;
@@ -395,14 +452,14 @@ namespace MusicWrap.Core.Services.Lyrics
             return LyricsParser.Parse(raw, source);
         }
 
-        private async Task<bool> InsertEntryAsync(int trackId, LyricsEdit edit, CancellationToken ct)
+        private async Task<AffectedEntry?> InsertEntryAsync(int trackId, LyricsEdit edit, CancellationToken ct)
         {
             var track = _library.GetTrackById(trackId);
-            if (track is null || string.IsNullOrWhiteSpace(track.Path)) return false;
+            if (track is null || string.IsNullOrWhiteSpace(track.Path)) return null;
 
             if (edit.Origin == LyricsOrigin.Embedded &&
                 !await TryEmbedAsync(track, edit.RawLyrics, ct))
-                return false;
+                return null;
 
             var model = new lyricsModel
             {
@@ -420,33 +477,38 @@ namespace MusicWrap.Core.Services.Lyrics
             if (!_lyricsLibrary.TrackSelectedLyrics.ContainsKey(trackId))
                 _lyricsLibrary.TrackSelectedLyrics[trackId] = model.Id;
 
-            return true;
+            return new AffectedEntry(trackId, model.Id, LyricsChangeType.EntryAdded, model.Origin == LyricsOrigin.Embedded);
         }
 
-        private async Task<bool> UpdateEntryAsync(LyricsRef source, LyricsEdit edit, CancellationToken ct)
+        private async Task<AffectedEntry?> UpdateEntryAsync(LyricsRef source, LyricsEdit edit, CancellationToken ct)
         {
             var model = _lyricsLibrary.Lyrics.FirstOrDefault(l => l.Id == source.LyricsId && l.TrackId == source.TrackId);
-            if (model is null) return false;
+            if (model is null) return null;
+
+            bool wasEmbedded = model.Origin == LyricsOrigin.Embedded;
 
             var track = _library.GetTrackById(source.TrackId);
-            if (track is null || string.IsNullOrWhiteSpace(track.Path)) return false;
+            if (track is null || string.IsNullOrWhiteSpace(track.Path)) return null;
 
             if (edit.Origin == LyricsOrigin.Embedded &&
                 !await TryEmbedAsync(track, edit.RawLyrics, ct))
-                return false;
+                return null;
 
             model.Tag = edit.Tag;
             model.Origin = edit.Origin;
             model.Provider = edit.Origin == LyricsOrigin.Embedded ? track.Path : edit.Provider ?? string.Empty;
             model.Type = ResolveType(edit.RawLyrics, model.Type);
             model.LyricsText = edit.Origin == LyricsOrigin.Manual ? edit.RawLyrics : null;
-            return true;
+
+            return new AffectedEntry(source.TrackId, source.LyricsId, LyricsChangeType.EntryUpdated, wasEmbedded);
         }
 
-        private async Task<bool> DeleteEntryAsync(LyricsRef source, CancellationToken ct)
+        private async Task<AffectedEntry?> DeleteEntryAsync(LyricsRef source, CancellationToken ct)
         {
             var model = _lyricsLibrary.Lyrics.FirstOrDefault(l => l.Id == source.LyricsId && l.TrackId == source.TrackId);
-            if (model is null) return false;
+            if (model is null) return null;
+
+            bool wasEmbedded = model.Origin == LyricsOrigin.Embedded;
 
             if (model.Origin == LyricsOrigin.Embedded)
             {
@@ -457,7 +519,8 @@ namespace MusicWrap.Core.Services.Lyrics
             }
 
             _lyricsLibrary.Lyrics.Remove(model);
-            return true;
+
+            return new AffectedEntry(source.TrackId, source.LyricsId, LyricsChangeType.EntryRemoved, wasEmbedded);
         }
 
         private async Task<bool> TryEmbedAsync(Track track, string? rawLyrics, CancellationToken ct)
