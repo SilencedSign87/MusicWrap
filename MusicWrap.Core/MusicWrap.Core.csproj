@@ -14,7 +14,6 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="AngleSharp" Version="1.11.1" />
 		<PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
 		<PackageReference Include="ManagedBass" Version="4.0.2" />
 		<PackageReference Include="ManagedBass.Mix" Version="4.0.2" />
@@ -25,9 +24,9 @@
 		<PackageReference Include="NetVips" Version="3.2.0" />
 		<PackageReference Include="NetVips.Native" Version="8.18.8" />
 		<PackageReference Include="System.Threading.RateLimiting" Version="11.0.1" />
-		<PackageReference Include="YamlDotNet" Version="18.1.1" />
+		<PackageReference Include="YamlDotNet" Version="18.1.2" />
 		<PackageReference Include="YoutubeExplode" Version="6.6.4" />
-		<PackageReference Include="YouTubeMusicAPI" Version="3.1.0" />
+		<PackageReference Include="YouTubeMusicAPI" Version="3.1.1" />
 		<PackageReference Include="TagLibSharp" Version="2.3.0" />
 	</ItemGroup>
 

@@ -1,8 +1,6 @@
-﻿using AngleSharp.Io;
-using CommunityToolkit.Mvvm.Messaging;
+﻿using CommunityToolkit.Mvvm.Messaging;
 using MusicWrap.Core.Messages;
 using MusicWrap.Core.Services.Contracts;
-using MusicWrap.Core.Services.Images;
 using MusicWrap.Core.Services.Library;
 using MusicWrap.Data.Playlist.Models;
 
