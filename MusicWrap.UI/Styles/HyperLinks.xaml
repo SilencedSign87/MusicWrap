@@ -2,12 +2,12 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Style x:Key="TrackInfoHyperlink" TargetType="Hyperlink">
         <Setter Property="TextDecorations" Value="None"/>
-        <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+        <Setter Property="Foreground" Value="{StaticResource AccentTextFillColorPrimaryBrush}"/>
         <Setter Property="BaselineAlignment" Value="Baseline"/>
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
                 <Setter Property="TextDecorations" Value="Underline"/>
-                <Setter Property="Foreground" Value="{StaticResource AccentBrush100}"/>
+                <Setter Property="Foreground" Value="{StaticResource AccentTextFillColorSecondaryBrush}"/>
             </Trigger>
         </Style.Triggers>
     </Style>

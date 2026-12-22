@@ -34,7 +34,7 @@
             <Setter Property="CornerRadius" Value="4" />
         </Style>
         <Style TargetType="TextBlock" x:Key="StatsCardTitle">
-            <Setter Property="Foreground" Value="{DynamicResource AccentTextPrimaryBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
             <Setter Property="FontSize" Value="12" />
             <Setter Property="Margin" Value="0,0,0,4" />
         </Style>

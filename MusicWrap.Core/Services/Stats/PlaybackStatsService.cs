@@ -292,11 +292,15 @@ namespace MusicWrap.Core.Services.Stats
 
             return new TopPlayedResult(
                     TopTracks: topTrackResult,
-                    TopAlbums: topAlbumResult.Count > pageSize*2 ? topAlbumResult[..(pageSize * 2)] : topAlbumResult,
-                    TopArtists: topArtistResult.Count > pageSize*2 ? topArtistResult[..(pageSize * 2)]: topArtistResult
+                    TopAlbums: topAlbumResult.Count > pageSize * 2 ? topAlbumResult[..(pageSize * 2)] : topAlbumResult,
+                    TopArtists: topArtistResult.Count > pageSize * 2 ? topArtistResult[..(pageSize * 2)] : topArtistResult
                 );
         }
 
+        public async Task GetListeningHeatMap(DateTime since, DateTime until)
+        {
+            
+        }
     }
     public sealed record PLaybackStatsResponse<T>(
         T Data,
@@ -356,4 +360,16 @@ namespace MusicWrap.Core.Services.Stats
             NewGenresPlayed: 0
         );
     }
+
+    public sealed record HeatMapData(
+        string XName,
+        string YName,
+        IReadOnlyList<IReadOnlyList<HeatMapPoint>> Data
+    );
+
+    public sealed record HeatMapPoint(
+        string label,
+        int Seconds,
+        int PlayCound
+    );
 }

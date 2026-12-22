@@ -17,8 +17,8 @@ namespace MusicWrap.UI.Features.Playback.Views
     /// </summary>
     public partial class NowPlayingPage : UserControl
     {
-        private const double MinInfoWidth = 200;
-        private const double MinInfoHeight = 300;
+        private const double MinInfoWidth = 350;
+        private const double MinInfoHeight = 350;
         private const double DefaultAspectRatio = 1.0;
 
         private double _artworkAspectRatio = DefaultAspectRatio;

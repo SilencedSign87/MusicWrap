@@ -36,21 +36,11 @@
                         BorderThickness="1"
                         BorderBrush="Transparent"
                         >
-                        <Border.Style>
-                            <Style TargetType="Border">
-                                <Setter Property="Cursor" Value="Hand"/>
-                                <Style.Triggers>
-                                    <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}"/>
-                                    </Trigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Border.Style>
                         <controls:HiddenPanel>
                             <Border 
                                 VerticalAlignment="Stretch" 
                                 HorizontalAlignment="Stretch" 
-                                BorderBrush="{DynamicResource AccentBrush100}"
+                                BorderBrush="{DynamicResource AccentFillColorDefaultBrush}"
                                 Background="{DynamicResource TintOnText}"
                                 BorderThickness="4" 
                                 CornerRadius="4" 

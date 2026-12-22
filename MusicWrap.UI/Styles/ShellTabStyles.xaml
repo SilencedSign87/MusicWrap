@@ -76,7 +76,7 @@
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
                             <Setter TargetName="ContentSite" Property="Opacity" Value="1"/>
-                            <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource AccentBrush100}" />
+                            <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
                             <Setter TargetName="Root" Property="Background" Value="{DynamicResource BackgroundControlPressed}"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">

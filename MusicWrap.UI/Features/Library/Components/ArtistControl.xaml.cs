@@ -1,18 +1,9 @@
-﻿using Microsoft.Extensions.DependencyInjection;
-using MusicWrap.Core.Services.Library;
-using MusicWrap.UI.Shared.Services;
-using System;
-using System.Collections.Generic;
-using System.Text;
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
+using Microsoft.Extensions.DependencyInjection;
+using MusicWrap.Core.Services.Library;
+using MusicWrap.Core.Services.Playback;
+using MusicWrap.UI.Shared.Services;
 
 namespace MusicWrap.UI.Features.Library.Components
 {
@@ -23,11 +14,13 @@ namespace MusicWrap.UI.Features.Library.Components
     {
         private readonly ContextMenuFactory _menuFactory;
         private readonly ILibraryService _libraryService;
+        private readonly MusicPlayerService _playerService;
         public ArtistControl()
         {
             InitializeComponent();
             _menuFactory = App.Services.GetRequiredService<ContextMenuFactory>();
             _libraryService = App.Services.GetRequiredService<ILibraryService>();
+            _playerService = App.Services.GetRequiredService<MusicPlayerService>();
 
             Loaded += OnLoaded;
             Unloaded += OnUnloaded;
@@ -49,6 +42,42 @@ namespace MusicWrap.UI.Features.Library.Components
                 () => trackIds,
                 ContextMenuType.Playback | ContextMenuType.AddToQueue
                 );
+        }
+
+        private void OnPlayClick(object sender, RoutedEventArgs e)
+        {
+            if (DataContext is not ArtistData data) return;
+            
+             if (HasTrackPlaying(data.Id))
+            {
+                _playerService.TogglePlayPause();
+            }
+            else
+            {
+                var tracks = _libraryService.GetTrackIdsForArtist(data.Id);
+                if (tracks == null || tracks.Count == 0) return;
+
+                _playerService.SetQueue(tracks);
+                _playerService.PlayIndex(0);
+            }
+
+            UpdatePlayPauseButtonState();
+            e.Handled = true;
+        }
+        
+        private void UpdatePlayPauseButtonState()
+        {
+            if (DataContext is not ArtistData data) return;
+            var hasTrackPlaying = HasTrackPlaying(data.Id);
+            PlayPauseButton.Icon = hasTrackPlaying && _playerService.IsPlaying ? "\xF8AE" : "\xF5B0";
+        }
+
+        private bool HasTrackPlaying(int artistId)
+        {
+            var currentTrackId = _playerService.CurrentTrackId;
+            var track = _libraryService.GetTrackById(currentTrackId);
+            if (track is null) return false;
+            return track.ArtistIds.Contains(artistId);
         }
     }
 

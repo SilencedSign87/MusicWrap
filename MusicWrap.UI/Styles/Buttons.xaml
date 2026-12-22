@@ -57,18 +57,19 @@
 
     <!-- Accent button -->
     <Style x:Key="AccentButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
-        <Setter Property="Background" Value="{DynamicResource AccentBackgroundControlDefault}" />
+        <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
         <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource TextOnAccentPrimaryBrush}"/>
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="true">
-                <Setter Property="Background" Value="{DynamicResource AccentBackgroundControlHover}"/>
+                <Setter Property="Background" Value="{DynamicResource AccentFillColorSecondaryBrush}"/>
             </Trigger>
             <Trigger Property="IsPressed" Value="true">
-                <Setter Property="Background" Value="{DynamicResource AccentBackgroundControlPressed}"/>
+                <Setter Property="Background" Value="{DynamicResource AccentFillColorTertiaryBrush}"/>
             </Trigger>
             <Trigger Property="IsEnabled" Value="false">
-                <Setter Property="Background" Value="{DynamicResource AccentBackgroundControlDisable}"/>
+                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush }" />
+                <Setter Property="Background" Value="{DynamicResource AccentFillColorDisabledBrush}"/>
             </Trigger>
         </Style.Triggers>
     </Style>
@@ -111,8 +112,7 @@
         <Setter Property="Padding" Value="0"/>
         <Setter Property="Margin" Value="0"/>
         <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="Opacity" Value="0.85"/>
-        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}"/>
         <Setter Property="HorizontalContentAlignment" Value="Left"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
         <Setter Property="Template">
@@ -145,8 +145,10 @@
         </Setter>
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Opacity" Value="1"/>
-                <Setter Property="Foreground" Value="{DynamicResource AccentBrush100}"/>
+                <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorSecondaryBrush}"/>
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+                <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorTertiaryBrush}" />
             </Trigger>
         </Style.Triggers>
     </Style>

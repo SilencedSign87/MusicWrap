@@ -1,43 +1,104 @@
 ﻿<UserControl x:Class="MusicWrap.UI.Features.Library.Components.ArtistControl"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:local="clr-namespace:MusicWrap.UI.Features.Library.Components"
              xmlns:controls="clr-namespace:MusicWrap.UI.Controls"
              x:Name="ArtistControlRoot"
-             mc:Ignorable="d" 
+             mc:Ignorable="d"
              d:DesignHeight="150" d:DesignWidth="100"
              Width="100"
-             d:DataContext="{d:DesignInstance Type=local:ArtistData}"
-             >
+             d:DataContext="{d:DesignInstance Type=local:ArtistData}">
     <Grid
-        RowDefinitions="Auto,8,*"
-        >
+        RowDefinitions="Auto,8,*">
         <controls:SquarePanel
-            Grid.Row="0"
-            >
-            <Border 
-                CornerRadius="10000">
-                <Border.Background>
-                    <ImageBrush
-                        ImageSource="{Binding Image, Converter={StaticResource PathToImageConverter}, ConverterParameter=medium:100}"
-                        AlignmentX="Center"
-                        AlignmentY="Center"
-                        Stretch="UniformToFill" />
-                </Border.Background>
-            </Border>
+            Grid.Row="0">
+            <Grid>
+                <Border
+                    CornerRadius="10000">
+                    <Border.Background>
+                        <ImageBrush
+                            ImageSource="{Binding Image, Converter={StaticResource PathToImageConverter}, ConverterParameter=medium:100}"
+                            AlignmentX="Center"
+                            AlignmentY="Center"
+                            Stretch="UniformToFill" />
+                    </Border.Background>
+                </Border>
+                <controls:HiddenPanel>
+                    <controls:AppButton
+                        x:Name="PlayPauseButton"
+                        Click="OnPlayClick"
+                        Width="32"
+                        Height="32"
+                        Icon="&#xF5B0;"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Bottom"
+                        Margin="4"
+                        >
+                        <controls:AppButton.Style>
+                            <Style TargetType="controls:AppButton" BasedOn="{StaticResource CircleButton}">
+                                <Setter Property="Padding" Value="0"/>
+                                <Setter Property="Background" Value="{DynamicResource BackgroundFloating}"/>
+                                <Setter Property="BorderThickness" Value="1"/>
+                                <Setter Property="BorderBrush" Value="{DynamicResource StrokeFloating}"/>
+                                <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
+                                <Setter Property="RenderTransform">
+                                    <Setter.Value>
+                                        <ScaleTransform ScaleX="1" ScaleY="1"/>
+                                    </Setter.Value>
+                                </Setter>
+
+                                <Style.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Trigger.EnterActions>
+                                            <BeginStoryboard>
+                                                <Storyboard>
+                                                    <DoubleAnimation
+                                                        Storyboard.TargetProperty="RenderTransform.ScaleX"
+                                                        To="1.1"
+                                                        Duration="0:0:0.2"/>
+
+                                                    <DoubleAnimation
+                                                        Storyboard.TargetProperty="RenderTransform.ScaleY"
+                                                        To="1.1"
+                                                        Duration="0:0:0.2"/>
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </Trigger.EnterActions>
+
+                                        <Trigger.ExitActions>
+                                            <BeginStoryboard>
+                                                <Storyboard>
+                                                    <DoubleAnimation
+                                                        Storyboard.TargetProperty="RenderTransform.ScaleX"
+                                                        To="1"
+                                                        Duration="0:0:0.2"/>
+
+                                                    <DoubleAnimation
+                                                        Storyboard.TargetProperty="RenderTransform.ScaleY"
+                                                        To="1"
+                                                        Duration="0:0:0.2"/>
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </Trigger.ExitActions>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </controls:AppButton.Style>
+                    </controls:AppButton>
+                </controls:HiddenPanel>
+            </Grid>
         </controls:SquarePanel>
-        <Border 
+        <Border
             Grid.Row="2">
-            <TextBlock 
-                Text="{Binding Name}" 
+            <TextBlock
+                Text="{Binding Name}"
                 TextAlignment="Center"
                 TextWrapping="NoWrap"
                 TextTrimming="CharacterEllipsis"
-                FontSize="12" 
-                FontWeight="SemiBold"
-                />
+                FontSize="12"
+                FontWeight="SemiBold" />
         </Border>
     </Grid>
 </UserControl>
