@@ -69,7 +69,7 @@
                                     Height="1"
                                     Width="24"
                                     CornerRadius="1"
-                                    Background="{DynamicResource AccentBrush100}"
+                                    Background="{DynamicResource AccentFillColorDefaultBrush}"
                                     Opacity="0"
                                     HorizontalAlignment="Center"
                                     VerticalAlignment="Bottom"
@@ -95,7 +95,7 @@
                         <Trigger Property="IsSelected" Value="True">
                             <Setter TargetName="ContentSite" Property="Opacity" Value="1"/>
                             <Setter TargetName="SelectionIndicator" Property="Opacity" Value="1"/>
-                            <Setter Property="Foreground" Value="{DynamicResource AccentBrush100}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource AccentFillColorDefaultBrush}"/>
                         </Trigger>
 
                         <MultiTrigger>

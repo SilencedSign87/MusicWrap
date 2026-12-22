@@ -55,8 +55,8 @@
                                  Value="{Binding Progress}"
                                  IsIndeterminate="{Binding IsIndeterminate}"
                                  Visibility="{Binding Status, Converter={x:Null}}"
-                                 Foreground="{StaticResource AccentBrush100}"
-                                 Background="{StaticResource BackgroundControlDefault}"
+                                 Foreground="{DynamicResource AccentFillColorDefaultBrush}"
+                                 Background="Transparent"
                                  BorderThickness="0"
                                  >
                         <ProgressBar.ToolTip>

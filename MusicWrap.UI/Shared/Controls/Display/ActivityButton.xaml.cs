@@ -81,7 +81,7 @@ namespace MusicWrap.UI.Controls
                 IdleIcon.Visibility = Visibility.Collapsed;
                 CompletedOverlay.Visibility = Visibility.Collapsed;
                 RunningBadge.Visibility = Visibility.Visible;
-                CountText.Text = running > 99 ? "99+" : running.ToString();
+                //CountText.Text = running > 99 ? "99+" : running.ToString();
             }
             else if (total > 0)
             {

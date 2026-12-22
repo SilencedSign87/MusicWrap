@@ -15,18 +15,17 @@
              >
     <UserControl.Style>
         <Style TargetType="UserControl">
-            <Setter Property="BorderThickness" Value="0,1,0,0"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource StrokeSurface}"/>
+            <Setter Property="BorderThickness" Value="0,0,0,0"/>
             <Setter Property="Background">
                 <Setter.Value>
-                    <SolidColorBrush Color="{Binding CurrentTrackDominantColorHex}" Opacity="0.2"/>
+                    <SolidColorBrush Color="{Binding CurrentTrackDominantColorHex}" Opacity="0.4"/>
                 </Setter.Value>
             </Setter>
         </Style>
     </UserControl.Style>
     <UserControl.Resources>
         <Style x:Key="PlayerButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
-            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="Foreground" Value="{Binding ElementName=RootPlayerPage, Path=Foreground}"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
@@ -53,9 +52,12 @@
                                 >
                         <TextBlock FontFamily="Segoe Fluent Icons" Text="&#xe892;" FontSize="14"/>
                     </Button>
-                    <ToggleButton x:Name="PlayButton" 
-                                  Padding="0" Width="40" Height="40" 
-                                  IsChecked="{Binding IsPlaying}"
+                    <ToggleButton 
+                        x:Name="PlayButton" 
+                        Padding="0" 
+                        Width="40" Height="40" 
+                        IsChecked="{Binding IsPlaying}"
+                        Foreground="{Binding ElementName=RootPlayerPage, Path=Foreground}"
                                 >
                         <ToggleButton.Style>
                             <Style TargetType="ToggleButton" BasedOn="{StaticResource SubtleToggleButtonStyle}">
@@ -164,6 +166,7 @@
                         >
                         <ToggleButton.Style>
                             <Style TargetType="ToggleButton" BasedOn="{StaticResource SubtleToggleButtonStyle}">
+                                <Setter Property="Foreground" Value="{Binding ElementName=RootPlayerPage, Path=Foreground}"/>
                                 <Setter Property="Padding" Value="0"/>
                                 <Setter Property="ToolTip" Value="Shuffle disabled"/>
                                 <Setter Property="Content">

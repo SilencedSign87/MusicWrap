@@ -35,8 +35,6 @@
                 </Border>
                 <!-- Badge (pending count) -->
                 <Border x:Name="RunningBadge"
-                        BorderBrush="#FFB900"
-                        BorderThickness="2"
                         Background="Transparent"
                         CornerRadius="10"
                         Width="20" Height="20"
@@ -44,13 +42,12 @@
                         VerticalAlignment="Center"
                         Margin="0,2,2,0"
                         Visibility="Collapsed">
-                    <TextBlock x:Name="CountText"
-                               Text="0"
-                               FontSize="10"
-                               FontWeight="Bold"
-                               Foreground="#FFB900"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center"/>
+                    <local:ProgressRing
+                        IsIndeterminate="True"
+                        Width="20" Height="20"
+                        Foreground="White"
+                        StrokeThickness="12"
+                        />
                 </Border>
             </Grid>
         </Button>
@@ -58,10 +55,9 @@
         <Popup x:Name="PART_Popup"
                PlacementTarget="{Binding ElementName=Root}"
                Placement="Bottom"
-               PopupAnimation="Slide"
                StaysOpen="False"
                AllowsTransparency="True"
-               Width="400"
+               Width="350"
                MinHeight="120"
                MaxHeight="500"
                >

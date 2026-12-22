@@ -41,7 +41,7 @@
             <Trigger Property="IsFocused" Value="True">
                 <Setter Property="Background" Value="{DynamicResource BackgroundControlPressed}"/>
                 <Setter Property="Foreground" Value="#ffffff"/>
-                <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush100}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource AccentTextFillColorSecondaryBrush}"/>
             </Trigger>
         </Style.Triggers>
     </Style>
@@ -90,7 +90,7 @@
                                     </Trigger>
                                     <DataTrigger Binding="{Binding IsKeyboardFocusWithin, RelativeSource={RelativeSource TemplatedParent}}" Value="True">
                                         <Setter Property="Background" Value="{DynamicResource BackgroundControlPressed}"/>
-                                        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush100}"/>
+                                        <Setter Property="BorderBrush" Value="{DynamicResource AccentTextFillColorSecondaryBrush}"/>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
@@ -149,13 +149,6 @@
                                         <Style TargetType="TextBlock">
                                             <Setter Property="Visibility" Value="Collapsed"/>
                                             <Style.Triggers>
-                                                <!--<MultiDataTrigger>
-                                                    <MultiDataTrigger.Conditions>
-                                                        <Condition Binding="{Binding Text, RelativeSource={RelativeSource TemplatedParent}}" Value=""/>
-                                                        <Condition Binding="{Binding IsKeyboardFocused, RelativeSource={RelativeSource TemplatedParent}}" Value="False"/>
-                                                    </MultiDataTrigger.Conditions>
-                                                    <Setter Property="Visibility" Value="Visible"/>
-                                                </MultiDataTrigger>-->
                                                 <DataTrigger Binding="{Binding Text, RelativeSource={RelativeSource TemplatedParent}}" Value="">
                                                     <Setter Property="Visibility" Value="Visible"/>
                                                 </DataTrigger>

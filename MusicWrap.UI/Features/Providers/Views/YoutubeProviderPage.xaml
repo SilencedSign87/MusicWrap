@@ -262,7 +262,7 @@
         <ProgressBar
             Height="4"
             BorderThickness="0"
-            Foreground="{StaticResource AccentBrush80}"
+            Foreground="{DynamicResource AccentFillColorDefaultBrush}"
             Background="#111111"
             Focusable="False"
             HorizontalAlignment="Stretch"

@@ -71,7 +71,7 @@
                     <ProgressBar 
                     Height="4" 
                     Margin="8,0" 
-                    Foreground="{StaticResource AccentBrush80}" 
+                    Foreground="{DynamicResource AccentFillColorDefaultBrush}" 
                     Background="#111111" 
                     BorderThickness="0"
                     Minimum="0"
