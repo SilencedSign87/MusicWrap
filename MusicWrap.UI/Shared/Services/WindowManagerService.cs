@@ -121,12 +121,7 @@ namespace MusicWrap.UI.Shared.Services
 
         public void LaunchIndexingWindow()
         {
-            var currentWindow = CurrentWindow;
-            if (currentWindow is null) return;
 
-            var IndexingWindow = _serviceProvider.GetRequiredService<IndexingWindow>();
-
-            WindowHelper.LauchFromParent(currentWindow, IndexingWindow, false);
 
         }
 

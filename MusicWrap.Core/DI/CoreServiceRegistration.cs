@@ -11,14 +11,12 @@ using MusicWrap.Core.Services.Library;
 using MusicWrap.Core.Services.Lyrics;
 using MusicWrap.Core.Services.Playback;
 using MusicWrap.Core.Services.Playlists;
-using MusicWrap.Core.Services.Providers.Youtube;
 using MusicWrap.Core.Services.Search;
 using MusicWrap.Core.Services.Stats;
 using MusicWrap.Core.Sources.Contracts;
 using MusicWrap.Core.Sources.Providers.Local;
 using MusicWrap.Core.Sources.Providers.Queue;
 using MusicWrap.Core.Sources.Providers.Runtime;
-using MusicWrap.Core.Sources.Providers.Youtube;
 using MusicWrap.Core.Threading;
 using MusicWrap.Data.Infrastructure;
 using MusicWrap.Data.Library;
@@ -79,12 +77,6 @@ namespace MusicWrap.Core.DI
             // Providers
             services.AddTransient<IQueueItemPlaybackResolver, QueueItemPlaybackResolver>();
             services.AddSingleton<ITrackSourceProvider, LocalTrackSourceProvider>();
-            services.AddTransient<IYoutubeResolutionService, YoutubeResolutionService>();
-            services.AddTransient<IYoutubeStagingService, YoutubeStagingService>();
-            services.AddTransient<IYoutubeSearchService, YoutubeSearchService>();
-            services.AddTransient<IYoutubeLibraryIndexingService, YoutubeLibraryIndexingService>();
-            services.AddTransient<IYoutubeIndexingWorkflowService, YoutubeIndexingWorkflowService>();
-            services.AddSingleton<ITrackSourceProvider, YoutubeSourceProvider>();
             services.AddSingleton<ITrackPlaybackResolver, TrackPlaybackResolver>();
             services.AddSingleton<IPlaylistService, PlaylistService>();
 

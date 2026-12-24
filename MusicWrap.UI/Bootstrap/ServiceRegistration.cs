@@ -68,8 +68,6 @@ public static class ServiceRegistration
         services.AddTransient<ServicePageViewModel>();
         services.AddTransient<SettingsIndexViewModel>();
         services.AddTransient<SettingsYoutubeViewModel>();
-        services.AddTransient<YoutubeProviderViewModel>();
-        services.AddSingleton<IndexingViewModel>();
         services.AddSingleton<QueueViewModel>();
         services.AddTransient<DeviceViewModel>();
         services.AddSingleton<PlayerViewModel>();
@@ -109,7 +107,6 @@ public static class ServiceRegistration
         services.AddTransient<AboutPage>();
         services.AddTransient<SettingsYoutubeProviderPage>();
 
-        services.AddTransient<IndexingWindow>();
         services.AddTransient<InformationWindow>();
         services.AddTransient<PlaylistManagerWindow>();
         services.AddTransient<QueueListPage>();

@@ -25,7 +25,6 @@
 		<PackageReference Include="NetVips.Native" Version="8.18.8" />
 		<PackageReference Include="System.Threading.RateLimiting" Version="11.0.1" />
 		<PackageReference Include="YamlDotNet" Version="18.1.2" />
-		<PackageReference Include="YoutubeExplode" Version="6.6.4" />
 		<PackageReference Include="YouTubeMusicAPI" Version="3.1.1" />
 		<PackageReference Include="TagLibSharp" Version="2.3.0" />
 	</ItemGroup>
@@ -78,8 +77,10 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<Folder Include="Services\Providers\Youtube\" />
 		<Folder Include="Sources\Providers\Local\" />
 		<Folder Include="Sources\Providers\Runtime\" />
+		<Folder Include="Sources\Providers\Youtube\" />
 	</ItemGroup>
 
 </Project>
