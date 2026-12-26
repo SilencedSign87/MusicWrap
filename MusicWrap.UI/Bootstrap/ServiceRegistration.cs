@@ -14,6 +14,7 @@ using MusicWrap.UI.Features.Playback.ViewModels;
 using MusicWrap.UI.Features.Playback.Views;
 using MusicWrap.UI.Features.Playlist.ViewModels;
 using MusicWrap.UI.Features.Playlist.Views;
+using MusicWrap.UI.Features.Providers.models;
 using MusicWrap.UI.Features.Providers.ViewModels;
 using MusicWrap.UI.Features.Providers.Views;
 using MusicWrap.UI.Features.Settings.ViewModels;
@@ -57,6 +58,8 @@ public static class ServiceRegistration
 
         // Workspaces
         services.AddSingleton<LibraryWorkspace>();
+        services.AddScoped<YoutubeWorkspace>();
+        services.AddScoped<MetadataEditorWorkspace>();
 
         // View Models
         services.AddTransient<MainPlayerViewModel>();
@@ -85,8 +88,11 @@ public static class ServiceRegistration
         services.AddSingleton<LyricsViewModel>();
         services.AddTransient<StatsViewModel>();
 
+        // youtube scoped vms
+        services.AddScoped<YoutubeIndexViewModel>();
+
+        // Metadata Editor scoped vms
         services.AddScoped<InformationWindowViewModel>();
-        services.AddScoped<MetadataEditorWorkspace>();
         services.AddScoped<MetadataGeneralViewmodel>();
         services.AddScoped<MetadataArtworkEditorViewmodel>();
         services.AddScoped<MetadataEditorViewmodel>();

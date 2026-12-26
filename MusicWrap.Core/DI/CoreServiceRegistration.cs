@@ -13,6 +13,7 @@ using MusicWrap.Core.Services.Playback;
 using MusicWrap.Core.Services.Playlists;
 using MusicWrap.Core.Services.Search;
 using MusicWrap.Core.Services.Stats;
+using MusicWrap.Core.Services.Youtube;
 using MusicWrap.Core.Sources.Contracts;
 using MusicWrap.Core.Sources.Providers.Local;
 using MusicWrap.Core.Sources.Providers.Queue;
@@ -73,6 +74,7 @@ namespace MusicWrap.Core.DI
                 sp => sp.GetRequiredService<SearchService>());
             services.AddSingleton<LyricsProviderService>();
             services.AddSingleton<LyricsWebSearchService>();
+            services.AddSingleton<YoutubeMusicEngine>();
 
             // Providers
             services.AddTransient<IQueueItemPlaybackResolver, QueueItemPlaybackResolver>();

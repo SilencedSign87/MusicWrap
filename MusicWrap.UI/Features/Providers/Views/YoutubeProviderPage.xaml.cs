@@ -1,29 +1,52 @@
-using MusicWrap.Core.Services.Search;
+using Microsoft.Extensions.DependencyInjection;
 using MusicWrap.UI.Features.Providers.ViewModels;
-using MusicWrap.UI.Shared.Services;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Input;
-using System.Windows.Media;
 
 namespace MusicWrap.UI.Features.Providers.Views
 {
-    /// <summary>
-    /// Lógica de interacción para YoutubeProviderPage.xaml
-    /// </summary>
-    public partial class YoutubeProviderPage : UserControl
+    public partial class YoutubeProviderPage : UserControl, IDisposable
     {
+        private bool _disposed = false;
+        private readonly IServiceScopeFactory _scopeFactory;
+        private IServiceScope? _scope;
 
         public event EventHandler? HomeRequested;
 
-        public YoutubeProviderPage()
+        public YoutubeProviderPage(IServiceScopeFactory scopeFactory)
         {
+            _scopeFactory = scopeFactory;
+            CreateNewScope();
+
             InitializeComponent();
+
+            Loaded += OnLoaded;
+        }
+
+        private void OnLoaded(object sender, RoutedEventArgs e)
+        {
+            if (_scope is not null) return;
+
+            CreateNewScope();
         }
 
         private void BackButton_Click(object sender, RoutedEventArgs e)
         {
             HomeRequested?.Invoke(this, EventArgs.Empty);
+        }
+        private void CreateNewScope()
+        {
+            _scope?.Dispose();
+            _scope = _scopeFactory.CreateScope();
+            DataContext = _scope.ServiceProvider.GetRequiredService<YoutubeIndexViewModel>();
+        }
+        public void Dispose()
+        {
+            if (_disposed) return;
+            _disposed = true;
+
+            DataContext = null;
+            _scope?.Dispose();
         }
     }
 }

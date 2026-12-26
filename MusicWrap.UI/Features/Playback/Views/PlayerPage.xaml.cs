@@ -11,10 +11,10 @@ namespace MusicWrap.UI.Features.Playback.Views
         private readonly PlayerViewModel _viewModel;
         public PlayerPage(PlayerViewModel viewModel)
         {
-            InitializeComponent();
             _viewModel = viewModel;
             DataContext = _viewModel;
 
+            InitializeComponent();
         }
     }
 }

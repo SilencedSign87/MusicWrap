@@ -77,7 +77,6 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<Folder Include="Services\Providers\Youtube\" />
 		<Folder Include="Sources\Providers\Local\" />
 		<Folder Include="Sources\Providers\Runtime\" />
 		<Folder Include="Sources\Providers\Youtube\" />

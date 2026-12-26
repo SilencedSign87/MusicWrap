@@ -32,9 +32,10 @@ namespace MusicWrap.UI.Features.Playback.Views
 
         public NowPlayingPage(PlayerViewModel viewModel, NowPlayingViewModel helperVm, MusicWrapSettings usersettings)
         {
-            InitializeComponent();
             DataContext = viewModel;
             _userSettings = usersettings;
+
+            InitializeComponent();
 
             Loaded += OnLoaded;
         }

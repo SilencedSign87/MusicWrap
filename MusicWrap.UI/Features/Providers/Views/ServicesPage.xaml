@@ -47,7 +47,10 @@
     </UserControl.Resources>
     
     <Grid x:Name="RootGrid">
-        <StackPanel Margin="8" Visibility="{Binding CurrentControl, Converter={StaticResource NullToCollapseConverter}, ConverterParameter=true}">
+        <StackPanel 
+            Margin="8" 
+            Visibility="{Binding CurrentControl, Converter={StaticResource NullToCollapseConverter}, ConverterParameter=true}"
+            >
             <WrapPanel x:Name="ServicesUniformGrid" >
                 <Button Style="{StaticResource ServiceButtonStyle}" 
                         VerticalAlignment="Center" 
@@ -85,7 +88,10 @@
             </WrapPanel>
         </StackPanel>
 
-        <ContentControl Content="{Binding CurrentControl}" Visibility="{Binding CurrentControl, Converter={StaticResource NullToCollapseConverter}}" />
+        <ContentControl 
+            Content="{Binding CurrentControl}" 
+            Visibility="{Binding CurrentControl, Converter={StaticResource NullToCollapseConverter}}" 
+            />
     </Grid>
 </UserControl>
 
