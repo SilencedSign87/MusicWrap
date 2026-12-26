@@ -366,7 +366,15 @@
             </Button>
 
         </DataTemplate>
-        
+
+        <local:SearchItemTemplateSelector
+            x:Key="SearchItemTemplateSelector"
+            TrackTemplate="{StaticResource TrackResult}"
+            ArtistTemplate="{StaticResource ArtistResult}"
+            AlbumTemplate="{StaticResource AlbumResult}"
+            VideoTemplate="{StaticResource VideoResult}"
+            PlaylistTemplate="{StaticResource PlaylistResult}"
+            />
     </UserControl.Resources>
 
     <Grid RowDefinitions="32,*">
@@ -407,116 +415,35 @@
                             ContentTemplate="{StaticResource TopResultTemplate}"
                             />
                     </StackPanel>
-                    <StackPanel Visibility="{Binding Tracks, Converter={StaticResource NullToCollapseConverter}}" Margin="0,0,0,18">
-                        <controls:SectionTitleSeparator 
-                            IconGlyph="&#xE8D6;"
-                            Title="Songs"
-                            Margin="0,0,0,12"
-                            FontSize="18"
-                            />
-                        <ItemsControl
-                            ItemsSource="{Binding Tracks}"
-                            ItemTemplate="{StaticResource TrackResult}"
-                            >
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <controls:ResponsiveWrapPanel
-                                        MinItemWidth="400"
-                                        HorizontalSpacing="4"
-                                        VerticalSpacing="4"
-                                        />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                        </ItemsControl>
-                    </StackPanel>
-                    <StackPanel Visibility="{Binding Artists, Converter={StaticResource NullToCollapseConverter}}" Margin="0,0,0,18">
-                        <controls:SectionTitleSeparator 
-                            IconGlyph="&#xE77B;"
-                            Title="Artists"
-                            Margin="0,0,0,12"
-                            FontSize="18"
-                            />
-                        <ItemsControl
-                            ItemsSource="{Binding Artists}"
-                            ItemTemplate="{StaticResource ArtistResult}"
-                            >
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <controls:ResponsiveWrapPanel
-                                        MinItemWidth="150"
-                                        HorizontalSpacing="4"
-                                        VerticalSpacing="4"
-                                        />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                        </ItemsControl>
-                    </StackPanel>
-                    <StackPanel Visibility="{Binding Albums, Converter={StaticResource NullToCollapseConverter}}" Margin="0,0,0,18">
-                        <controls:SectionTitleSeparator 
-                            IconGlyph="&#xE93C;"
-                            Title="Albums"
-                            Margin="0,0,0,12"
-                            FontSize="18"
-                            />
-                        <ItemsControl
-                            ItemsSource="{Binding Albums}"
-                            ItemTemplate="{StaticResource AlbumResult}"
-                            >
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <controls:ResponsiveWrapPanel
-                                        MinItemWidth="166"
-                                        HorizontalSpacing="4"
-                                        VerticalSpacing="4"
-                                        />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                        </ItemsControl>
-                    </StackPanel>
-                    <StackPanel Visibility="{Binding Albums, Converter={StaticResource NullToCollapseConverter}}" Margin="0,0,0,18">
-                        <controls:SectionTitleSeparator 
-                            IconGlyph="&#xEA69;"
-                            Title="Videos"
-                            Margin="0,0,0,12"
-                            FontSize="18"
-                            />
-                        <ItemsControl
-                            ItemsSource="{Binding Videos}"
-                            ItemTemplate="{StaticResource VideoResult}"
-                            >
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <controls:ResponsiveWrapPanel
-                                        MinItemWidth="400"
-                                        HorizontalSpacing="4"
-                                        VerticalSpacing="4"
-                                        />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                        </ItemsControl>
-                    </StackPanel>
-                    <StackPanel Visibility="{Binding Playlists, Converter={StaticResource NullToCollapseConverter}}" Margin="0,0,0,18">
-                        <controls:SectionTitleSeparator 
-                            IconGlyph="&#xEA37;"
-                            Title="Playlists"
-                            Margin="0,0,0,12"
-                            FontSize="18"
-                            />
-                        <ItemsControl
-                            ItemsSource="{Binding Playlists}"
-                            ItemTemplate="{StaticResource PlaylistResult}"
-                            >
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <controls:ResponsiveWrapPanel
-                                        MinItemWidth="166"
-                                        HorizontalSpacing="4"
-                                        VerticalSpacing="4"
-                                        />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                        </ItemsControl>
-                    </StackPanel>
+                    
+                    <ItemsControl 
+                        ItemsSource="{Binding Sections}"
+                        >
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="models:SearchSection">
+                                <StackPanel Margin="0,0,0,18">
+                                    <controls:SectionTitleSeparator
+                                        IconGlyph="{Binding IconGlyph}"
+                                        Title="{Binding Title}"
+                                        Margin="0,0,0,12"
+                                        FontSize="18" />
+                                    <ItemsControl 
+                                        ItemsSource="{Binding Items}"
+                                        ItemTemplateSelector="{StaticResource SearchItemTemplateSelector}"
+                                        >
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <controls:ResponsiveWrapPanel
+                                                    MinItemWidth="{Binding MinItemWidth}"
+                                                    HorizontalSpacing="4"
+                                                    VerticalSpacing="4" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
 
                 </StackPanel>
             </ScrollViewer>

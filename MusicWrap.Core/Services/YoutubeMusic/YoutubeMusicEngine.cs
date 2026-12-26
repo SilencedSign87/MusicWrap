@@ -73,10 +73,10 @@ namespace MusicWrap.Core.Services.Youtube
                 case SearchCategory.Artists:
                     result *= 2; // Artists are less important than songs
                     break;
-                case SearchCategory.Songs:
+                case SearchCategory.Albums:
                     result *= 1.5; // Songs are more important
                     break;
-                case SearchCategory.Albums:
+                case SearchCategory.Songs:
                     result *= 1.2; // Albums are less important than songs
                     break;
                 case SearchCategory.CommunityPlaylists:

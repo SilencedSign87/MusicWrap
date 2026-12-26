@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using MusicWrap.UI.Features.Providers.ViewModels;
 using System.Windows;
 using System.Windows.Controls;
+using YouTubeMusicAPI.Models.Search;
 
 namespace MusicWrap.UI.Features.Providers.Views
 {
@@ -48,6 +49,25 @@ namespace MusicWrap.UI.Features.Providers.Views
             DataContext = null;
             _scope?.Dispose();
         }
+    }
+
+    public class SearchItemTemplateSelector : DataTemplateSelector
+    {
+        public DataTemplate? TrackTemplate { get; set; }
+        public DataTemplate? ArtistTemplate { get; set; }
+        public DataTemplate? AlbumTemplate { get; set; }
+        public DataTemplate? VideoTemplate { get; set; }
+        public DataTemplate? PlaylistTemplate { get; set; }
+
+        public override DataTemplate? SelectTemplate(object item, DependencyObject container) => item switch
+        {
+            SongSearchResult => TrackTemplate,
+            ArtistSearchResult => ArtistTemplate,
+            AlbumSearchResult => AlbumTemplate,
+            VideoSearchResult => VideoTemplate,
+            CommunityPlaylistSearchResult => PlaylistTemplate,
+            _ => null
+        };
     }
 }
 
