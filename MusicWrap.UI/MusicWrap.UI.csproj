@@ -28,7 +28,7 @@
 	<ItemGroup>
 		<Resource Include="Resources\BlurDefault.jpg" />
 		<Resource Include="Resources\DefaultTrack.png" />
-		<Resource Include="Resources\icon.ico" />
+		<Resource Include="Resources\icon.ico" />		
 		<Resource Include="Resources\Icons\NextIcon.png" />
 		<Resource Include="Resources\Icons\PauseIcon.png" />
 		<Resource Include="Resources\Icons\PlayIcon.png" />

@@ -10,3 +10,6 @@ obj
 *.cache
 .github/
 *.lscache
+
+# publish
+publish/**
