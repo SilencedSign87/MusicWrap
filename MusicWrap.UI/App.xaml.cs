@@ -1,27 +1,31 @@
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Windows;
 using Microsoft.Extensions.DependencyInjection;
 using MusicWrap.Core.Saving;
 using MusicWrap.Core.Services.Playback;
 using MusicWrap.Core.Services.Stats;
 using MusicWrap.UI.Bootstrap;
+using MusicWrap.UI.Helpers;
 using MusicWrap.UI.Services;
 using MusicWrap.UI.Shared.Services;
 using Serilog;
-using System.Reflection;
-using System.Windows;
 
 namespace MusicWrap.UI
 {
-    /// <summary>
-    /// Interaction logic for App.xaml
-    /// </summary>
     public partial class App : Application
     {
         private static Mutex? _singleInstanceMutex;
-        private const string SingleInstanceMutexName = "MusicWrap.SingleInstance";
+        private const string AppUserModelId = "SilencedSign87.MusicWrap";
         public static IServiceProvider Services { get; private set; } = default!;
 
         public App()
         {
+            Marshal.ThrowExceptionForHR(
+                COMHelper.SetCurrentProcessExplicitAppUserModelID(AppUserModelId)
+                );
+
+
             DispatcherUnhandledException += (_, e) =>
             {
                 Log.Fatal(e.Exception, "Unhandled dispatcher exception");
@@ -38,7 +42,7 @@ namespace MusicWrap.UI
         protected override void OnStartup(StartupEventArgs e)
         {
             SetDropDownMenuToBeRightAligned();
-            _singleInstanceMutex = new Mutex(true, SingleInstanceMutexName, out bool createdNew);
+            _singleInstanceMutex = new Mutex(true, AppUserModelId, out bool createdNew);
             if (!createdNew)
             {
                 Shutdown();

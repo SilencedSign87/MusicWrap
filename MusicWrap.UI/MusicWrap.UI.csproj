@@ -2,7 +2,7 @@
 
 	<PropertyGroup>
 		<OutputType>WinExe</OutputType>
-		<TargetFramework>net11.0-windows</TargetFramework>
+		<TargetFramework>net11.0-windows10.0.19041.0</TargetFramework>
 		<Nullable>enable</Nullable>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<UseWPF>true</UseWPF>
@@ -58,15 +58,14 @@
 	</ItemGroup>
 
 	<ItemGroup>
-	  <None Update="Resources\MusicUI.png">
-	    <Pack>True</Pack>
-	    <PackagePath>\</PackagePath>
-	  </None>
+		<None Update="Resources\MusicUI.png">
+			<Pack>True</Pack>
+			<PackagePath>\</PackagePath>
+		</None>
 	</ItemGroup>
 
 	<!-- Supress WPF0001 for theme api-->
 	<PropertyGroup>
 		<NoWarn>$(NoWarn);WPF0001</NoWarn>
 	</PropertyGroup>
-
 </Project>

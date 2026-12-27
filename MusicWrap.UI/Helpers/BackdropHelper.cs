@@ -8,9 +8,9 @@ namespace MusicWrap.UI.Helpers
     /// </summary>
     public class BackdropHelper
     {
-        public static bool IsWindows11OrGreater() => Win32Helper.IsWindows11OrGreater();
+        public static bool IsWindows11OrGreater() => COMHelper.IsWindows11OrGreater();
 
-        public static bool IsBackdropSupported() => Win32Helper.IsWindows11_22H1OrGreater();
+        public static bool IsBackdropSupported() => COMHelper.IsWindows11_22H1OrGreater();
 
         public static bool IsBackdropDisabled()
         {
@@ -51,24 +51,24 @@ namespace MusicWrap.UI.Helpers
 
         public static bool ApplyBackdrop(IntPtr hWnd, WindowBackdropType backdropType)
         {
-            if (hWnd == IntPtr.Zero || !Win32Helper.IsWindow(hWnd))
+            if (hWnd == IntPtr.Zero || !COMHelper.IsWindow(hWnd))
                 return false;
 
             // 22H2+: real Mica / Acrylic / Tabbed via DWMWA_SYSTEMBACKDROP_TYPE.
-            if (Win32Helper.IsWindows11_22H1OrGreater())
+            if (COMHelper.IsWindows11_22H1OrGreater())
             {
                 return backdropType switch
                 {
-                    WindowBackdropType.Auto => ApplyDwmWindowAttribute(hWnd, Win32Helper.DWM_SYSTEMBACKDROP_TYPE.DWMSBT_AUTO),
-                    WindowBackdropType.Mica => ApplyDwmWindowAttribute(hWnd, Win32Helper.DWM_SYSTEMBACKDROP_TYPE.DWMSBT_MAINWINDOW),
-                    WindowBackdropType.Acrylic => ApplyDwmWindowAttribute(hWnd, Win32Helper.DWM_SYSTEMBACKDROP_TYPE.DWMSBT_TRANSIENTWINDOW),
-                    WindowBackdropType.Tabbed => ApplyDwmWindowAttribute(hWnd, Win32Helper.DWM_SYSTEMBACKDROP_TYPE.DWMSBT_TABBEDWINDOW),
-                    _ => ApplyDwmWindowAttribute(hWnd, Win32Helper.DWM_SYSTEMBACKDROP_TYPE.DWMSBT_NONE)
+                    WindowBackdropType.Auto => ApplyDwmWindowAttribute(hWnd, COMHelper.DWM_SYSTEMBACKDROP_TYPE.DWMSBT_AUTO),
+                    WindowBackdropType.Mica => ApplyDwmWindowAttribute(hWnd, COMHelper.DWM_SYSTEMBACKDROP_TYPE.DWMSBT_MAINWINDOW),
+                    WindowBackdropType.Acrylic => ApplyDwmWindowAttribute(hWnd, COMHelper.DWM_SYSTEMBACKDROP_TYPE.DWMSBT_TRANSIENTWINDOW),
+                    WindowBackdropType.Tabbed => ApplyDwmWindowAttribute(hWnd, COMHelper.DWM_SYSTEMBACKDROP_TYPE.DWMSBT_TABBEDWINDOW),
+                    _ => ApplyDwmWindowAttribute(hWnd, COMHelper.DWM_SYSTEMBACKDROP_TYPE.DWMSBT_NONE)
                 };
             }
 
             // 21H2 (22000-22620): only legacy Mica via DWMWA_MICA_EFFECT.
-            if (Win32Helper.IsWindows11OrGreater())
+            if (COMHelper.IsWindows11OrGreater())
                 return backdropType != WindowBackdropType.None && ApplyLegacyMicaBackdrop(hWnd);
 
             // Windows 10 and below: no system backdrop.
@@ -83,18 +83,18 @@ namespace MusicWrap.UI.Helpers
 
         public static bool RemoveBackdrop(IntPtr hWnd)
         {
-            if (hWnd == IntPtr.Zero || !Win32Helper.IsWindow(hWnd))
+            if (hWnd == IntPtr.Zero || !COMHelper.IsWindow(hWnd))
                 return false;
 
-            _ = Win32Helper.DwmSetWindowAttribute(hWnd, Win32Helper.DWMWA_MICA_EFFECT, 0);
-            return Win32Helper.DwmSetWindowAttribute(hWnd, Win32Helper.DWMWA_SYSTEMBACKDROP_TYPE, (int)Win32Helper.DWM_SYSTEMBACKDROP_TYPE.DWMSBT_NONE);
+            _ = COMHelper.DwmSetWindowAttribute(hWnd, COMHelper.DWMWA_MICA_EFFECT, 0);
+            return COMHelper.DwmSetWindowAttribute(hWnd, COMHelper.DWMWA_SYSTEMBACKDROP_TYPE, (int)COMHelper.DWM_SYSTEMBACKDROP_TYPE.DWMSBT_NONE);
         }
 
-        private static bool ApplyDwmWindowAttribute(IntPtr hWnd, Win32Helper.DWM_SYSTEMBACKDROP_TYPE type)
-            => Win32Helper.DwmSetWindowAttribute(hWnd, Win32Helper.DWMWA_SYSTEMBACKDROP_TYPE, (int)type);
+        private static bool ApplyDwmWindowAttribute(IntPtr hWnd, COMHelper.DWM_SYSTEMBACKDROP_TYPE type)
+            => COMHelper.DwmSetWindowAttribute(hWnd, COMHelper.DWMWA_SYSTEMBACKDROP_TYPE, (int)type);
 
         private static bool ApplyLegacyMicaBackdrop(IntPtr hWnd)
-            => Win32Helper.DwmSetWindowAttribute(hWnd, Win32Helper.DWMWA_MICA_EFFECT, 1);
+            => COMHelper.DwmSetWindowAttribute(hWnd, COMHelper.DWMWA_MICA_EFFECT, 1);
     }
 
     public enum WindowBackdropType

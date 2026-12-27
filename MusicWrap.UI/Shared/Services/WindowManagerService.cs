@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+﻿using System.Windows;
+using Microsoft.Extensions.DependencyInjection;
 using MusicWrap.Core.Services.Library;
 using MusicWrap.Core.Services.Playlists;
 using MusicWrap.Core.Threading;
@@ -8,7 +9,6 @@ using MusicWrap.UI.Services;
 using MusicWrap.UI.Shell.Dialogs;
 using MusicWrap.UI.Shell.Windows;
 using MusicWrap.UI.ViewModels;
-using System.Windows;
 
 namespace MusicWrap.UI.Shared.Services
 {

@@ -1,15 +1,23 @@
-﻿using Microsoft.Extensions.Logging;
-using MusicWrap.Core.Services.Playback;
-using MusicWrap.Core.Threading;
-using System.Drawing;
+﻿using System.Drawing;
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Media.Imaging;
+using Microsoft.Extensions.Logging;
+using MusicWrap.Core.Services.Library;
+using MusicWrap.Core.Services.Playback;
+using MusicWrap.Core.Threading;
+using MusicWrap.UI.Services;
+using Windows.Media;
+using Windows.Storage.Streams;
 
 namespace MusicWrap.UI.Shared.Services
 {
     public sealed class TaskbarController : IDisposable
     {
+        private SystemMediaTransportControls? _smtc;
+
         private readonly ITaskbarList3 _taskbar;
         private Window? _window;
         private HwndSource? _hwndSource;
@@ -25,16 +33,22 @@ namespace MusicWrap.UI.Shared.Services
         private const int IconSize = 32;
 
         private readonly MusicPlayerService _playerService;
+        private readonly ILibraryService _libraryService;
+        private readonly IwindowsImageService _imageService;
         private readonly IUIDispatcher _dispatcher;
         private readonly ILogger _logger;
         private List<IntPtr> _createdIcons = new();
 
         public TaskbarController(
             MusicPlayerService playerService,
+            ILibraryService libraryService,
+            IwindowsImageService imageService,
             ILogger<TaskbarController> logger,
             IUIDispatcher dispatcher
             )
         {
+            _imageService = imageService;
+            _libraryService = libraryService;
             _playerService = playerService;
             _logger = logger;
             _dispatcher = dispatcher;
@@ -47,11 +61,18 @@ namespace MusicWrap.UI.Shared.Services
 
             _isPlaying = _playerService.IsPlaying;
             _playerService.PlaybackStateChanged += OnPlaybackChanged;
+            _playerService.TrackChanged += OnTrackChanged;
+        }
+
+        private void OnTrackChanged(object? sender, string e)
+        {
+            UpdateSMTCTrackData();
         }
 
         private void OnPlaybackChanged(object? sender, ManagedBass.PlaybackState e)
         {
             SetPlaying(e == ManagedBass.PlaybackState.Playing);
+            _smtc?.PlaybackStatus = e == ManagedBass.PlaybackState.Playing ? MediaPlaybackStatus.Playing : MediaPlaybackStatus.Paused;
         }
 
         public void Attach(Window window)
@@ -66,9 +87,11 @@ namespace MusicWrap.UI.Shared.Services
             _hwndSource = HwndSource.FromHwnd(_hwnd);
             _hwndSource?.AddHook(WndProc);
 
+
             if (window.IsLoaded)
             {
                 OnWindowReady();
+                StartSMTPService();
             }
             else
             {
@@ -83,6 +106,7 @@ namespace MusicWrap.UI.Shared.Services
 
             window.Loaded -= OnWindowLoaded;
             OnWindowReady();
+            StartSMTPService();
         }
 
         private void OnWindowReady()
@@ -108,7 +132,7 @@ namespace MusicWrap.UI.Shared.Services
             _buttonsAdded = false;
             DestroyIcons(_createdIcons);
         }
-
+        #region Preview Buttons
         public void SetPlaying(bool playing)
         {
             _isPlaying = playing;
@@ -262,7 +286,105 @@ namespace MusicWrap.UI.Shared.Services
                     break;
             }
         }
+        #endregion
 
+        #region SMTC
+        private void StartSMTPService()
+        {
+            if (_smtc is not null)
+                return;
+
+            _smtc ??= SystemMediaTransportControlsInterop.GetForWindow(_hwnd);
+
+            _smtc.IsEnabled = true;
+
+            _smtc.IsPlayEnabled = true;
+            _smtc.IsPauseEnabled = true;
+            _smtc.IsNextEnabled = true;
+            _smtc.IsPreviousEnabled = true;
+
+            _smtc.ButtonPressed += Smtc_ButtonPressed;
+
+            UpdateSMTCTrackData();
+        }
+
+        private void UpdateSMTCTrackData()
+        {
+            if (_smtc is null) return;
+
+            _smtc.PlaybackStatus = _playerService.IsPlaying ? MediaPlaybackStatus.Playing : MediaPlaybackStatus.Paused;
+
+            var updater = _smtc.DisplayUpdater;
+
+            updater.Type = MediaPlaybackType.Music;
+
+
+            var trackId = _playerService.CurrentTrackId;
+            var track = _libraryService.GetTrackById(trackId);
+            if (track is null) return;
+            var trackArtists = _libraryService.GetArtistNamesForTrack(trackId);
+            var albumArtists = _libraryService.GetArtistNamesForAlbum(track.AlbumId);
+            var album = _libraryService.GetAlbumById(track.AlbumId);
+            var albumName = album?.Title ?? "";
+
+            updater.MusicProperties.Title = track.Title;
+            updater.MusicProperties.Artist = trackArtists ?? string.Empty;
+            updater.MusicProperties.AlbumTitle = albumName ?? string.Empty;
+            updater.MusicProperties.AlbumArtist = albumArtists ?? string.Empty;
+            updater.MusicProperties.TrackNumber = (uint)track.TrackNumber;
+            updater.MusicProperties.AlbumTrackCount = (uint)track.TrackCount;
+
+            var filePath = _libraryService.FindCover(trackIds: [trackId]);
+            if (!string.IsNullOrEmpty(filePath))
+            {
+                var bitmap = _imageService.Load(filePath, Core.Services.Contracts.ImageVariant.Small, 56);
+
+                var encoder = new PngBitmapEncoder();
+                encoder.Frames.Add(BitmapFrame.Create(bitmap));
+
+                using var memoryStream = new MemoryStream();
+                encoder.Save(memoryStream);
+
+                var buffer = memoryStream.ToArray();
+
+                var randomAccessStream = new InMemoryRandomAccessStream();
+                using (var writer = new DataWriter(randomAccessStream))
+                {
+                    writer.WriteBytes(buffer);
+                    writer.StoreAsync().AsTask().GetAwaiter().GetResult();
+                    writer.FlushAsync().AsTask().GetAwaiter().GetResult();
+                    writer.DetachStream();
+                }
+
+                randomAccessStream.Seek(0);
+
+                var thumbnail = RandomAccessStreamReference.CreateFromStream(randomAccessStream);
+
+                updater.Thumbnail = thumbnail;
+            }
+
+            updater.Update();
+        }
+
+        private void Smtc_ButtonPressed(SystemMediaTransportControls sender, SystemMediaTransportControlsButtonPressedEventArgs args)
+        {
+            switch (args.Button)
+            {
+                case SystemMediaTransportControlsButton.Play:
+                    _playerService.Play();
+                    break;
+                case SystemMediaTransportControlsButton.Pause:
+                    _playerService.Pause();
+                    break;
+                case SystemMediaTransportControlsButton.Next:
+                    _playerService.Next();
+                    break;
+                case SystemMediaTransportControlsButton.Previous:
+                    _playerService.Previous();
+                    break;
+            }
+        }
+        #endregion
         public void Dispose()
         {
             Detach();
@@ -271,6 +393,11 @@ namespace MusicWrap.UI.Shared.Services
                 disposable.Dispose();
 
             _playerService.PlaybackStateChanged -= OnPlaybackChanged;
+
+            _smtc?.ButtonPressed -= Smtc_ButtonPressed;
+            _smtc?.PlaybackStatus = MediaPlaybackStatus.Closed;
+            _smtc?.IsEnabled = false;
+            _smtc = null;
         }
     }
     #region Native Interop

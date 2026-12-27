@@ -142,7 +142,7 @@ namespace MusicWrap.UI.Shell.Tray
             base.OnSourceInitialized(e);
             var hwnd = new WindowInteropHelper(this).Handle;
             int disable = 1;
-            Win32Helper.DwmSetWindowAttribute(hwnd, Win32Helper.DWMWA_TRANSITIONS_FORCEDISABLED, ref disable);
+            COMHelper.DwmSetWindowAttribute(hwnd, COMHelper.DWMWA_TRANSITIONS_FORCEDISABLED, ref disable);
 
             var area = SystemParameters.WorkArea;
             var pos = _userSettings.TrayPopupPosition;

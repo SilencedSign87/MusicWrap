@@ -28,8 +28,8 @@ namespace MusicWrap.UI.Shell.Dialogs
         private void OnSourceInitialized(object? sender, EventArgs e)
         {
             var hwnd = new WindowInteropHelper(this).Handle;
-            var style = Win32Helper.DwnGetWindowLong(hwnd, Win32Helper.GWL_STYLE) & ~Win32Helper.WS_SYSMENU;
-            Win32Helper.DwnSetWindowLong(hwnd, Win32Helper.GWL_STYLE, style);
+            var style = COMHelper.DwnGetWindowLong(hwnd, COMHelper.GWL_STYLE) & ~COMHelper.WS_SYSMENU;
+            COMHelper.DwnSetWindowLong(hwnd, COMHelper.GWL_STYLE, style);
         }
 
         public void Initialize(IReadOnlyList<int> trackIds) => (DataContext as InformationWindowViewModel)?.LoadTracks(trackIds);

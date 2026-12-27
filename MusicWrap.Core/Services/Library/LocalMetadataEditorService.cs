@@ -65,7 +65,7 @@ namespace MusicWrap.Core.Services.Library
                 LocalTagKey.TrackNumber => track.TrackNumber > 0 ? [track.TrackNumber.ToString()] : [],
                 LocalTagKey.TrackCount => track.TrackCount > 0 ? [track.TrackCount.ToString()] : [],
                 LocalTagKey.DiscNumber => track.Disk > 0 ? [track.Disk.ToString()] : [],
-                LocalTagKey.DiscCount => track.DiscCount > 0 ? [track.DiscCount.ToString()] : [],
+                LocalTagKey.DiscCount => track.DiskCount > 0 ? [track.DiskCount.ToString()] : [],
                 LocalTagKey.Rating => track.Rating > 0 ? [track.Rating.ToString()] : [],
                 LocalTagKey.PlayCount => track.PlayCount > 0 ? [track.PlayCount.ToString()] : [],
                 _ => []
@@ -221,7 +221,7 @@ namespace MusicWrap.Core.Services.Library
                     break;
 
                 case LocalTagKey.DiscCount:
-                    track.DiscCount = ParseInt(values);
+                    track.DiskCount = ParseInt(values);
                     break;
 
                 case LocalTagKey.Rating:

@@ -84,7 +84,7 @@ namespace MusicWrap.Core.Services.Library
                     track.Disk = (int)tagFile.Tag.Disc;
                     track.TrackNumber = (int)tagFile.Tag.Track;
                     track.TrackCount = (int)tagFile.Tag.TrackCount;
-                    track.DiscCount = (int)tagFile.Tag.DiscCount;
+                    track.DiskCount = (int)tagFile.Tag.DiscCount;
                     track.FileSize = fileSize;
                     track.LastWriteTime = lastModifiedUtc.Ticks;
 

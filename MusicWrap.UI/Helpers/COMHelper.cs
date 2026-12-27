@@ -2,7 +2,7 @@
 
 namespace MusicWrap.UI.Helpers
 {
-    internal sealed class Win32Helper
+    internal sealed class COMHelper
     {
         private static readonly Version _osVersion = Environment.OSVersion.Version;
 
@@ -69,6 +69,11 @@ namespace MusicWrap.UI.Helpers
         public static extern uint GetDoubleClickTime();
         #endregion
 
+        #region shell32.dll
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+        public static extern int SetCurrentProcessExplicitAppUserModelID(string appId);
+
+        #endregion
 
     }
 }
