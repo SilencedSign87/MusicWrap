@@ -30,6 +30,7 @@ namespace MusicWrap.UI.Features.Providers.ViewModels
             _searchService.SearchSubmitted += OnSearchSubmitted;
 
             _ = Search(_searchService.ActiveQuery);
+
         }
 
         private async void OnSearchSubmitted(object? sender, string e)

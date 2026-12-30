@@ -1,5 +1,5 @@
 #define AppName "MusicWrap"
-#define AppVersion "0.0.1"
+#define AppVersion "2026.12.27-alpha.1"
 #define AppExeName "MusicWrap.exe"
 #define AppId "SilencedSign87.MusicWrap"
 

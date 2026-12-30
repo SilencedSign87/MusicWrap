@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.Logging;
 using SQLitePCL;
 using YouTubeMusicAPI.Client;
+using YouTubeMusicAPI.Models.Info;
 using YouTubeMusicAPI.Models.Search;
 
 namespace MusicWrap.Core.Services.Youtube
@@ -47,6 +48,19 @@ namespace MusicWrap.Core.Services.Youtube
             {
                 _logger.LogError(ex, "Error occurred while searching for '{Query}' in category '{Category}'", query, category);
                 return [];
+            }
+        }
+
+        public async Task<ArtistInfo?> GetArtistInfoAsync(string id, CancellationToken cancellationToken)
+        {
+            try
+            {
+                return await _client.GetArtistInfoAsync(id, cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error getting artist info for '{BrowseId}'", id);
+                return null;
             }
         }
 

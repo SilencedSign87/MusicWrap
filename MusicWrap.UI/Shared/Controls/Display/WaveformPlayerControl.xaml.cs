@@ -1,22 +1,20 @@
-using Microsoft.Extensions.DependencyInjection;
-using MusicWrap.Core.Services.Playback;
-using MusicWrap.Data.Helpers;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using Microsoft.Extensions.DependencyInjection;
+using MusicWrap.Core.Services.Playback;
+using MusicWrap.Data.Helpers;
 
 namespace MusicWrap.UI.Controls
 {
-    /// <summary>
-    /// Lógica de interacción para WaveformPlayerControl.xaml
-    /// </summary>
     public partial class WaveformPlayerControl : UserControl
     {
         // Services
         private readonly MusicPlayerService _musicService;
         private readonly DispatcherTimer _positionTimer;
+
         // Data
         private float[] _waveformData = Array.Empty<float>();
 
@@ -437,7 +435,8 @@ namespace MusicWrap.UI.Controls
                         double amp = Math.Max(data[i] * maxAmplitude, 0.5);
                         ctx.LineTo(new Point(x, baseY + amp), true, false);
                     }
-                }else
+                }
+                else
                 {
                     ctx.LineTo(new Point(width, baseY), true, false);
                 }

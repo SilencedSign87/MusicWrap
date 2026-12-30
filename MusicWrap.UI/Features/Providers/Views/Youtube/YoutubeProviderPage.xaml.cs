@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using MusicWrap.UI.Features.Providers.ViewModels;
+using MusicWrap.UI.Features.Providers.Views.Youtube;
 using System.Windows;
 using System.Windows.Controls;
 using YouTubeMusicAPI.Models.Search;
@@ -11,6 +12,10 @@ namespace MusicWrap.UI.Features.Providers.Views
         private bool _disposed = false;
         private readonly IServiceScopeFactory _scopeFactory;
         private IServiceScope? _scope;
+
+
+        // history stack for navigation
+        private readonly Stack<UIElement> _navigationStack = new Stack<UIElement>();
 
         public event EventHandler? HomeRequested;
 
@@ -33,7 +38,24 @@ namespace MusicWrap.UI.Features.Providers.Views
 
         private void BackButton_Click(object sender, RoutedEventArgs e)
         {
-            HomeRequested?.Invoke(this, EventArgs.Empty);
+            if (_navigationStack.Count > 0)
+            {
+                _navigationStack.Pop();
+                if (_navigationStack.Count > 0)
+                {
+                    SelectedResultPresenter.Content = _navigationStack.Peek();
+                }
+                else
+                {
+                    SelectedResultPresenter.Content = null;
+                    SelectedResultPresenter.Visibility = Visibility.Collapsed;
+                    SearchResultsSection.Visibility = Visibility.Visible;
+                }
+            }
+            else
+            {
+                HomeRequested?.Invoke(this, EventArgs.Empty);
+            }
         }
         private void CreateNewScope()
         {
@@ -48,6 +70,37 @@ namespace MusicWrap.UI.Features.Providers.Views
 
             DataContext = null;
             _scope?.Dispose();
+        }
+
+        private async void OnResultPageClick(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button button && button.DataContext is SearchResult searchResult)
+            {
+                await NavigateToResultPageAsync(searchResult);
+            }
+        }
+
+        private async Task NavigateToResultPageAsync(SearchResult searchResult)
+        {
+            var provider = _scope?.ServiceProvider;
+            if (provider is null) return;
+
+            switch (searchResult)
+            {
+                case ArtistSearchResult artist:
+                    var view = provider.GetRequiredService<YoutubeArtistPage>();
+                    _navigationStack.Push(view);
+                    
+                    SelectedResultPresenter.Content = view;
+                    SelectedResultPresenter.Visibility = Visibility.Visible;
+                    SearchResultsSection.Visibility = Visibility.Collapsed;
+
+                    await view.InitializeAsync(artist);
+                    break;
+
+                default:
+                    break;
+            }
         }
     }
 
