@@ -1,11 +1,11 @@
+using Microsoft.Extensions.DependencyInjection;
+using MusicWrap.Core.Services.Playback;
+using MusicWrap.Data.Helpers;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Threading;
-using Microsoft.Extensions.DependencyInjection;
-using MusicWrap.Core.Services.Playback;
-using MusicWrap.Data.Helpers;
+using System.Windows.Media.Animation;
 
 namespace MusicWrap.UI.Controls
 {
@@ -13,24 +13,21 @@ namespace MusicWrap.UI.Controls
     {
         // Services
         private readonly MusicPlayerService _musicService;
-        private readonly DispatcherTimer _positionTimer;
 
         // Data
         private float[] _waveformData = Array.Empty<float>();
 
         // State
-        private double _position = 0;
         private double _duration = 0;
-        private double _lastEnginePosition = 0;
-        private DateTime _lastEnginePositionAtUTC = DateTime.MinValue;
-
-        private bool _isSeeking = false;
         private bool _isPlaying = false;
-
         private bool _isDragging = false;
-        private bool _dragCanceled = false;
-
         private UIElement? _dragCaptureElement;
+
+        // clock
+        private Storyboard? _progressStoryboard;
+        private double _clockDuration = 0;
+        private double _animatedPosition = 0;
+        private int _lastFormattedSecond = -1;
 
         private CancellationTokenSource? _waveformCts;
         private int _loadedTrackId;
@@ -43,11 +40,6 @@ namespace MusicWrap.UI.Controls
         {
             InitializeComponent();
             _musicService = App.Services.GetRequiredService<MusicPlayerService>();
-            _positionTimer = new DispatcherTimer
-            {
-                Interval = TimeSpan.FromMilliseconds(33)
-            };
-            _positionTimer.Tick += _positionTimer_Tick;
 
             Loaded += WaveformPlayerControl_Loaded;
             Unloaded += WaveformPlayerControl_Unloaded;
@@ -60,17 +52,12 @@ namespace MusicWrap.UI.Controls
               new PropertyMetadata("0:00"));
         public string FormattedPosition => (string)GetValue(FormattedPositionPropertyKey.DependencyProperty);
 
+
+
         private static readonly DependencyPropertyKey FormattedDurationPropertyKey =
             DependencyProperty.RegisterReadOnly(nameof(FormattedDuration), typeof(string), typeof(WaveformPlayerControl),
                 new PropertyMetadata("0:00"));
         public string FormattedDuration => (string)GetValue(FormattedDurationPropertyKey.DependencyProperty);
-
-        public static readonly DependencyProperty DominantColorHexProperty =
-            DependencyProperty.Register(
-            "DominantColorHex",
-            typeof(string),
-            typeof(WaveformPlayerControl),
-            new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
 
 
 
@@ -79,9 +66,9 @@ namespace MusicWrap.UI.Controls
             get { return (int)GetValue(WavePointsProperty); }
             set { SetValue(WavePointsProperty, value); }
         }
-
         public static readonly DependencyProperty WavePointsProperty =
             DependencyProperty.Register(nameof(WavePoints), typeof(int), typeof(WaveformPlayerControl), new PropertyMetadata(0, OnWaveformSourceChanged));
+
 
 
         public WaveformPlayerRenderMode RenderMode
@@ -89,7 +76,6 @@ namespace MusicWrap.UI.Controls
             get { return (WaveformPlayerRenderMode)GetValue(RenderModeProperty); }
             set { SetValue(RenderModeProperty, value); }
         }
-
         public static readonly DependencyProperty RenderModeProperty =
             DependencyProperty.Register(nameof(RenderMode), typeof(WaveformPlayerRenderMode), typeof(WaveformPlayerControl), new PropertyMetadata(WaveformPlayerRenderMode.Continuous, OnWaveformSourceChanged));
 
@@ -100,17 +86,20 @@ namespace MusicWrap.UI.Controls
             get { return (bool)GetValue(MirrorRenderProperty); }
             set { SetValue(MirrorRenderProperty, value); }
         }
-
         public static readonly DependencyProperty MirrorRenderProperty =
             DependencyProperty.Register(nameof(MirrorRender), typeof(bool), typeof(WaveformPlayerControl), new PropertyMetadata(true, OnVisualChanged));
 
+        private static readonly DependencyProperty AnimatedPositionProperty =
+           DependencyProperty.Register(
+                "AnimatedPosition",
+               typeof(double),
+               typeof(WaveformPlayerControl),
+               new PropertyMetadata(0.0, OnAnimatedPositionChanged));
+
+        private static void OnAnimatedPositionChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+            => ((WaveformPlayerControl)d).HandleAnimatedPosition((double)e.NewValue);
 
 
-        public string? DominantColorHex
-        {
-            get => (string?)GetValue(DominantColorHexProperty);
-            set => SetValue(DominantColorHexProperty, value);
-        }
 
         private static void OnWaveformSourceChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) => ((WaveformPlayerControl)d).Refreshwaveform();
         private static void OnVisualChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
@@ -118,7 +107,7 @@ namespace MusicWrap.UI.Controls
             var control = (WaveformPlayerControl)d;
             if (!control.IsLoaded) return;
             control.DrawWaveform();
-            control.UpdateProgressVisual(control._position);
+            control.UpdateProgressVisual(control._animatedPosition);
         }
         #endregion
 
@@ -132,17 +121,16 @@ namespace MusicWrap.UI.Controls
 
             _duration = _musicService.Duration;
             _isPlaying = _musicService.IsPlaying;
-            SyncBaseline();
 
+            SyncClockToEngine(_musicService.CurrentPosition);
             Refreshwaveform();
-            UpdateProgressVisual(_position);
             UpdateFormattedDuration();
-            _positionTimer.Start();
         }
 
         private void WaveformPlayerControl_Unloaded(object sender, RoutedEventArgs e)
         {
-            _positionTimer.Stop();
+            StopProgressClock();
+
             _musicService.PositionChanged -= OnServicePositionChanged;
             _musicService.TrackChanged -= OnServiceTrackChanged;
             _musicService.PlaybackStateChanged -= OnServicePlaybackStateChanged;
@@ -154,53 +142,26 @@ namespace MusicWrap.UI.Controls
             _loadedPoints = 0;
         }
 
-        private void _positionTimer_Tick(object? sender, EventArgs e)
-        {
-            if (_isSeeking || _isDragging || _duration <= 0 || !_isPlaying) return;
-
-            var elapsed = (DateTime.UtcNow - _lastEnginePositionAtUTC).TotalSeconds;
-            var predicted = _lastEnginePosition + elapsed;
-            predicted = Math.Clamp(predicted, 0, _duration);
-
-            if (Math.Abs(predicted - _position) >= 0.01)
-            {
-                _position = predicted;
-                UpdateProgressVisual(predicted);
-                UpdateFormattedPosition(predicted);
-            }
-        }
         #endregion
 
         #region Service Events
         private void OnServicePositionChanged(object? sender, double position)
         {
-            Dispatcher.Invoke(() =>
-            {
-                _lastEnginePosition = position;
-                _lastEnginePositionAtUTC = DateTime.UtcNow;
-
-                if (!_isSeeking && !_isDragging)
-                {
-                    _position = position;
-                    UpdateProgressVisual(position);
-                    UpdateFormattedPosition(position);
-                }
-            });
+            Dispatcher.Invoke(() => SyncClockToEngine(position));
         }
         private void OnServiceTrackChanged(object? sender, string e)
         {
             Dispatcher.Invoke(() =>
             {
-                _position = 0;
                 _duration = _musicService.Duration;
-                SyncBaseline();
+                _isPlaying = _musicService.IsPlaying;
 
+                SyncClockToEngine(0);
                 Refreshwaveform();
-                UpdateProgressVisual(0);
-                UpdateFormattedPosition(0);
                 UpdateFormattedDuration();
             });
         }
+
         private void Refreshwaveform()
         {
             if (!IsLoaded) return;
@@ -284,21 +245,95 @@ namespace MusicWrap.UI.Controls
             Dispatcher.Invoke(() =>
             {
                 _isPlaying = state == ManagedBass.PlaybackState.Playing;
-
-                if (_isPlaying)
-                    SyncBaseline();
+                SyncClockToEngine(_musicService.CurrentPosition);
             });
         }
         #endregion
 
-        private void SyncBaseline()
+        #region Progress Clock
+        private void HandleAnimatedPosition(double seconds)
         {
-            _lastEnginePosition = _musicService.CurrentPosition;
-            _lastEnginePositionAtUTC = DateTime.UtcNow;
-            _position = _lastEnginePosition;
-            UpdateFormattedPosition(_position);
-            UpdateFormattedDuration();
+            _animatedPosition = seconds;
+
+            if (_isDragging) return;
+
+            int whole = (int)seconds;
+            if (whole != _lastFormattedSecond)
+            {
+                _lastFormattedSecond = whole;
+                UpdateFormattedPosition(seconds);
+            }
+
+            UpdateProgressVisual(seconds);
         }
+
+        private void SyncClockToEngine(double enginePosition)
+        {
+            double target = Math.Clamp(enginePosition, 0, _duration);
+
+            if (!IsLoaded || _duration <= 0)
+            {
+                ShowProgress(target);
+                return;
+            }
+
+            bool recreate =
+                _progressStoryboard is null ||
+                _clockDuration != _duration ||
+                _progressStoryboard.GetCurrentState(this) is ClockState.Filling or ClockState.Stopped;
+
+            if (recreate)
+            {
+                StopProgressClock();
+
+                var animation = new DoubleAnimation
+                {
+                    From = 0,
+                    To = _duration,
+                    Duration = TimeSpan.FromSeconds(_duration),
+                    FillBehavior = FillBehavior.HoldEnd
+                };
+
+                Storyboard.SetTarget(animation, this);
+                Storyboard.SetTargetProperty(animation, new PropertyPath(AnimatedPositionProperty));
+
+                _progressStoryboard = new Storyboard();
+                _progressStoryboard.Children.Add(animation);
+                _clockDuration = _duration;
+
+                _progressStoryboard.Begin(this, isControllable: true);
+            }
+
+            _progressStoryboard?.Pause(this);
+            _progressStoryboard?.Seek(this, TimeSpan.FromSeconds(target), TimeSeekOrigin.BeginTime);
+            if (_isPlaying)
+                _progressStoryboard?.Resume(this);
+
+            ShowProgress(target);
+        }
+
+        private void ShowProgress(double seconds)
+        {
+            _animatedPosition = seconds;
+
+            if (_isDragging) return;
+
+            _lastFormattedSecond = (int)seconds;
+            UpdateProgressVisual(seconds);
+            UpdateFormattedPosition(seconds);
+        }
+
+        private void StopProgressClock()
+        {
+            var storyboard = _progressStoryboard;
+            _progressStoryboard = null;
+            _clockDuration = 0;
+
+            storyboard?.Stop(this);
+        }
+
+        #endregion
+
         private void CancelWaveformRequest()
         {
             var cts = _waveformCts;
@@ -324,7 +359,7 @@ namespace MusicWrap.UI.Controls
                 var track = BuildPillGeometry(width, height);
                 PathBackground.Data = track;
                 PathForeground.Data = track;
-                UpdateProgressVisual(_position);
+                UpdateProgressVisual(_animatedPosition);
                 return;
             }
 
@@ -344,7 +379,7 @@ namespace MusicWrap.UI.Controls
                 return;
             }
 
-            UpdateProgressVisual(_position);
+            UpdateProgressVisual(_animatedPosition);
 
         }
 
@@ -522,7 +557,6 @@ namespace MusicWrap.UI.Controls
         {
             if (e.LeftButton == MouseButtonState.Pressed && _duration > 0)
             {
-                _dragCanceled = false;
                 _isDragging = true;
                 _dragCaptureElement = (UIElement)sender;
                 _dragCaptureElement.CaptureMouse();
@@ -560,25 +594,17 @@ namespace MusicWrap.UI.Controls
                 _dragCaptureElement.ReleaseMouseCapture();
                 _dragCaptureElement = null;
             }
-            if (_dragCanceled)
-            {
-                _dragCanceled = false;
-                _isSeeking = false;
-                e.Handled = true;
-                return;
-            }
+
             double percentage = Math.Clamp(e.GetPosition(WaveformContainer).X / WaveformContainer.ActualWidth, 0, 1);
             double target = percentage * _duration;
 
             _musicService.Seek(target);
-            SyncBaseline();
-            _isSeeking = false;
-            _position = target;
-            UpdateProgressVisual(target);
-            UpdateFormattedPosition(target);
+
+            ShowProgress(_animatedPosition);
 
             e.Handled = true;
         }
+
         private void Rectangle_MouseRightButtonDown(object sender, MouseButtonEventArgs e)
         {
             if (!_isDragging) return;
@@ -599,11 +625,8 @@ namespace MusicWrap.UI.Controls
                 case Key.Up:
                 case Key.Right:
                     {
-                        double newPosition = Math.Min(_position + 5, _duration);
+                        double newPosition = Math.Min(_animatedPosition + 5, _duration);
                         _musicService.Seek(newPosition);
-                        SyncBaseline();
-                        UpdateProgressVisual(newPosition);
-                        UpdateFormattedPosition(newPosition);
                         e.Handled = true;
                         break;
                     }
@@ -611,11 +634,8 @@ namespace MusicWrap.UI.Controls
                 case Key.Down:
                 case Key.Left:
                     {
-                        double newPosition = Math.Max(_position - 5, 0);
+                        double newPosition = Math.Max(_animatedPosition - 5, 0);
                         _musicService.Seek(newPosition);
-                        SyncBaseline();
-                        UpdateProgressVisual(newPosition);
-                        UpdateFormattedPosition(newPosition);
                         e.Handled = true;
                         break;
                     }
@@ -661,11 +681,7 @@ namespace MusicWrap.UI.Controls
         {
             if (!_isDragging) return;
 
-
-            _dragCanceled = true;
             _isDragging = false;
-            _isSeeking = false;
-
             HideSeekPopup();
 
             if (_dragCaptureElement is not null)
@@ -674,7 +690,7 @@ namespace MusicWrap.UI.Controls
                 _dragCaptureElement = null;
             }
 
-            UpdateProgressVisual(_position);
+            ShowProgress(_animatedPosition);
         }
 
         #endregion
@@ -683,7 +699,7 @@ namespace MusicWrap.UI.Controls
         private void WaveformContainer_SizeChanged(object sender, SizeChangedEventArgs e)
         {
             DrawWaveform();
-            UpdateProgressVisual(_position);
+            UpdateProgressVisual(_animatedPosition);
         }
         #endregion
 
