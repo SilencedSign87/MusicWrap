@@ -39,6 +39,7 @@ namespace MusicWrap.UI.Features.Providers.ViewModels
 
         private async void OnSearchSubmitted(object? sender, string e)
         {
+            Workspace.Navigate(YoutubePageType.Search, null);// reset stack
             await Search(e);
         }
 

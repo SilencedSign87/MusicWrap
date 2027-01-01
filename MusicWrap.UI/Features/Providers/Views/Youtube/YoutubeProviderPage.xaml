@@ -129,11 +129,11 @@
             >
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
                 <controls:AppButton 
+                    x:Name="BackButton"
                     Style="{StaticResource SubtleButton}"
                     Padding="0" 
                     Width="32" Height="32" 
-                    ToolTip="Back to services" 
-                    Icon="&#xE72B;"
+                    Icon="&#xE711;"
                     Click="BackButton_Click"
                     />
             </StackPanel>

@@ -16,6 +16,9 @@ namespace MusicWrap.UI.Features.Providers.Views
         private YoutubeWorkspace? _workspace;
         private IServiceScope? _scope;
 
+        private const string BackIcon = "\uE72B";
+        private const string CloseIcon = "\uE711";
+
 
         private readonly Stack<UIElement> _navigationStack = new Stack<UIElement>();
 
@@ -26,8 +29,16 @@ namespace MusicWrap.UI.Features.Providers.Views
             _scopeFactory = scopeFactory;
 
             InitializeComponent();
+            UpdateBackButton();
 
             CreateNewScope();
+        }
+
+        private void UpdateBackButton()
+        {
+            bool canGoBack = _navigationStack.Count > 0;
+            BackButton.Icon = canGoBack ? BackIcon : CloseIcon;
+            BackButton.ToolTip = canGoBack ? "Back" : "Back to services";
         }
 
         private void BackButton_Click(object sender, RoutedEventArgs e)
@@ -47,8 +58,10 @@ namespace MusicWrap.UI.Features.Providers.Views
             {
                 SelectedResultPresenter.Content = _navigationStack.Peek();
             }
+
+            UpdateBackButton();
         }
-        
+
         private void CreateNewScope()
         {
             if (_workspace is not null)
@@ -97,6 +110,8 @@ namespace MusicWrap.UI.Features.Providers.Views
             SelectedResultPresenter.Content = view;
             SelectedResultPresenter.Visibility = Visibility.Visible;
             SearchResultsSection.Visibility = Visibility.Collapsed;
+
+            UpdateBackButton();
         }
 
         private void ResetToSearch()
@@ -105,6 +120,8 @@ namespace MusicWrap.UI.Features.Providers.Views
             SelectedResultPresenter.Content = null;
             SelectedResultPresenter.Visibility = Visibility.Collapsed;
             SearchResultsSection.Visibility = Visibility.Visible;
+
+            UpdateBackButton();
         }
 
         public void Dispose()
