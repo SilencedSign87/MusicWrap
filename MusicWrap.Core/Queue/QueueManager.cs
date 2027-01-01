@@ -1,7 +1,5 @@
 ﻿using MusicWrap.Data.Library.Models;
 using MusicWrap.Data.User.Models;
-using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
 
 namespace MusicWrap.Core.Queue
@@ -77,7 +75,7 @@ namespace MusicWrap.Core.Queue
 
         public int[] GetIndicesForTrackIds(IEnumerable<int> trackIds)
         {
-            if(trackIds is null || !trackIds.Any()) return Array.Empty<int>();
+            if (trackIds is null || !trackIds.Any()) return Array.Empty<int>();
             return trackIds
                 .Select(GetIndexForTrackId)
                 .Where(i => i >= 0)
@@ -119,7 +117,7 @@ namespace MusicWrap.Core.Queue
             int blockStart = hasCurrent ? _currentIndex + 1 : _internalItems.Count;
             int oldCount = _internalItems.Count;
 
-             // real queue
+            // real queue
             for (int i = 0; i < list.Count; i++)
                 _internalItems.Insert(blockStart + i, list[i]);
 

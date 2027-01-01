@@ -1,7 +1,7 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using System.Windows;
 
-namespace MusicWrap.UI.Features.Providers.models
+namespace MusicWrap.UI.Features.Providers.Models
 {
     public sealed partial class YoutubeWorkspace : ObservableObject
     {

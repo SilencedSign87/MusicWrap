@@ -1,6 +1,6 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using MusicWrap.Core.Services.YoutubeMusic;
-using MusicWrap.UI.Features.Providers.models;
+using MusicWrap.UI.Features.Providers.Models;
 
 namespace MusicWrap.UI.Features.Providers.ViewModels.Youtube
 {

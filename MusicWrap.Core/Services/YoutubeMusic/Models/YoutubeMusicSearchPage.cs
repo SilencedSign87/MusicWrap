@@ -1,7 +1,4 @@
-﻿using MusicWrap.Core.Services.Stats;
-using System;
-using System.Collections.Generic;
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -66,7 +63,7 @@ namespace MusicWrap.Core.Services.YoutubeMusic.Models
                 }
 
                 continuation = shelves
-                    .Select(shelf => shelf.Continuations.GetContinuation() ?? GetContentsContinuation(shelf.Contents))
+                    .Select(shelf => shelf.Continuations.GetContinuation() ?? shelf.Contents.GetContinuation())
                     .FirstOrDefault(token => token is not null);
             }
 
@@ -91,7 +88,7 @@ namespace MusicWrap.Core.Services.YoutubeMusic.Models
             if (items.Count == 0)
                 return new YoutubeMusicSearchResult(items, null);
 
-            var continuation = shelf?.Continuations.GetContinuation() ?? GetContentsContinuation(shelf?.Contents);
+            var continuation = shelf?.Continuations.GetContinuation() ?? shelf?.Contents.GetContinuation();
             return new YoutubeMusicSearchResult(items, continuation);
         }
 
@@ -488,21 +485,49 @@ namespace MusicWrap.Core.Services.YoutubeMusic.Models
             return string.IsNullOrWhiteSpace(text) ? null : text;
         }
 
-        private static string? GetContentsContinuation(List<MusicShelfContent>? contents) =>
-            contents?
-                .Select(content => content.ContinuationItemRenderer?
-                    .ContinuationEndpoint?.ContinuationCommand?.Token)
-                .FirstOrDefault(token => !string.IsNullOrWhiteSpace(token));
-
         internal static string? RemovePrefix(string? value, string prefix) =>
             value is null ? null
             : value.StartsWith(prefix, StringComparison.Ordinal) ? value[prefix.Length..]
             : value;
 
-        private static int? TryParseStrictInt(string? text) =>
+        internal static int? TryParseStrictInt(string? text) =>
             int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var value)
                 ? value
                 : null;
+
+        internal static List<Run> ExtractRuns(IEnumerable<FlexColumn>? columns, string typeLike)
+        {
+            var result = new List<Run>();
+            if (columns is null) return result;
+
+            foreach (var column in columns)
+            {
+                var runs = column.Renderer?.Text?.Items;
+                if (runs is null) continue;
+
+                foreach (var run in runs)
+                {
+                    var endpoint = run.NavigationEndpoint;
+                    var type = endpoint?.WatchEndpoint?
+                            .WatchEndpointMusicSupportedConfigs?.WatchEndpointMusicConfig?.MusicVideoType
+                        ?? endpoint?.BrowseEndpoint?.PageType;
+                    if (type is not null && type.Contains(typeLike, StringComparison.Ordinal))
+                        result.Add(run);
+                }
+            }
+
+            return result;
+        }
+
+        internal static List<Run> OddElements(List<Run> runs) =>
+            runs.Where((_, index) => index % 2 == 0).ToList();
+
+        internal static List<ArtistRef> ToOddArtists(List<Run> runs) =>
+            OddElements(runs)
+                .Select(run => new ArtistRef(
+                    run.Text ?? string.Empty,
+                    run.NavigationEndpoint?.BrowseEndpoint?.BrowseId))
+                .ToList();
 
         internal static int? ParseTime(string? text)
         {

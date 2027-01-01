@@ -1,8 +1,4 @@
 ﻿using MusicWrap.Core.Services.Contracts;
-using System;
-using System.Collections.Generic;
-using System.Security.Policy;
-using System.Text;
 
 namespace MusicWrap.Core.Services.Search
 {

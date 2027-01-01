@@ -3,7 +3,7 @@ using MusicWrap.Core.Services.Contracts;
 using MusicWrap.Core.Services.Search;
 using MusicWrap.Core.Services.YoutubeMusic;
 using MusicWrap.Core.Services.YoutubeMusic.Models;
-using MusicWrap.UI.Features.Providers.models;
+using MusicWrap.UI.Features.Providers.Models;
 using System.Diagnostics;
 
 using YTMPlaylist = MusicWrap.Core.Services.YoutubeMusic.Models.Playlist;

@@ -1,0 +1,155 @@
+﻿<UserControl x:Class="MusicWrap.UI.Features.Providers.Views.Youtube.YoutubeAlbumPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:local="clr-namespace:MusicWrap.UI.Features.Providers.Views.Youtube"
+             xmlns:vm="clr-namespace:MusicWrap.UI.Features.Providers.ViewModels.Youtube"
+             xmlns:models="clr-namespace:MusicWrap.Core.Services.YoutubeMusic.Models;assembly=MusicWrap.Core"
+             xmlns:uimodels="clr-namespace:MusicWrap.UI.Features.Providers.Models"
+             xmlns:controls="clr-namespace:MusicWrap.UI.Controls"
+             mc:Ignorable="d" 
+             d:DesignHeight="450" d:DesignWidth="800"
+             d:DataContext="{d:DesignInstance Type=vm:YoutubeAlbumViewModel}"
+             x:Name="YTMAlbumRoot"
+             >
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Features/Providers/Views/Youtube/YoutubeMusicTemplates.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <Grid RowDefinitions="Auto,*,Auto" Visibility="{Binding CurrentAlbum, Converter={StaticResource NullToCollapseConverter}}">
+        <Grid 
+            Grid.Row="0" 
+            Background="{DynamicResource BackgroundLayer}"
+            >
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="300"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <controls:SquarePanel Grid.Column="0" VerticalAlignment="Top">
+                <controls:ImageContainer
+                        Source="{Binding CurrentAlbum.Thumbnail.Url}"
+                        Margin="8,0,8,8"
+                        />
+            </controls:SquarePanel>
+            <Grid Grid.Column="1" RowDefinitions="*,Auto" Margin="8,0">
+                <StackPanel Grid.Row="0">
+                    <TextBlock Text="{Binding CurrentAlbum.Title}" FontSize="24" FontWeight="ExtraBlack" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                    <TextBlock Text="{Binding CurrentAlbum.ArtistsText}" FontSize="16" FontWeight="Medium" Opacity="0.75" />
+                    <TextBlock FontSize="14" FontWeight="Normal" Opacity="0.5">
+                    <Run Text="{Binding CurrentAlbum.ReleaseTypeText, Mode=OneWay}" />
+                    <Run Text=" • "  />
+                    <Run Text="{Binding CurrentAlbum.Year}" />
+                    </TextBlock>
+
+                    <Control
+                    Style="{StaticResource ExplicitLabelStyle}"
+                    Visibility="{Binding CurrentAlbum.Explicit, Converter={StaticResource BooleanToVisibilityConverter}}"
+                    HorizontalAlignment="Left"
+                    />
+
+                    <TextBlock Opacity="0.5" Margin="0,8,0,0">
+                    <Run Text="{Binding Tracks.Count,Mode=OneWay}"/>
+                    <Run Text="tracks"/>
+                    </TextBlock>
+
+
+                </StackPanel>
+
+                <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,8">
+                    <controls:AppButton 
+                        Style="{StaticResource AccentButton}"
+                        Icon="&#xF5B0;"
+                        Text="Play"
+                        />
+                    <controls:AppButton 
+                        Style="{StaticResource DefaultButton}"
+                        Icon="&#xE8B1;"
+                        Text="Shuffle"
+                        Margin="4,0"
+                        />
+                    <controls:AppButton 
+                        Style="{StaticResource DefaultButton}"
+                        Icon="&#xE896;"
+                        Text="Download"
+                        />
+
+                </StackPanel>
+
+            </Grid>
+        </Grid>
+        <Border Grid.Row="1">
+            <ItemsControl
+                ItemsSource="{Binding Tracks}"
+                Padding="8"
+                >
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="uimodels:AlbumTrack">
+                        <Button
+                            Style="{StaticResource CardButtonStyle}"
+                            Foreground="{Binding Foreground, ElementName=YTMAlbumRoot}"
+                            Padding="4,4,12,4"
+                            >
+                            <Grid ColumnDefinitions="32,8,*">
+                                <TextBlock Grid.Column="0" 
+                                           Text="{Binding Number}"
+                                           VerticalAlignment="Center"
+                                           HorizontalAlignment="Center"
+                                           />
+                                <ContentPresenter
+                                    Grid.Column="2"
+                                    Content="{Binding Song}"
+                                    ContentTemplate="{StaticResource YoutubeMusicSongTemplate}"
+                                    />
+                            </Grid>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Border>
+
+        <Border Grid.Row="2" Margin="12,8">
+            <StackPanel>
+                <controls:SectionTitleSeparator IconGlyph="&#xE93C;" Title="Related" Margin="0,0,0,16"/>
+
+                <ItemsControl
+                ItemsSource="{Binding OtherVersions}"
+                >
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <controls:ResponsiveWrapPanel 
+                                MinItemWidth="166"
+                                HorizontalSpacing="4"
+                                VerticalSpacing="4"
+                                />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="models:Album">
+                            <Button
+                            Style="{StaticResource SubtleButton}"
+                            Foreground="{Binding Foreground, ElementName=YTMAlbumRoot}"
+                            Padding="4,4,12,4"
+                            >
+                                <ContentPresenter
+                                Grid.Column="2"
+                                Content="{Binding}"
+                                ContentTemplate="{StaticResource YoutubeMusicAlbumTemplate}"
+                                />
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

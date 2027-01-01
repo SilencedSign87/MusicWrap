@@ -88,16 +88,25 @@ namespace MusicWrap.UI.Features.Providers.Views
             switch (searchResult)
             {
                 case Artist artist:
-                    var view = provider.GetRequiredService<YoutubeArtistPage>();
-                    _navigationStack.Push(view);
+                    var artistView = provider.GetRequiredService<YoutubeArtistPage>();
+                    _navigationStack.Push(artistView);
 
-                    SelectedResultPresenter.Content = view;
+                    SelectedResultPresenter.Content = artistView;
                     SelectedResultPresenter.Visibility = Visibility.Visible;
                     SearchResultsSection.Visibility = Visibility.Collapsed;
 
-                    await view.InitializeAsync(artist.Id);
+                    await artistView.InitializeAsync(artist.Id);
                     break;
+                case Album album:
+                    var albumView = provider.GetRequiredService<YoutubeAlbumPage>();
+                    _navigationStack.Push(albumView);
 
+                    SelectedResultPresenter.Content = albumView;
+                    SelectedResultPresenter.Visibility = Visibility.Visible;
+                    SearchResultsSection.Visibility = Visibility.Collapsed;
+
+                    await albumView.InitializeAsync(album.Id);
+                    break;
                 default:
                     break;
             }

@@ -6,7 +6,6 @@ using MusicWrap.Data.Infrastructure;
 using MusicWrap.Data.Infrastructure.Saving;
 using MusicWrap.Data.Library.Models;
 using System.Collections.Concurrent;
-using System.IO;
 using System.Threading.Channels;
 
 namespace MusicWrap.Core.Services.Library

@@ -1,7 +1,6 @@
 ﻿using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
 using System.Threading.Channels;
-using TagLib.Ape;
 
 namespace MusicWrap.Core.Services.Stats
 {

@@ -132,6 +132,25 @@ public sealed class YoutubeMusicEngine
         }
     }
 
+    public async Task<Option<YoutubeMusicAlbumResult>> GetAlbumAsync(string browseId, bool withSongs = true, CancellationToken ct = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(browseId);
+
+        try
+        {
+            return new Some<YoutubeMusicAlbumResult>(await FetchAlbumAsync(browseId, withSongs, ct));
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "YouTube Music album failed (browseId={BrowseId})", browseId);
+            return new None();
+        }
+    }
+
     #region Internal
     private async Task<YoutubeMusicSearchResult> FetchSearchResultAsync(
        string query, YoutubeMusicSearchFilter filter, CancellationToken ct)
@@ -187,6 +206,137 @@ public sealed class YoutubeMusicEngine
         return await JsonSerializer.DeserializeAsync(
                    stream, YoutubeMusicJsonContext.Default.YoutubeMusicSearchResponse, ct)
                ?? throw new InvalidOperationException("YouTube Music returned an empty search response.");
+    }
+
+    private async Task<YoutubeMusicAlbumResult> FetchAlbumAsync(
+       string browseId, bool withSongs, CancellationToken ct)
+    {
+        var response = await PostBrowseAsync(browseId, browseParams: null, continuation: null, ct);
+        var album = YoutubeMusicAlbumParser.ParseAlbum(response, browseId);
+
+        IReadOnlyList<Song> inlineSongs = withSongs
+            ? YoutubeMusicAlbumParser.ParseSongs(response, album)
+            : [];
+        var otherVersions = YoutubeMusicAlbumParser.ParseOtherVersions(response);
+
+        IReadOnlyList<Song> songs = [];
+        if (withSongs)
+        {
+            try
+            {
+                var fetchedSongs = await FetchAlbumSongsAsync(album.PlaylistId, album, ct);
+                songs = fetchedSongs.Count == 0 && inlineSongs.Count > 0 ? inlineSongs : fetchedSongs;
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception)
+            {
+                if (inlineSongs.Count == 0) throw;
+                songs = inlineSongs;
+            }
+        }
+
+        return new YoutubeMusicAlbumResult(album, songs, otherVersions);
+    }
+
+    private async Task<List<Song>> FetchAlbumSongsAsync(
+        string playlistId, Album album, CancellationToken ct)
+    {
+        static void AppendSongs(
+            Dictionary<string, Song> songs,
+            List<MusicResponsiveListItemRenderer> candidates,
+            IReadOnlyList<Song> parsedSongs,
+            string source,
+            string playlist)
+        {
+            if (candidates.Count > 0 && parsedSongs.Count == 0)
+                throw new InvalidOperationException(
+                    $"Unable to parse album songs from {source} for playlist {playlist}.");
+
+            foreach (var song in parsedSongs)
+                songs.TryAdd(song.Id, song);
+        }
+
+        var response = await PostBrowseAsync($"VL{playlistId}", browseParams: null, continuation: null, ct);
+        var songs = new Dictionary<string, Song>(StringComparer.Ordinal);
+        AppendSongs(
+            songs,
+            YoutubeMusicAlbumParser.GetSongRenderers(response),
+            YoutubeMusicAlbumParser.ParseSongs(response, album),
+            "initial response",
+            playlistId);
+
+        var continuation = YoutubeMusicAlbumParser.GetSongContinuation(response);
+        var seenContinuations = new HashSet<string>(StringComparer.Ordinal);
+        var requestCount = 0;
+        const int maxRequests = 50;
+        var consecutiveEmptyResponses = 0;
+
+        while (continuation is not null && requestCount < maxRequests)
+        {
+            if (!seenContinuations.Add(continuation)) break;
+            requestCount++;
+
+            response = await PostBrowseAsync(browseId: null, browseParams: null, continuation, ct);
+
+            var candidates = YoutubeMusicAlbumParser.GetContinuationSongRenderers(response);
+            var parsedSongs = YoutubeMusicAlbumParser.ParseContinuationSongs(response, album);
+
+            var hasNewSongs = false;
+            if (candidates.Count > 0 || parsedSongs.Count > 0)
+            {
+                var previousCount = songs.Count;
+                AppendSongs(songs, candidates, parsedSongs, "continuation response", playlistId);
+                hasNewSongs = songs.Count > previousCount;
+            }
+
+            if (!hasNewSongs)
+            {
+                consecutiveEmptyResponses++;
+                if (consecutiveEmptyResponses >= 2) break;
+            }
+            else
+            {
+                consecutiveEmptyResponses = 0;
+            }
+
+            continuation = YoutubeMusicAlbumParser.GetNextSongContinuation(response);
+        }
+
+        return songs.Values.ToList();
+    }
+
+    private async Task<YoutubeMusicBrowseResponse> PostBrowseAsync(
+       string? browseId, string? browseParams, string? continuation, CancellationToken ct)
+    {
+        var client = _httpClientFactory.CreateClient(YTMClientName);
+
+        var body = new BrowseRequestBody
+        {
+            Context = SearchContext.CreateWebRemix(),
+            BrowseId = browseId,
+            Params = browseParams,
+            Continuation = continuation,
+        };
+
+        var payload = JsonSerializer.Serialize(body, YoutubeMusicJsonContext.Default.BrowseRequestBody);
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, "browse?prettyPrint=false")
+        {
+            Content = new StringContent(payload, encoding: Encoding.UTF8, "application/json")
+        };
+
+        using var response = await client.SendAsync(
+            request, HttpCompletionOption.ResponseHeadersRead, ct);
+        response.EnsureSuccessStatusCode();
+
+        await using var stream = await response.Content.ReadAsStreamAsync(ct);
+
+        return await JsonSerializer.DeserializeAsync(
+                   stream, YoutubeMusicJsonContext.Default.YoutubeMusicBrowseResponse, ct)
+               ?? throw new InvalidOperationException("YouTube Music returned an empty browse response.");
     }
     #endregion
 }

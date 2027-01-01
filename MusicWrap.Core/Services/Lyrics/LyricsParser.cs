@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-using System.Text.RegularExpressions;
-using TagLib.Id3v2;
+﻿using System.Text.RegularExpressions;
 
 namespace MusicWrap.Core.Services.Lyrics
 {
@@ -37,7 +33,7 @@ namespace MusicWrap.Core.Services.Lyrics
                     if (IgnoredHeaders.Contains(header) || line.StartsWith("[offset:", StringComparison.OrdinalIgnoreCase))
                         continue;
                 }
-                
+
                 var lineTags = TimeTagRegex.Matches(line);
                 if (lineTags.Count == 0) continue;
 

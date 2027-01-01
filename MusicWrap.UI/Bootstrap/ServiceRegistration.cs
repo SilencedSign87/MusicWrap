@@ -14,7 +14,7 @@ using MusicWrap.UI.Features.Playback.ViewModels;
 using MusicWrap.UI.Features.Playback.Views;
 using MusicWrap.UI.Features.Playlist.ViewModels;
 using MusicWrap.UI.Features.Playlist.Views;
-using MusicWrap.UI.Features.Providers.models;
+using MusicWrap.UI.Features.Providers.Models;
 using MusicWrap.UI.Features.Providers.ViewModels;
 using MusicWrap.UI.Features.Providers.ViewModels.Youtube;
 using MusicWrap.UI.Features.Providers.Views;
@@ -93,6 +93,8 @@ public static class ServiceRegistration
         // youtube scoped vms
         services.AddScoped<YoutubeIndexViewModel>();
         services.AddTransient<YoutubeArtistViewModel>();
+        services.AddTransient<YoutubeAlbumViewModel>();
+        
 
         // Metadata Editor scoped vms
         services.AddScoped<InformationWindowViewModel>();
@@ -130,6 +132,7 @@ public static class ServiceRegistration
 
         services.AddTransient<YoutubeProviderPage>();
         services.AddTransient<YoutubeArtistPage>();
+        services.AddTransient<YoutubeAlbumPage>();
 
         // Startup
         services.AddSingleton<IStartupInitializer>(sp => sp.GetRequiredService<ThemeService>());

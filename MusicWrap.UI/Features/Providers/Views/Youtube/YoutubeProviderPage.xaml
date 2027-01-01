@@ -121,7 +121,7 @@
         </ResourceDictionary>
     </UserControl.Resources>
 
-    <Grid RowDefinitions="32,*">
+    <Grid RowDefinitions="36,*">
         <Border 
             Grid.Row="0" 
             Padding="2,0"
@@ -226,6 +226,7 @@
                                             Style="{StaticResource SubtleButton}"
                                             Foreground="{Binding Foreground, ElementName=RootUserControl}"
                                             VerticalContentAlignment="Top"
+                                            Click="OnResultPageClick"
                                             >
                                             <ContentPresenter
                                                 Content="{Binding}"

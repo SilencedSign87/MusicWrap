@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace MusicWrap.Core.Services.Lyrics
+﻿namespace MusicWrap.Core.Services.Lyrics
 {
     public enum LyricsSource
     {

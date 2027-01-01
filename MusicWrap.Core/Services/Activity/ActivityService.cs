@@ -1,8 +1,5 @@
 ﻿using MusicWrap.Core.Threading;
-using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Text;
 
 namespace MusicWrap.Core.Services.Activity
 {

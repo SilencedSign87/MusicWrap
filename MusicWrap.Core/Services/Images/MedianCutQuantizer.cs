@@ -1,9 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-using TagLib.Mpeg4;
-
-namespace MusicWrap.Core.Services.Images
+﻿namespace MusicWrap.Core.Services.Images
 {
     public static class MedianCutQuantizer
     {

@@ -3,7 +3,6 @@ using MusicWrap.Data.Infrastructure;
 using NetVips;
 using System.Collections.Concurrent;
 using System.Numerics;
-using System.Runtime.InteropServices;
 
 namespace MusicWrap.Core.Services.Images
 {

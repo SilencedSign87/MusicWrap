@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-using System.Text.Json.Serialization;
+﻿using System.Text.Json.Serialization;
 
 namespace MusicWrap.Core.Services.YoutubeMusic.Models;
 
@@ -10,4 +7,6 @@ namespace MusicWrap.Core.Services.YoutubeMusic.Models;
     WriteIndented = false)]
 [JsonSerializable(typeof(SearchRequestBody))]
 [JsonSerializable(typeof(YoutubeMusicSearchResponse))]
+[JsonSerializable(typeof(BrowseRequestBody))]
+[JsonSerializable(typeof(YoutubeMusicBrowseResponse))]
 internal partial class YoutubeMusicJsonContext : JsonSerializerContext;

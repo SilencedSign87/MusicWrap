@@ -347,9 +347,9 @@ namespace MusicWrap.Core
         {
             if (!_isInitialized) throw new InvalidOperationException("Audio engine not initialized.");
             return Bass.CreateStream(
-                filePath, 
-                0, 
-                0, 
+                filePath,
+                0,
+                0,
                 BassFlags.AsyncFile);
         }
 
@@ -375,7 +375,7 @@ namespace MusicWrap.Core
 
         private static float[] ExtractWaveformSequential(string filePath, int dataPoints, CancellationToken ct)
         {
-            int stream = Bass.CreateStream(filePath,0,0, BassFlags.Decode | BassFlags.Float | BassFlags.AsyncFile);
+            int stream = Bass.CreateStream(filePath, 0, 0, BassFlags.Decode | BassFlags.Float | BassFlags.AsyncFile);
 
             if (stream == 0)
                 return [];
@@ -398,7 +398,7 @@ namespace MusicWrap.Core
                     return [];
 
                 // decode 
-                long totalFrames = lengthBytes / ( sizeof(float) * channels);
+                long totalFrames = lengthBytes / (sizeof(float) * channels);
 
                 if (totalFrames <= 0)
                     return [];
@@ -437,7 +437,7 @@ namespace MusicWrap.Core
 
                         int offset = frame * channels;
 
-                        for(int channel = 0; channel < channels; channel++)
+                        for (int channel = 0; channel < channels; channel++)
                         {
                             float sample = buffer[offset + channel];
                             frameEnergy += sample * sample;
@@ -487,7 +487,7 @@ namespace MusicWrap.Core
             for (int i = 0; i < dataPoints; i++)
             {
                 ct.ThrowIfCancellationRequested();
-                
+
                 int bytesRead = Bass.ChannelGetData(stream, buffer, (int)bytesPerChunk);
                 if (bytesRead <= 0) break;
 

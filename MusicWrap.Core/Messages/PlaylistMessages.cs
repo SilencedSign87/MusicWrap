@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace MusicWrap.Core.Messages
+﻿namespace MusicWrap.Core.Messages
 {
     public sealed class PlaylistListChangedMessage { }
 

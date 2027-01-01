@@ -1,5 +1,4 @@
-﻿using System.Text;
-using System.Text.Json.Serialization;
+﻿using System.Text.Json.Serialization;
 
 namespace MusicWrap.Core.Services.YoutubeMusic.Models;
 
@@ -48,6 +47,15 @@ internal sealed record SectionListContent
     [JsonPropertyName("musicShelfRenderer")] public MusicShelfRenderer? MusicShelfRenderer { get; init; }
     [JsonPropertyName("itemSectionRenderer")] public ItemSectionRenderer? ItemSectionRenderer { get; init; }
     [JsonPropertyName("musicCardShelfRenderer")] public MusicCardShelfRenderer? MusicCardShelfRenderer { get; init; }
+
+    [JsonPropertyName("musicCarouselShelfRenderer")]
+    public MusicCarouselShelfRenderer? MusicCarouselShelfRenderer { get; init; }
+    [JsonPropertyName("musicPlaylistShelfRenderer")]
+    public MusicPlaylistShelfRenderer? MusicPlaylistShelfRenderer { get; init; }
+    [JsonPropertyName("musicResponsiveHeaderRenderer")]
+    public MusicResponsiveHeaderRenderer? MusicResponsiveHeaderRenderer { get; init; }
+    [JsonPropertyName("musicEditablePlaylistDetailHeaderRenderer")]
+    public MusicEditablePlaylistDetailHeaderRenderer? MusicEditablePlaylistDetailHeaderRenderer { get; init; }
 }
 
 internal sealed record ItemSectionRenderer
@@ -163,6 +171,11 @@ internal static class ContinuationListExtensions
     public static string? GetContinuation(this List<Continuation>? continuations) =>
         continuations?.FirstOrDefault()?.NextContinuationData?.Token
         ?? continuations?.FirstOrDefault()?.NextRadioContinuationData?.Token;
+
+    public static string? GetContinuation(this List<MusicShelfContent>? contents) =>
+        contents?
+            .FirstOrDefault(content => content.ContinuationItemRenderer is not null)?
+            .ContinuationItemRenderer?.ContinuationEndpoint?.ContinuationCommand?.Token;
 }
 
 #endregion
@@ -176,6 +189,7 @@ internal sealed record MusicResponsiveListItemRenderer
     [JsonPropertyName("playlistItemData")] public PlaylistItemData? PlaylistItemData { get; init; }
     [JsonPropertyName("overlay")] public Overlay? Overlay { get; init; }
     [JsonPropertyName("navigationEndpoint")] public NavigationEndpoint? NavigationEndpoint { get; init; }
+    [JsonPropertyName("fixedColumns")] public List<FlexColumn>? FixedColumns { get; init; }
 
     public WatchEndpoint? ResolvedWatchEndpoint =>
         NavigationEndpoint?.AnyWatchEndpoint
@@ -273,6 +287,15 @@ internal sealed record Menu
 internal sealed record MenuRenderer
 {
     [JsonPropertyName("items")] public List<MenuRendererItem>? Items { get; init; }
+    [JsonPropertyName("topLevelButtons")] public List<MenuTopLevelButton>? TopLevelButtons { get; init; }
+}
+internal sealed record MenuTopLevelButton
+{
+    [JsonPropertyName("buttonRenderer")] public MenuTopLevelButtonRenderer? ButtonRenderer { get; init; }
+}
+internal sealed record MenuTopLevelButtonRenderer
+{
+    [JsonPropertyName("navigationEndpoint")] public NavigationEndpoint? NavigationEndpoint { get; init; }
 }
 
 internal sealed record MenuRendererItem
@@ -370,9 +393,17 @@ internal sealed record ThumbnailRenderer
     [JsonPropertyName("musicThumbnailRenderer")] public MusicThumbnailRenderer? MusicThumbnailRenderer { get; init; }
     [JsonPropertyName("croppedSquareThumbnailRenderer")]
     public MusicThumbnailRenderer? CroppedSquareThumbnailRenderer { get; init; }
+    [JsonPropertyName("musicAnimatedThumbnailRenderer")]
+    public MusicAnimatedThumbnailRenderer? MusicAnimatedThumbnailRenderer { get; init; }
 
     public Thumbnail? GetBestThumbnail() =>
-        (MusicThumbnailRenderer ?? CroppedSquareThumbnailRenderer)?.GetBestThumbnail();
+        (MusicThumbnailRenderer ?? MusicAnimatedThumbnailRenderer?.BackupRenderer ?? CroppedSquareThumbnailRenderer)
+        ?.GetBestThumbnail();
+}
+
+internal sealed record MusicAnimatedThumbnailRenderer
+{
+    [JsonPropertyName("backupRenderer")] public MusicThumbnailRenderer? BackupRenderer { get; init; }
 }
 
 internal sealed record MusicThumbnailRenderer
@@ -451,4 +482,4 @@ internal static class PodcastBrowseId
 }
 
 
-#endregion
+#endregion}

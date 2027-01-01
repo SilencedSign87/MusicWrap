@@ -1,5 +1,4 @@
-﻿using MusicWrap.Core.Services.YoutubeMusic;
-using System.Text.Json.Serialization;
+﻿using System.Text.Json.Serialization;
 
 namespace MusicWrap.Core.Services.YoutubeMusic.Models;
 
@@ -46,4 +45,12 @@ internal sealed record SearchContext
     {
         [JsonPropertyName("lockedSafetyMode")] public bool LockedSafetyMode { get; init; }
     }
+}
+
+internal sealed record BrowseRequestBody
+{
+    [JsonPropertyName("context")] public required SearchContext Context { get; init; }
+    [JsonPropertyName("browseId")] public string? BrowseId { get; init; }
+    [JsonPropertyName("params")] public string? Params { get; init; }
+    [JsonPropertyName("continuation")] public string? Continuation { get; init; }
 }

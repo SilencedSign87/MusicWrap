@@ -54,7 +54,6 @@ public sealed record Album : SearchItem
     };
 }
 
-
 public sealed record Song : SearchItem
 {
     public required IReadOnlyList<ArtistRef> Artists { get; init; }
@@ -143,3 +142,8 @@ public sealed record YoutubeMusicSearchSection(
 public sealed record YoutubeMusicSearchAllResult(
     IReadOnlyList<SearchItem> TopResults,
     IReadOnlyList<YoutubeMusicSearchSection> Sections);
+
+public sealed record YoutubeMusicAlbumResult(
+    Album Album,
+    IReadOnlyList<Song> Songs,
+    IReadOnlyList<Album> OtherVersions);

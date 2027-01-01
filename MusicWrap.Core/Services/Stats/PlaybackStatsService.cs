@@ -299,7 +299,7 @@ namespace MusicWrap.Core.Services.Stats
 
         public async Task GetListeningHeatMap(DateTime since, DateTime until)
         {
-            
+
         }
     }
     public sealed record PLaybackStatsResponse<T>(

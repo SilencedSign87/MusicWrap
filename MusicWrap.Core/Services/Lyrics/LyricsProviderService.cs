@@ -7,7 +7,6 @@ using MusicWrap.Core.Services.Playback;
 using MusicWrap.Data.Infrastructure.Saving;
 using MusicWrap.Data.Library;
 using MusicWrap.Data.Library.Models;
-using System.Diagnostics;
 using lyricsModel = MusicWrap.Data.Library.Models.Lyrics;
 
 namespace MusicWrap.Core.Services.Lyrics
