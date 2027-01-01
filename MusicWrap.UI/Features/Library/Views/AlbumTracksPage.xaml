@@ -7,7 +7,7 @@
          xmlns:local="clr-namespace:MusicWrap.UI.Features.Library.Views"
          xmlns:vm="clr-namespace:MusicWrap.UI.Features.Library.ViewModels"
          xmlns:uimodels="clr-namespace:MusicWrap.UI.Controls.Models"
-         xmlns:helpers="clr-namespace:MusicWrap.UI.Helpers"
+         xmlns:helpers="clr-namespace:MusicWrap.UI.Controls"
          xmlns:controls="clr-namespace:MusicWrap.UI.Controls"
          xmlns:converters="clr-namespace:MusicWrap.UI.Converters"
          mc:Ignorable="d" 
@@ -16,7 +16,6 @@
          Foreground="{Binding ForegroundColor}"
          Background="Transparent">
     <UserControl.Resources>
-        <converters:ItemCountToColumnsConverter x:Key="ItemCountToColumnsConverter"/>
         <SolidColorBrush x:Key="DominantBrush" Color="{Binding DominantColor, ElementName=RootAlbumTracksPage}"/>
         <SolidColorBrush x:Key="DominantForegroundBrush" Color="{Binding ForegroundColor, ElementName=RootAlbumTracksPage}"/>
         <SolidColorBrush x:Key="HighlightBrush" Color="{Binding HighlightColor, ElementName=RootAlbumTracksPage}"/>
@@ -106,20 +105,19 @@
                 AllTrackIds="{Binding AllTrackIds}"
                 SelectedTrackIds="{Binding SelectedTrackIds, Mode=TwoWay}"
                 GroupByDisk="True"
-                UseColumnFlowPanel="True"
                 VisualMode="CompactNoCover"
                 Foreground="{Binding Foreground , ElementName=RootAlbumTracksPage}"
                 SelectedForeground="{Binding HighlightForeground, Converter={StaticResource HexToBrushConverter}}"
                 Background="Transparent"
                 SelectedBackground="{Binding HighlightColor, Converter={StaticResource HexToBrushConverter}}"
                 IndexMode="TrackNumber"
-                SelectionMode="Extended">
-                <uimodels:TracksView.ColumnFlowColumns>
-                    <MultiBinding Converter="{StaticResource ItemCountToColumnsConverter}" ConverterParameter="10,500">
-                        <Binding Path="Tracks.Count"/>
-                        <Binding ElementName="AlbumTracksTracksHost" Path="ActualWidth"/>
-                    </MultiBinding>
-                </uimodels:TracksView.ColumnFlowColumns>
+                SelectionMode="Extended"
+                
+                UseColumnFlowPanel="True"
+                ColumnFlowMinColumnWidth="250"
+                ColumnFlowMaxColumns="2"
+                ColumnFlowMinItems="10"
+                >
             </uimodels:TracksView>
         </Grid>
     </Grid>

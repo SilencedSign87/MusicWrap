@@ -8,7 +8,7 @@
              xmlns:controls="clr-namespace:MusicWrap.UI.Controls"
              xmlns:libcomps="clr-namespace:MusicWrap.UI.Features.Library.Components"
              xmlns:libMod="clr-namespace:MusicWrap.UI.Features.Library.ViewModels"
-             xmlns:ex="clr-namespace:MusicWrap.UI.Helpers"
+             xmlns:ex="clr-namespace:MusicWrap.UI.Controls"
              xmlns:vm="clr-namespace:MusicWrap.UI.Features.Stats.ViewModels"
              xmlns:conv="clr-namespace:MusicWrap.UI.Converters"
              xmlns:livcomp="clr-namespace:MusicWrap.UI.Features.Library.Components"
@@ -22,8 +22,12 @@
     <UserControl.Resources>
         <conv:SecondsToDisplayTime x:Key="SecondsToDisplayTimeConverter" />
         <ItemsPanelTemplate x:Key="ColumnFlowPanelTemplate">
-            <ex:ColumnFlowPanel
-                ex:ColumnFlowPanel.Columns="{Binding ElementName=StatsRootUserControl, Path=DataContext.Columns}" 
+            <controls:ColumnFlowPanel
+                MinItemsForMultipleColumns="5"
+                
+                MinColumnWidth="550"
+                HorizontalSpacing="2"
+                VerticalSpacing="2"
                 />
         </ItemsPanelTemplate>
         <Style TargetType="Border" x:Key="StatsCard">
@@ -250,7 +254,6 @@
                                 Style="{StaticResource CardButtonStyle}"
                                 MinWidth="300"
                                 Padding="6"
-                                Margin="1"
                                 Foreground="{Binding Foreground, ElementName=StatsRootUserControl}"
                                 Command="{Binding ElementName=StatsRootUserControl, Path=DataContext.PlayTrackCommand}"
                                 CommandParameter="{Binding TrackId}"
@@ -383,7 +386,6 @@
                                     Style="{StaticResource CardButtonStyle}"
                                     MinWidth="300"
                                     Padding="6"
-                                    Margin="1"
                                     Foreground="{Binding Foreground, ElementName=StatsRootUserControl}"
                                     ContextMenuOpening="OnHistoryTrackButtonContextMenuOpening"
                                     Command="{Binding ElementName=StatsRootUserControl, Path=DataContext.PlayTrackCommand}"

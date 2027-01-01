@@ -1,9 +1,11 @@
 using Microsoft.Extensions.DependencyInjection;
 using MusicWrap.Core.Services.YoutubeMusic.Models;
+using MusicWrap.UI.Features.Providers.Models;
 using MusicWrap.UI.Features.Providers.ViewModels;
 using MusicWrap.UI.Features.Providers.Views.Youtube;
 using System.Windows;
 using System.Windows.Controls;
+using Windows.Web.AtomPub;
 
 namespace MusicWrap.UI.Features.Providers.Views
 {
@@ -11,10 +13,10 @@ namespace MusicWrap.UI.Features.Providers.Views
     {
         private bool _disposed = false;
         private readonly IServiceScopeFactory _scopeFactory;
+        private YoutubeWorkspace? _workspace;
         private IServiceScope? _scope;
 
 
-        // history stack for navigation
         private readonly Stack<UIElement> _navigationStack = new Stack<UIElement>();
 
         public event EventHandler? HomeRequested;
@@ -22,92 +24,113 @@ namespace MusicWrap.UI.Features.Providers.Views
         public YoutubeProviderPage(IServiceScopeFactory scopeFactory)
         {
             _scopeFactory = scopeFactory;
-            CreateNewScope();
 
             InitializeComponent();
-
-            Loaded += OnLoaded;
-        }
-
-        private void OnLoaded(object sender, RoutedEventArgs e)
-        {
-            if (_scope is not null) return;
 
             CreateNewScope();
         }
 
         private void BackButton_Click(object sender, RoutedEventArgs e)
         {
-            if (_navigationStack.Count > 0)
+            if (_navigationStack.Count == 0)
             {
-                _navigationStack.Pop();
-                if (_navigationStack.Count > 0)
-                {
-                    SelectedResultPresenter.Content = _navigationStack.Peek();
-                }
-                else
-                {
-                    SelectedResultPresenter.Content = null;
-                    SelectedResultPresenter.Visibility = Visibility.Collapsed;
-                    SearchResultsSection.Visibility = Visibility.Visible;
-                }
+                HomeRequested?.Invoke(this, EventArgs.Empty);
+                return;
+            }
+
+            _navigationStack.Pop();
+            if (_navigationStack.Count == 0)
+            {
+                ResetToSearch();
             }
             else
             {
-                HomeRequested?.Invoke(this, EventArgs.Empty);
+                SelectedResultPresenter.Content = _navigationStack.Peek();
             }
         }
+        
         private void CreateNewScope()
         {
+            if (_workspace is not null)
+                _workspace.NavigationRequested -= OnNavigationRequested;
             _scope?.Dispose();
+
             _scope = _scopeFactory.CreateScope();
+            _workspace = _scope.ServiceProvider.GetRequiredService<YoutubeWorkspace>();
+            _workspace.NavigationRequested += OnNavigationRequested;
+
             DataContext = _scope.ServiceProvider.GetRequiredService<YoutubeIndexViewModel>();
         }
+
+        private async void OnNavigationRequested(object? sender, YoutubeNavigation nav)
+        {
+            if (_disposed || _scope is null) return;
+
+            try
+            {
+                switch (nav.Page)
+                {
+                    case YoutubePageType.Search:
+                        ResetToSearch();
+                        break;
+                    case YoutubePageType.Artist when !string.IsNullOrWhiteSpace(nav.Id):
+                        var artistView = _scope.ServiceProvider.GetRequiredService<YoutubeArtistPage>();
+                        ShowPage(artistView);
+                        await artistView.InitializeAsync(nav.Id);
+                        break;
+                    case YoutubePageType.Album when !string.IsNullOrWhiteSpace(nav.Id):
+                        var albumView = _scope.ServiceProvider.GetRequiredService<YoutubeAlbumPage>();
+                        ShowPage(albumView);
+                        await albumView.InitializeAsync(nav.Id);
+                        break;
+                }
+            }
+            catch (Exception ex)
+            {
+
+            }
+        }
+
+        private void ShowPage(UIElement view)
+        {
+            _navigationStack.Push(view);
+            SelectedResultPresenter.Content = view;
+            SelectedResultPresenter.Visibility = Visibility.Visible;
+            SearchResultsSection.Visibility = Visibility.Collapsed;
+        }
+
+        private void ResetToSearch()
+        {
+            _navigationStack.Clear();
+            SelectedResultPresenter.Content = null;
+            SelectedResultPresenter.Visibility = Visibility.Collapsed;
+            SearchResultsSection.Visibility = Visibility.Visible;
+        }
+
         public void Dispose()
         {
             if (_disposed) return;
             _disposed = true;
 
+            _workspace?.NavigationRequested -= OnNavigationRequested;
+            _navigationStack.Clear();
+            SelectedResultPresenter.Content = null;
             DataContext = null;
             _scope?.Dispose();
+            _workspace = null;
         }
 
         private async void OnResultPageClick(object sender, RoutedEventArgs e)
         {
-            if (sender is Button button && button.DataContext is SearchItem searchResult)
-            {
-                await NavigateToResultPageAsync(searchResult);
-            }
-        }
+            if (sender is not Button { DataContext: SearchItem item }) return;
 
-        private async Task NavigateToResultPageAsync(SearchItem searchResult)
-        {
-            var provider = _scope?.ServiceProvider;
-            if (provider is null) return;
-
-            switch (searchResult)
+            switch (item)
             {
                 case Artist artist:
-                    var artistView = provider.GetRequiredService<YoutubeArtistPage>();
-                    _navigationStack.Push(artistView);
-
-                    SelectedResultPresenter.Content = artistView;
-                    SelectedResultPresenter.Visibility = Visibility.Visible;
-                    SearchResultsSection.Visibility = Visibility.Collapsed;
-
-                    await artistView.InitializeAsync(artist.Id);
+                    _workspace?.Navigate(YoutubePageType.Artist, artist.Id);
                     break;
                 case Album album:
-                    var albumView = provider.GetRequiredService<YoutubeAlbumPage>();
-                    _navigationStack.Push(albumView);
-
-                    SelectedResultPresenter.Content = albumView;
-                    SelectedResultPresenter.Visibility = Visibility.Visible;
-                    SearchResultsSection.Visibility = Visibility.Collapsed;
-
-                    await albumView.InitializeAsync(album.Id);
-                    break;
-                default:
+                    _workspace?.Navigate(YoutubePageType.Album, album.Id);
                     break;
             }
         }

@@ -10,7 +10,7 @@ using YTMPlaylist = MusicWrap.Core.Services.YoutubeMusic.Models.Playlist;
 
 namespace MusicWrap.UI.Features.Providers.ViewModels
 {
-    public partial class YoutubeIndexViewModel : ObservableObject
+    public partial class YoutubeIndexViewModel : ObservableObject, IDisposable
     {
         private readonly SearchService _searchService;
         private readonly YoutubeMusicEngine _ytmEngine;
@@ -98,6 +98,11 @@ namespace MusicWrap.UI.Features.Providers.ViewModels
             {
                 Workspace.IsLoading = false;
             }
+        }
+
+        public void Dispose()
+        {
+            _searchService.SearchSubmitted -= OnSearchSubmitted;
         }
     }
 

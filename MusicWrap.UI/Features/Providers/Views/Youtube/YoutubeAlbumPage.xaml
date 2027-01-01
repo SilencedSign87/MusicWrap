@@ -77,6 +77,12 @@
                         Text="Download"
                         />
 
+                    <controls:AppButton 
+                        Style="{StaticResource TransparentButton}"
+                        Text="Already in library?"
+                        HorizontalAlignment="Right"
+                        />
+
                 </StackPanel>
 
             </Grid>
@@ -85,10 +91,14 @@
             <ItemsControl
                 ItemsSource="{Binding Tracks}"
                 Padding="8"
+                VerticalAlignment="Top"
                 >
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <StackPanel/>
+                        <controls:ColumnFlowPanel 
+                            MinItemsForMultipleColumns="5"
+                            MinColumnWidth="500"
+                            />
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
@@ -135,10 +145,12 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate DataType="models:Album">
                             <Button
-                            Style="{StaticResource SubtleButton}"
-                            Foreground="{Binding Foreground, ElementName=YTMAlbumRoot}"
-                            Padding="4,4,12,4"
-                            >
+                                Style="{StaticResource SubtleButton}"
+                                Foreground="{Binding Foreground, ElementName=YTMAlbumRoot}"
+                                Padding="4,4,12,4"
+                                Command="{Binding ElementName=YTMAlbumRoot, Path=DataContext.OpenAlbumCommand}"
+                                CommandParameter="{Binding Id}"
+                                >
                                 <ContentPresenter
                                 Grid.Column="2"
                                 Content="{Binding}"

@@ -2,6 +2,7 @@ using ManagedBass;
 using Microsoft.Extensions.DependencyInjection;
 using MusicWrap.Core.Services.Library;
 using MusicWrap.Core.Services.Playback;
+using MusicWrap.UI.Controls;
 using MusicWrap.UI.Helpers;
 using System.Collections.Specialized;
 using System.Windows;
@@ -103,6 +104,7 @@ namespace MusicWrap.UI.Controls.Models
 
             _collectionViewSource = viewSource;
             TracksList.ItemsSource = viewSource.View;
+            UpdateEffectiveColumnFlowMinItems();
         }
 
         private void UnsubscribeFromItemsSource()
@@ -160,13 +162,70 @@ namespace MusicWrap.UI.Controls.Models
                 nameof(ColumnFlowColumns),
                 typeof(int),
                 typeof(TracksView),
-                new PropertyMetadata(2));
+                new PropertyMetadata(0));
 
         public int ColumnFlowColumns
         {
             get => (int)GetValue(ColumnFlowColumnsProperty);
             set => SetValue(ColumnFlowColumnsProperty, value);
         }
+
+        private static readonly DependencyPropertyKey EffectiveColumnFlowMinItemsPropertyKey =
+            DependencyProperty.RegisterReadOnly(
+                nameof(EffectiveColumnFlowMinItems),
+                typeof(int),
+                typeof(TracksView),
+                new PropertyMetadata(0));
+
+        public static readonly DependencyProperty EffectiveColumnFlowMinItemsProperty =
+            EffectiveColumnFlowMinItemsPropertyKey.DependencyProperty;
+
+        public int EffectiveColumnFlowMinItems => (int)GetValue(EffectiveColumnFlowMinItemsProperty);
+
+        public static readonly DependencyProperty ColumnFlowMinColumnWidthProperty =
+            DependencyProperty.Register(
+                nameof(ColumnFlowMinColumnWidth),
+                typeof(double),
+                typeof(TracksView),
+                new PropertyMetadata(ColumnFlowPanel.DefaultMinColumnWidth));
+
+        public double ColumnFlowMinColumnWidth
+        {
+            get => (double)GetValue(ColumnFlowMinColumnWidthProperty);
+            set => SetValue(ColumnFlowMinColumnWidthProperty, value);
+        }
+
+        public static readonly DependencyProperty ColumnFlowMaxColumnsProperty =
+            DependencyProperty.Register(
+                nameof(ColumnFlowMaxColumns),
+                typeof(int),
+                typeof(TracksView),
+                new PropertyMetadata(0));
+
+        public int ColumnFlowMaxColumns
+        {
+            get => (int)GetValue(ColumnFlowMaxColumnsProperty);
+            set => SetValue(ColumnFlowMaxColumnsProperty, value);
+        }
+
+        public static readonly DependencyProperty ColumnFlowMinItemsProperty =
+            DependencyProperty.Register(
+                nameof(ColumnFlowMinItems),
+                typeof(int),
+                typeof(TracksView),
+                new PropertyMetadata(0, ColumnFlowMinItems_PropertyChanged));
+        public int ColumnFlowMinItems
+        {
+            get => (int)GetValue(ColumnFlowMinItemsProperty);
+            set => SetValue(ColumnFlowMinItemsProperty, value);
+        }
+        private static void ColumnFlowMinItems_PropertyChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+        {
+            if (d is TracksView tracksView)
+                tracksView.UpdateEffectiveColumnFlowMinItems();
+        }
+
+
 
         public static readonly DependencyProperty SelectionModeProperty =
             DependencyProperty.Register(
@@ -347,6 +406,17 @@ namespace MusicWrap.UI.Controls.Models
         }
 
         #endregion
+        private void UpdateEffectiveColumnFlowMinItems()
+        {
+            int totalItems = 0;
+            if (_itemsSource is System.Collections.ICollection collection)
+                totalItems = collection.Count;
+            else if (_itemsSource is not null)
+                foreach (var _ in _itemsSource) totalItems++;
+
+            int effective = totalItems > ColumnFlowMinItems ? 0 : ColumnFlowMinItems;
+            SetValue(EffectiveColumnFlowMinItemsPropertyKey, effective);
+        }
 
         private static void GroupByDisk_PropertyChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
         {

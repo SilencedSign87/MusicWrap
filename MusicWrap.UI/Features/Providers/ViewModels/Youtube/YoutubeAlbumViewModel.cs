@@ -1,4 +1,5 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using MusicWrap.Core.Services.Contracts;
 using MusicWrap.Core.Services.YoutubeMusic;
 using MusicWrap.Core.Services.YoutubeMusic.Models;
@@ -45,6 +46,12 @@ namespace MusicWrap.UI.Features.Providers.ViewModels.Youtube
                 _workspace.IsLoading = false;
             }
 
+        }
+
+        [RelayCommand]
+        private void OpenAlbum(string albumId)
+        {
+            _workspace.Navigate(YoutubePageType.Album, albumId);
         }
     }
 }

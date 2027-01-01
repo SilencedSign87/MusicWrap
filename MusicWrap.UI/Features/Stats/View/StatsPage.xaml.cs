@@ -26,34 +26,12 @@ namespace MusicWrap.UI.Features.Stats.View
         private readonly StatsViewModel _viewModel;
         private readonly ContextMenuFactory _menuFactory;
 
-        private const double widthThreshold = 800;
-
         public StatsPage(StatsViewModel viewmodel, ContextMenuFactory contextMenuFactory)
         {
             InitializeComponent();
             DataContext = viewmodel;
             _viewModel = viewmodel;
             _menuFactory = contextMenuFactory;
-
-            SizeChanged += StatsPage_SizeChanged;
-            Unloaded += StatsPage_Unloaded;
-        }
-
-        private void StatsPage_Unloaded(object sender, RoutedEventArgs e)
-        {
-            SizeChanged -= StatsPage_SizeChanged;
-        }
-
-        private void StatsPage_SizeChanged(object sender, SizeChangedEventArgs e)
-        {
-            if (e.NewSize.Width < widthThreshold && _viewModel.Columns != 1)
-            {
-                _viewModel.Columns = 1;
-            }
-            else if (e.NewSize.Width >= widthThreshold && _viewModel.Columns != 2)
-            {
-                _viewModel.Columns = 2;
-            }
         }
 
         private void OnHistoryTrackButtonContextMenuOpening(object sender, ContextMenuEventArgs e)
