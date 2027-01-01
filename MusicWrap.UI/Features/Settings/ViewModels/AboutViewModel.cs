@@ -1,17 +1,18 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using System.Collections.ObjectModel;
+using System.Reflection;
 
 namespace MusicWrap.UI.Features.Settings.ViewModels
 {
     public partial class AboutViewModel : ObservableObject
     {
-        [ObservableProperty] private string appName = "MusicWrap";
-        [ObservableProperty] private string appVersion = "1.0.0";
-        [ObservableProperty] private string developerUrl = "https://github.com/SilencedSign87";
-        [ObservableProperty] private ObservableCollection<Credits> credits;
+        [ObservableProperty] public partial string AppName { get; set; }  = "MusicWrap";
+        [ObservableProperty] public partial string AppVersion { get; set; }  = typeof(AboutViewModel).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "unknown";
+        [ObservableProperty] public partial string DeveloperUrl { get; set; }  = "https://github.com/SilencedSign87";
+        [ObservableProperty] public partial ObservableCollection<Credits> Credits { get; set; }
         public AboutViewModel()
         {
-            credits = [
+            Credits = [
                 new Credits
                 {
                     IconGlyph = "\xE8F1",

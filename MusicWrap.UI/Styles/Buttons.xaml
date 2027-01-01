@@ -6,6 +6,8 @@
 
     <!-- Base button -->
     <Style x:Key="BaseButton" TargetType="Button">
+        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
         <Setter Property="Padding" Value="8,4" />
         <Setter Property="FontFamily" Value="Segoe UI"/>
         <Setter Property="FontSize" Value="14"/>
@@ -23,8 +25,8 @@
                             CornerRadius="4"
                             Padding="{TemplateBinding Padding}">
                         <ContentPresenter
-                            HorizontalAlignment="Center"
-                            VerticalAlignment="Center"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
                             TextElement.Foreground="{TemplateBinding Foreground}"
                             />
                     </Border>
@@ -290,7 +292,7 @@
                             BorderThickness="{TemplateBinding BorderThickness}"
                             Padding="{TemplateBinding Padding}"
                             CornerRadius="4">
-                        <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+                        <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Stretch" TextElement.Foreground="{TemplateBinding Foreground}"/>
                     </Border>
                 </ControlTemplate>
             </Setter.Value>

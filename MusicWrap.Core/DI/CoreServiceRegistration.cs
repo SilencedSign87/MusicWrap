@@ -13,7 +13,7 @@ using MusicWrap.Core.Services.Playback;
 using MusicWrap.Core.Services.Playlists;
 using MusicWrap.Core.Services.Search;
 using MusicWrap.Core.Services.Stats;
-using MusicWrap.Core.Services.Youtube;
+using MusicWrap.Core.Services.YoutubeMusic;
 using MusicWrap.Core.Sources.Contracts;
 using MusicWrap.Core.Sources.Providers.Local;
 using MusicWrap.Core.Sources.Providers.Queue;
@@ -48,13 +48,25 @@ namespace MusicWrap.Core.DI
             services.AddSingleton<ILibraryService, LibraryService>();
 
             // Http client
-            services.AddHttpClient("LRCLIB", client =>
+            services.AddHttpClient(LyricsWebSearchService.LRCLIBClientName, client =>
             {
                 client.BaseAddress = new Uri("https://lrclib.net");
                 client.DefaultRequestHeaders.UserAgent.ParseAdd(
                     "MusicWrap/0.1 (https://github.com/SilencedSign87/MusicWrap)"
                     );
 
+            });
+
+            services.AddHttpClient(YoutubeMusicEngine.YTMClientName, client =>
+            {
+                client.BaseAddress = new Uri(WebRemix.ApiBaseUrl);
+                client.Timeout = TimeSpan.FromSeconds(15);
+                client.DefaultRequestHeaders.UserAgent.ParseAdd(WebRemix.UserAgent);
+                client.DefaultRequestHeaders.Add("X-Goog-Api-Format-Version", "1");
+                client.DefaultRequestHeaders.Add("X-YouTube-Client-Name", WebRemix.ClientId);
+                client.DefaultRequestHeaders.Add("X-YouTube-Client-Version", WebRemix.ClientVersion);
+                client.DefaultRequestHeaders.Add("X-Origin", WebRemix.Origin);
+                client.DefaultRequestHeaders.Referrer = new Uri(WebRemix.Referer);
             });
 
             // Core Services

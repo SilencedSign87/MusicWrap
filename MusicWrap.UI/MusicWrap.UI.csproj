@@ -7,6 +7,8 @@
 		<ImplicitUsings>enable</ImplicitUsings>
 		<UseWPF>true</UseWPF>
 		<AssemblyName>MusicWrap</AssemblyName>
+		<Version>2026.12.30-alpha.1</Version>
+		<IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
 		<PackageIcon>MusicUI.png</PackageIcon>
 		<ApplicationIcon>Resources\icon.ico</ApplicationIcon>
 	</PropertyGroup>
@@ -28,7 +30,7 @@
 	<ItemGroup>
 		<Resource Include="Resources\BlurDefault.jpg" />
 		<Resource Include="Resources\DefaultTrack.png" />
-		<Resource Include="Resources\icon.ico" />		
+		<Resource Include="Resources\icon.ico" />
 		<Resource Include="Resources\Icons\NextIcon.png" />
 		<Resource Include="Resources\Icons\PauseIcon.png" />
 		<Resource Include="Resources\Icons\PlayIcon.png" />

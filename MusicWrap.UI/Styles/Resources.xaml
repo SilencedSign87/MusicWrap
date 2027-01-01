@@ -15,5 +15,7 @@
         <ResourceDictionary Source="/Styles/AppMenu.xaml"/>
         <ResourceDictionary Source="/Styles/AppToggleButtonStyles.xaml"/>
         <ResourceDictionary Source="/Styles/SelectableWrapStyles.xaml"/>
+        
+        <ResourceDictionary Source="/Styles/Labels.xaml"/>
     </ResourceDictionary.MergedDictionaries>
 </ResourceDictionary>

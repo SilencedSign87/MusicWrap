@@ -1,13 +1,12 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
+using MusicWrap.Core.Services.Contracts;
 using MusicWrap.Core.Services.Search;
-using MusicWrap.Core.Services.Youtube;
+using MusicWrap.Core.Services.YoutubeMusic;
+using MusicWrap.Core.Services.YoutubeMusic.Models;
 using MusicWrap.UI.Features.Providers.models;
-using System;
-using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Diagnostics;
-using System.Text;
-using YouTubeMusicAPI.Models.Search;
+
+using YTMPlaylist = MusicWrap.Core.Services.YoutubeMusic.Models.Playlist;
 
 namespace MusicWrap.UI.Features.Providers.ViewModels
 {
@@ -16,8 +15,13 @@ namespace MusicWrap.UI.Features.Providers.ViewModels
         private readonly SearchService _searchService;
         private readonly YoutubeMusicEngine _ytmEngine;
 
-        [ObservableProperty] public partial SearchResult? TopResult { get; set; }
-        [ObservableProperty] public partial ObservableCollection<YoutubeMusicSearchSection> Sections { get; set; } = [];
+        [ObservableProperty] public partial SearchItem? TopResult { get; set; } = null;
+        [ObservableProperty] public partial List<Song> Tracks { get; set; } = [];
+        [ObservableProperty] public partial List<Song> Videos { get; set; } = [];
+        [ObservableProperty] public partial List<Artist> Artists { get; set; } = [];
+        [ObservableProperty] public partial List<Album> Albums { get; set; } = [];
+        [ObservableProperty] public partial List<Podcast> Podcasts { get; set; } = [];
+        [ObservableProperty] public partial List<YTMPlaylist> Playlists { get; set; } = [];
 
         public YoutubeWorkspace Workspace { get; }
 
@@ -48,25 +52,47 @@ namespace MusicWrap.UI.Features.Providers.ViewModels
             Workspace.IsLoading = true;
 
             TopResult = null;
-            Sections.Clear();
+            Tracks = [];
+            Videos = [];
+            Artists = [];
+            Albums = [];
+            Podcasts = [];
+            Playlists = [];
 
             try
             {
-                var data = await _ytmEngine.SearchResultsAsync(query);
+                var data = await _ytmEngine.SearchAllAsync(query);
 
-                TopResult = data.TopResult;
-
-                var sections = new[]{
-                    new YoutubeMusicSearchSection("Songs",     "\uE8D6", data.Tracks.Cast<object>(),    400),
-                    new YoutubeMusicSearchSection("Artists",   "\uE77B", data.Artists.Cast<object>(),   150),
-                    new YoutubeMusicSearchSection("Albums",    "\uE93C", data.Albums.Cast<object>(),    166),
-                    new YoutubeMusicSearchSection("Videos",    "\uEA69", data.Videos.Cast<object>(),    400),
-                    new YoutubeMusicSearchSection("Playlists", "\uEA37", data.Playlists.Cast<object>(), 166),
-                };
-
-                Sections = [with(
-                    sections.Where(s => s.Count > 0)
-                            .OrderBy(s => s.Count))];
+                if (data is Some<YoutubeMusicSearchAllResult>(var results))
+                {
+                    TopResult = results.TopResults[0];
+                    var resultTracks = results.Sections.FirstOrDefault(s => s.Filter == YoutubeMusicSearchFilter.Song);
+                    if (resultTracks is not null)
+                    {
+                        Tracks = [.. resultTracks.Items.Cast<Song>().Where(s => !s.IsVideo)];
+                        Videos = [.. resultTracks.Items.Cast<Song>().Where(s => s.IsVideo)];
+                    }
+                    var resultArtists = results.Sections.FirstOrDefault(s => s.Filter == YoutubeMusicSearchFilter.Artist);
+                    if (resultArtists is not null)
+                    {
+                        Artists = [.. resultArtists.Items.Cast<Artist>()];
+                    }
+                    var resultAlbums = results.Sections.FirstOrDefault(s => s.Filter == YoutubeMusicSearchFilter.Album);
+                    if (resultAlbums is not null)
+                    {
+                        Albums = [.. resultAlbums.Items.Cast<Album>()];
+                    }
+                    var resultPodcasts = results.Sections.FirstOrDefault(s => s.Filter == YoutubeMusicSearchFilter.Podcast);
+                    if (resultPodcasts is not null)
+                    {
+                        Podcasts = [.. resultPodcasts.Items.Cast<Podcast>()];
+                    }
+                    var resultPlaylists = results.Sections.FirstOrDefault(s => s.Filter == YoutubeMusicSearchFilter.FeaturedPlaylist);
+                    if (resultPlaylists is not null)
+                    {
+                        Playlists = [.. resultPlaylists.Items.Cast<YTMPlaylist>()];
+                    }
+                }
             }
             finally
             {

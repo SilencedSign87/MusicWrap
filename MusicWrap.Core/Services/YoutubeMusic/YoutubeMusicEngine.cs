@@ -1,115 +1,210 @@
 ﻿using Microsoft.Extensions.Logging;
-using SQLitePCL;
-using YouTubeMusicAPI.Client;
-using YouTubeMusicAPI.Models.Info;
-using YouTubeMusicAPI.Models.Search;
+using MusicWrap.Core.Services.Contracts;
+using MusicWrap.Core.Services.YoutubeMusic.Models;
+using System.Text;
+using System.Text.Json;
 
-namespace MusicWrap.Core.Services.Youtube
+namespace MusicWrap.Core.Services.YoutubeMusic;
+
+public sealed class YoutubeMusicEngine
 {
-    public class YoutubeMusicEngine
+    public static readonly string YTMClientName = "YTMUSIC";
+    private readonly IHttpClientFactory _httpClientFactory;
+    private readonly ILogger<YoutubeMusicEngine> _logger;
+
+    private static readonly YoutubeMusicSearchFilter[] AllFilters =
+    [
+        YoutubeMusicSearchFilter.Song,
+        YoutubeMusicSearchFilter.Video,
+        YoutubeMusicSearchFilter.Album,
+        YoutubeMusicSearchFilter.Artist,
+        YoutubeMusicSearchFilter.Podcast,
+        YoutubeMusicSearchFilter.CommunityPlaylist,
+        YoutubeMusicSearchFilter.FeaturedPlaylist,
+    ];
+
+    public YoutubeMusicEngine(ILogger<YoutubeMusicEngine> logger, IHttpClientFactory httpClientFactory)
     {
-        private readonly int _maxResultsPerPage = 10;
-        private readonly ILogger<YoutubeMusicEngine> _logger;
-        private readonly YouTubeMusicClient _client;
+        _logger = logger;
+        _httpClientFactory = httpClientFactory;
+    }
 
-        public YoutubeMusicEngine(ILogger<YoutubeMusicEngine> logger, ILogger<YouTubeMusicClient> clientLogger)
+    public async Task<Option<YoutubeMusicSearchResult>> SearchAsync(string query, YoutubeMusicSearchFilter filter, CancellationToken ct = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(query);
+
+        try
         {
-            _logger = logger;
-            _client = new YouTubeMusicClient(clientLogger);
+            return new Some<YoutubeMusicSearchResult>(await FetchSearchResultAsync(query, filter, ct));
         }
-
-        public async Task<YoutubeServiceGenenralSearchResult> SearchResultsAsync(string query, CancellationToken ct = default)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            IReadOnlyList<SearchResult> tracks = await SearchAsync(query, SearchCategory.Songs, ct);
-            IReadOnlyList<SearchResult> albums = await SearchAsync(query, SearchCategory.Albums, ct);
-            IReadOnlyList<SearchResult> artists = await SearchAsync(query, SearchCategory.Artists, ct);
-            IReadOnlyList<SearchResult> playlists = await SearchAsync(query, SearchCategory.CommunityPlaylists, ct);
-            IReadOnlyList<SearchResult> videos = await SearchAsync(query, SearchCategory.Videos, ct);
-
-            return new YoutubeServiceGenenralSearchResult(
-                TopResult: YoutubeMusicEngine.GetTopResult([.. tracks, .. albums, .. artists, .. playlists, .. videos], query),
-                Tracks: tracks,
-                Albums: albums,
-                Artists: artists,
-                Playlists: playlists,
-                Videos: videos
-            );
+            throw;
         }
-
-        public async Task<IReadOnlyList<SearchResult>> SearchAsync(string query, SearchCategory? category = null, CancellationToken ct = default)
+        catch (Exception ex)
         {
-            var searchResults = _client.SearchAsync(query, category);
-            try
-            {
-                var results = await searchResults.FetchItemsAsync(0, _maxResultsPerPage, ct);
-                return results;
-            }
-            catch(Exception ex)
-            {
-                _logger.LogError(ex, "Error occurred while searching for '{Query}' in category '{Category}'", query, category);
-                return [];
-            }
-        }
-
-        public async Task<ArtistInfo?> GetArtistInfoAsync(string id, CancellationToken cancellationToken)
-        {
-            try
-            {
-                return await _client.GetArtistInfoAsync(id, cancellationToken);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error getting artist info for '{BrowseId}'", id);
-                return null;
-            }
-        }
-
-        private static SearchResult? GetTopResult(IReadOnlyList<SearchResult> results, string query)
-        {
-            return results
-                .OrderByDescending(r => YoutubeMusicEngine.CalculateScore(r.Name, r.Category, query))
-                .FirstOrDefault();
-        }
-        private static int CalculateScore(string text, SearchCategory category, string query)
-        {
-            double result = 0;
-            if (text.Equals(query, StringComparison.OrdinalIgnoreCase))
-                result = 100; // Exact match
-            if (text.StartsWith(query, StringComparison.OrdinalIgnoreCase))
-                result = 75;  // Prefix match
-            if (text.Contains(" " + query, StringComparison.OrdinalIgnoreCase))
-                result = 50;  // Start of a secondary word
-            if (text.Contains(query, StringComparison.OrdinalIgnoreCase))
-                result = 25;  // Substring anywhere
-
-            switch (category)
-            {
-                case SearchCategory.Artists:
-                    result *= 2; // Artists are less important than songs
-                    break;
-                case SearchCategory.Albums:
-                    result *= 1.5; // Songs are more important
-                    break;
-                case SearchCategory.Songs:
-                    result *= 1.2; // Albums are less important than songs
-                    break;
-                case SearchCategory.CommunityPlaylists:
-                    break;
-                case SearchCategory.Videos:
-                    result *= 0.8; // Videos are less important than songs
-                    break;
-            }
-
-            return (int)result;
+            _logger.LogWarning(ex, "YouTube Music search failed (query={Query}, filter={Filter})", query, filter);
+            return new None();
         }
     }
 
-    public sealed record YoutubeServiceGenenralSearchResult(
-        SearchResult? TopResult,
-        IReadOnlyList<SearchResult> Tracks,
-        IReadOnlyList<SearchResult> Albums,
-        IReadOnlyList<SearchResult> Artists,
-        IReadOnlyList<SearchResult> Playlists,
-        IReadOnlyList<SearchResult> Videos
-        );
+    public async Task<Option<YoutubeMusicSearchSummary>> SearchSummaryAsync(string query, CancellationToken ct = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(query);
+
+        try
+        {
+            return new Some<YoutubeMusicSearchSummary>(await FetchSearchSummaryAsync(query, ct));
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "YouTube Music search summary failed (query={Query})", query);
+            return new None();
+        }
+    }
+
+    public async Task<Option<YoutubeMusicSearchAllResult>> SearchAllAsync(string query, CancellationToken ct = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(query);
+
+        try
+        {
+            var summaryTask = FetchSearchSummaryAsync(query, ct);
+            var sectionTasks = AllFilters
+                .Select(filter => FetchSearchResultAsync(query, filter, ct))
+                .ToArray();
+
+            await Task.WhenAll(sectionTasks.Cast<Task>().Append(summaryTask));
+
+            var sections = new List<YoutubeMusicSearchSection>(sectionTasks.Length);
+            for (var i = 0; i < sectionTasks.Length; i++)
+            {
+                var page = await sectionTasks[i];
+                sections.Add(new YoutubeMusicSearchSection(AllFilters[i], page.Items, page.Continuation));
+            }
+
+            var summary = await summaryTask;
+            return new Some<YoutubeMusicSearchAllResult>(new YoutubeMusicSearchAllResult(summary.Topresults, sections));
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "YouTube Music search-all failed (query={Query})", query);
+            return new None();
+        }
+    }
+
+    public async Task<Option<YoutubeMusicSearchResult>> ContinueSearchAsync(
+       string continuation,
+       CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(continuation);
+
+        try
+        {
+            var response = await PostSearchAsync(
+                new SearchRequestBody
+                {
+                    Context = SearchContext.CreateWebRemix(),
+                    Query = null,
+                    Params = null,
+                },
+                continuation,
+                cancellationToken);
+
+            return new Some<YoutubeMusicSearchResult>(YoutubeMusicSearchPage.ParseContinuation(response));
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "YouTube Music search continuation failed");
+            return new None();
+        }
+    }
+
+    #region Internal
+    private async Task<YoutubeMusicSearchResult> FetchSearchResultAsync(
+       string query, YoutubeMusicSearchFilter filter, CancellationToken ct)
+    {
+        var response = await PostSearchAsync(
+            new SearchRequestBody
+            {
+                Context = SearchContext.CreateWebRemix(),
+                Query = query,
+                Params = filter.ToParam(),
+            },
+            continuation: null,
+            ct);
+
+        return YoutubeMusicSearchPage.ParseResult(response);
+    }
+
+    private async Task<YoutubeMusicSearchSummary> FetchSearchSummaryAsync(string query, CancellationToken ct)
+    {
+        var response = await PostSearchAsync(
+            new SearchRequestBody
+            {
+                Context = SearchContext.CreateWebRemix(),
+                Query = query,
+            },
+            continuation: null,
+            ct);
+
+        return YoutubeMusicSearchSummaryPage.Parse(response);
+    }
+
+    private async Task<YoutubeMusicSearchResponse> PostSearchAsync(SearchRequestBody body, string? continuation, CancellationToken ct)
+    {
+        var client = _httpClientFactory.CreateClient(YTMClientName);
+
+        var uri = continuation is null
+            ? "search?prettyPrint=false"
+            : $"search?prettyPrint=false&continuation={Uri.EscapeDataString(continuation)}&ctoken={Uri.EscapeDataString(continuation)}";
+
+        var payload = JsonSerializer.Serialize(body, YoutubeMusicJsonContext.Default.SearchRequestBody);
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, uri)
+        {
+            Content = new StringContent(payload, encoding: Encoding.UTF8, "application/json")
+        };
+
+        using var response = await client.SendAsync(
+            request, HttpCompletionOption.ResponseHeadersRead, ct);
+        response.EnsureSuccessStatusCode();
+
+        await using var stream = await response.Content.ReadAsStreamAsync(ct);
+
+        return await JsonSerializer.DeserializeAsync(
+                   stream, YoutubeMusicJsonContext.Default.YoutubeMusicSearchResponse, ct)
+               ?? throw new InvalidOperationException("YouTube Music returned an empty search response.");
+    }
+    #endregion
 }
+
+#region Client
+internal static class WebRemix
+{
+    public const string ClientName = "WEB_REMIX";
+    public const string ClientVersion = "1.20260707.12.00";
+    public const string ClientId = "67";
+    public const string Origin = "https://music.youtube.com";
+    public const string Referer = "https://music.youtube.com/";
+    public const string ApiBaseUrl = "https://music.youtube.com/youtubei/v1/";
+    public const string UserAgent =
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0";
+
+
+    public const string DefaultGl = "US";
+    public const string DefaultHl = "en";
+}
+#endregion

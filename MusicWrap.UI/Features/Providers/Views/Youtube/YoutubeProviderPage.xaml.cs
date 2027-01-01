@@ -1,9 +1,9 @@
 using Microsoft.Extensions.DependencyInjection;
+using MusicWrap.Core.Services.YoutubeMusic.Models;
 using MusicWrap.UI.Features.Providers.ViewModels;
 using MusicWrap.UI.Features.Providers.Views.Youtube;
 using System.Windows;
 using System.Windows.Controls;
-using YouTubeMusicAPI.Models.Search;
 
 namespace MusicWrap.UI.Features.Providers.Views
 {
@@ -74,53 +74,34 @@ namespace MusicWrap.UI.Features.Providers.Views
 
         private async void OnResultPageClick(object sender, RoutedEventArgs e)
         {
-            if (sender is Button button && button.DataContext is SearchResult searchResult)
+            if (sender is Button button && button.DataContext is SearchItem searchResult)
             {
                 await NavigateToResultPageAsync(searchResult);
             }
         }
 
-        private async Task NavigateToResultPageAsync(SearchResult searchResult)
+        private async Task NavigateToResultPageAsync(SearchItem searchResult)
         {
             var provider = _scope?.ServiceProvider;
             if (provider is null) return;
 
             switch (searchResult)
             {
-                case ArtistSearchResult artist:
+                case Artist artist:
                     var view = provider.GetRequiredService<YoutubeArtistPage>();
                     _navigationStack.Push(view);
-                    
+
                     SelectedResultPresenter.Content = view;
                     SelectedResultPresenter.Visibility = Visibility.Visible;
                     SearchResultsSection.Visibility = Visibility.Collapsed;
 
-                    await view.InitializeAsync(artist);
+                    await view.InitializeAsync(artist.Id);
                     break;
 
                 default:
                     break;
             }
         }
-    }
-
-    public class SearchItemTemplateSelector : DataTemplateSelector
-    {
-        public DataTemplate? TrackTemplate { get; set; }
-        public DataTemplate? ArtistTemplate { get; set; }
-        public DataTemplate? AlbumTemplate { get; set; }
-        public DataTemplate? VideoTemplate { get; set; }
-        public DataTemplate? PlaylistTemplate { get; set; }
-
-        public override DataTemplate? SelectTemplate(object item, DependencyObject container) => item switch
-        {
-            SongSearchResult => TrackTemplate,
-            ArtistSearchResult => ArtistTemplate,
-            AlbumSearchResult => AlbumTemplate,
-            VideoSearchResult => VideoTemplate,
-            CommunityPlaylistSearchResult => PlaylistTemplate,
-            _ => null
-        };
     }
 }
 

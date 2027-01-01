@@ -1,7 +1,9 @@
 #define AppName "MusicWrap"
-#define AppVersion "2026.12.27-alpha.1"
 #define AppExeName "MusicWrap.exe"
 #define AppId "SilencedSign87.MusicWrap"
+
+; Extracts Version from binary
+#define AppVersion GetFileProductVersionString(AddBackslash(SourcePath) + "..\publish\" + AppExeName)
 
 [Setup]
 AppId={{A8B2D6E1-4C7F-49A3-9D21-6F3E8B5C102A}

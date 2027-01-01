@@ -11,7 +11,6 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
 using System.Windows.Shapes;
-using YouTubeMusicAPI.Models.Search;
 
 namespace MusicWrap.UI.Features.Providers.Views.Youtube
 {
@@ -29,7 +28,7 @@ namespace MusicWrap.UI.Features.Providers.Views.Youtube
             ViewModel = viewModel;
         }
 
-        public Task InitializeAsync(ArtistSearchResult artist) => ViewModel.LoadAsync(artist);
+        public Task InitializeAsync(string artist) => ViewModel.LoadAsync(artist);
 
         private void OnMoreInfoClick(object sender, RoutedEventArgs e)
         {

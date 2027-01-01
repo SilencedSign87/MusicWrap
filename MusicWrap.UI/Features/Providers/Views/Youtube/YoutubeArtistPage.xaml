@@ -5,8 +5,6 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              xmlns:local="clr-namespace:MusicWrap.UI.Features.Providers.Views.Youtube"
              xmlns:vm="clr-namespace:MusicWrap.UI.Features.Providers.ViewModels.Youtube"
-             xmlns:ytm="clr-namespace:YouTubeMusicAPI.Models.Search;assembly=YouTubeMusicAPI"
-             xmlns:ytmn="clr-namespace:YouTubeMusicAPI.Models.Info;assembly=YouTubeMusicAPI"
              xmlns:conv="clr-namespace:MusicWrap.UI.Converters"
              xmlns:controls="clr-namespace:MusicWrap.UI.Controls"
              mc:Ignorable="d" 
@@ -14,18 +12,16 @@
              d:DesignHeight="450" d:DesignWidth="800"
              d:DataContext="{d:DesignInstance Type=vm:YoutubeArtistViewModel}"
              >
-    <UserControl.Resources>
-        <conv:FirstThumbnailConverter x:Key="ThumbToFirst" />
-    </UserControl.Resources>
-    <Grid RowDefinitions="500, *" Visibility="{Binding Artist, Converter={StaticResource NullToCollapseConverter}}">
+
+    <Grid RowDefinitions="500, *">
         <Grid Grid.Row="0" Grid.Column="0">
             <Border VerticalAlignment="Stretch" HorizontalAlignment="Stretch">
-                <Border.Background>
+                <!--<Border.Background>
                     <ImageBrush 
                         ImageSource="{Binding Artist.Thumbnails, Converter={StaticResource ThumbToFirst}, ConverterParameter=1080}"
                         Stretch="UniformToFill"
                         />
-                </Border.Background>
+                </Border.Background>-->
                 <Border.OpacityMask>
                     <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
                         <GradientStop Color="#FF000000" Offset="0.6" />
@@ -35,7 +31,7 @@
             </Border>
 
             <Grid VerticalAlignment="Bottom" Margin="16" ColumnDefinitions="*,*">
-                <StackPanel Grid.Column="0">
+                <!--<StackPanel Grid.Column="0">
                     <TextBlock Text="{Binding Artist.Name}"  FontSize="36" FontWeight="Black"/>
                     <TextBlock FontSize="14" FontWeight="Medium" Margin="0,8,0,0">
                         <Run Text="{Binding Artist.SubscribersInfo, Mode=OneWay}" />
@@ -63,107 +59,11 @@
                             Click="OnMoreInfoClick"
                             />
                     </StackPanel>
-                </StackPanel>
+                </StackPanel>-->
             </Grid>
         </Grid>
         <StackPanel Grid.Row="1" Margin="18">
-            <StackPanel Margin="0,0,0,18">
-                <controls:SectionTitleSeparator Title="Popular songs" Margin="0,0,0,12"/>
-                <ItemsControl
-                    ItemsSource="{Binding Artist.Songs}"
-                    >
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <controls:ResponsiveWrapPanel 
-                                MinItemWidth="300"
-                                HorizontalSpacing="4"
-                                VerticalSpacing="4"
-                                />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate DataType="ytmn:ArtistSong">
-                            <Button
-                                Style="{StaticResource CardButtonStyle}"
-                                Foreground="{Binding Foreground, ElementName=YoutubeArtistPageRoot}"
-                                Padding="8"
-                                >
-                                <TextBlock Text="{Binding Name}" />
-                            </Button>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </StackPanel>
-            <StackPanel Margin="0,0,0,18">
-                <controls:SectionTitleSeparator Title="Albums" Margin="0,0,0,12"/>
-                <ScrollViewer
-                    HorizontalScrollBarVisibility="Auto"
-                    VerticalScrollBarVisibility="Disabled"
-                    Padding="0,0,0,12"
-                    >
-                    <ItemsControl 
-                            ItemsSource="{Binding Artist.Albums}" 
-                            >
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel Orientation="Horizontal"/>
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate DataType="ytmn:ArtistAlbum">
-                                <Button 
-                                    Width="200"
-                                    Margin="4,0"
-                                    Style="{StaticResource CardButtonStyle}" 
-                                    Foreground="{Binding Foreground, ElementName=YoutubeArtistPageRoot}"
-                                    Padding="8"
-                                    >
-                                    <TextBlock Text="{Binding Name}" />
-                                </Button>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-
-                    </ItemsControl>
-                </ScrollViewer>
-            </StackPanel>
-            <StackPanel Margin="0,0,0,18">
-                <controls:SectionTitleSeparator Title="Singles and EP's" Margin="0,0,0,12"/>
-                <ScrollViewer
-                    HorizontalScrollBarVisibility="Auto"
-                    VerticalScrollBarVisibility="Disabled"
-                    Padding="0,0,0,12"
-                    >
-                    <ItemsControl 
-                        ItemsSource="{Binding Artist.SinglesAndEps}" 
-                        >
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel Orientation="Horizontal"/>
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate DataType="ytmn:ArtistAlbum">
-                                <Button 
-                                    Width="200"
-                                    Margin="4,0"
-                                    Style="{StaticResource CardButtonStyle}" 
-                                    Foreground="{Binding Foreground, ElementName=YoutubeArtistPageRoot}"
-                                    Padding="8"
-                                    >
-                                    <TextBlock Text="{Binding Name}" />
-                                </Button>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-
-                    </ItemsControl>
-                </ScrollViewer>
-            </StackPanel>
-            <StackPanel Margin="0,0,0,18">
-                <controls:SectionTitleSeparator Title="Videos" Margin="0,0,0,12"/>
-            </StackPanel>
-            <StackPanel Margin="0,0,0,18">
-                <controls:SectionTitleSeparator Title="Playlists" Margin="0,0,0,12"/>
-            </StackPanel>
+            
 
         </StackPanel>
     </Grid>

@@ -3,6 +3,7 @@
 #:package Microsoft.Extensions.Logging.Console@10.*
 
 using Microsoft.Extensions.Logging;
+using MusicWrap.Core.Services.Images;
 
 using var loggerFactory = LoggerFactory.Create(b => b
     .SetMinimumLevel(LogLevel.Debug)
