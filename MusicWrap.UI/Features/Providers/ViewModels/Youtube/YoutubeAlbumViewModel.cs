@@ -13,7 +13,7 @@ namespace MusicWrap.UI.Features.Providers.ViewModels.Youtube
         private readonly YoutubeWorkspace _workspace;
 
         [ObservableProperty] public partial Album? CurrentAlbum { get; set; }
-        [ObservableProperty] public partial IReadOnlyList<AlbumTrack> Tracks { get; set; } = [];
+        [ObservableProperty] public partial IReadOnlyList<NumberedTrack> Tracks { get; set; } = [];
         [ObservableProperty] public partial IReadOnlyList<Album> OtherVersions { get; set; } = [];
 
         public YoutubeAlbumViewModel(YoutubeMusicEngine ytmEngine, YoutubeWorkspace workspace)
@@ -37,7 +37,7 @@ namespace MusicWrap.UI.Features.Providers.ViewModels.Youtube
                 if (result is Some<YoutubeMusicAlbumResult>(var albumPage))
                 {
                     CurrentAlbum = albumPage.Album;
-                    Tracks = [.. albumPage.Songs.Select((song, i) => new AlbumTrack(i + 1, song))];
+                    Tracks = [.. albumPage.Songs.Select((song, i) => new NumberedTrack(i + 1, song))];
                     OtherVersions = albumPage.OtherVersions;
                 }
             }

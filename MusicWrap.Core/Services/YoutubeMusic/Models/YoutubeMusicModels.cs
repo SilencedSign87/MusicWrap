@@ -66,6 +66,8 @@ public sealed record Song : SearchItem
 
     public YoutubeMusicVideoType VideoType { get; init; }
     public bool IsVideo => VideoType is YoutubeMusicVideoType.Omv or YoutubeMusicVideoType.Ugc;
+    public string? SetVideoId { get; init; }
+    public bool IsPodcast { get; init; }
 
     public string ArtistsText => string.Join(", ", Artists.Select(a => a.Name));
     public string DurationText => DurationSeconds.HasValue
@@ -79,6 +81,7 @@ public sealed record Playlist : SearchItem
     public ArtistRef? Author { get; init; }
     public string? SongCountText { get; init; }
     public long? ViewCount { get; init; }
+    public string? Description { get; init; }
     public override string ShareLink => $"https://music.youtube.com/playlist?list={Id}";
     public override SearchCategory Category => SearchCategory.Playlist;
 }
@@ -130,6 +133,8 @@ public static class YoutubeMusicAlbumReleaseTypes
         };
 }
 
+#region Results
+
 public sealed record YoutubeMusicSearchResult(IReadOnlyList<SearchItem> Items, string? Continuation = null);
 
 public sealed record YoutubeMusicSearchSummary(IReadOnlyList<SearchItem> Topresults);
@@ -147,3 +152,13 @@ public sealed record YoutubeMusicAlbumResult(
     Album Album,
     IReadOnlyList<Song> Songs,
     IReadOnlyList<Album> OtherVersions);
+
+public sealed record YoutubeMusicPlaylistResult(
+    Playlist Playlist,
+    IReadOnlyList<Song> Songs,
+    string? Continuation = null);
+public sealed record YoutubeMusicPlaylistContinuationResult(
+    IReadOnlyList<Song> Songs,
+    string? Continuation = null);
+
+#endregion

@@ -151,6 +151,46 @@ public sealed class YoutubeMusicEngine
         }
     }
 
+    public async Task<Option<YoutubeMusicPlaylistResult>> GetPlaylistAsync(string playlistId, CancellationToken ct = default)
+    {
+        try
+        {
+            var response = await PostBrowseAsync($"VL{playlistId}", browseParams: null, continuation: null, ct);
+            return new Some<YoutubeMusicPlaylistResult>(
+                YoutubeMusicPlaylistParser.ParsePlaylist(response, playlistId));
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to fetch YouTube Music playlist {PlaylistId}.", playlistId);
+            return new None();
+        }
+    }
+    public async Task<Option<YoutubeMusicPlaylistContinuationResult>> ContinuePlaylistAsync(string continuation, string? playlistId = null, CancellationToken ct = default)
+    {
+        try
+        {
+            var response = await PostBrowseAsync(browseId: null, browseParams: null, continuation, ct);
+            return new Some<YoutubeMusicPlaylistContinuationResult>(
+                YoutubeMusicPlaylistParser.ParseContinuation(response, playlistId));
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(
+                ex,
+                "Failed to fetch continuation for YouTube Music playlist {PlaylistId}.",
+                playlistId);
+            return new None();
+        }
+    }
+
     #region Internal
     private async Task<YoutubeMusicSearchResult> FetchSearchResultAsync(
        string query, YoutubeMusicSearchFilter filter, CancellationToken ct)

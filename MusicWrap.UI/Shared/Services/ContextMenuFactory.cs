@@ -57,11 +57,11 @@ namespace MusicWrap.UI.Shared.Services
             if (type.HasFlag(ContextMenuType.Playback))
             {
                 Add(items, "Play now", "\uE768", () => WithSelection(getSelectedIds, _actions.PlayNow));
-                Add(items, "Add to next", "\xE97A", () => WithSelection(getSelectedIds, _actions.PlayNext));
+                Add(items, "AddMenuItem to next", "\xE97A", () => WithSelection(getSelectedIds, _actions.PlayNext));
             }
 
             if (type.HasFlag(ContextMenuType.AddToQueue))
-                Add(items, "Add to queue", "\uE710", () => WithSelection(getSelectedIds, _actions.AddToQueue));
+                Add(items, "AddMenuItem to queue", "\uE710", () => WithSelection(getSelectedIds, _actions.AddToQueue));
 
             if (type.HasFlag(ContextMenuType.AddToPlaylist))
             {
@@ -97,7 +97,7 @@ namespace MusicWrap.UI.Shared.Services
 
         public MenuItem CreateAddToPlaylistMenuItem(Func<List<int>> selectedIds)
         {
-            var menu = new MenuItem { Header = "Add to Playlist", Icon = Icon("\uE142") };
+            var menu = new MenuItem { Header = "AddMenuItem to Playlist", Icon = Icon("\uE142") };
 
             var newPlaylistItem = new MenuItem { Header = "New Playlist", Icon = Icon("\uE710") };
             newPlaylistItem.Click += (_, _) => _windowManager.LaunchNewPlaylistWindow(selectedIds());

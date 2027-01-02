@@ -57,9 +57,16 @@ internal sealed record BrowseSecondaryContents
 #region Continuations
 internal sealed record BrowseContinuationContents
 {
+    [JsonPropertyName("sectionListContinuation")]
+    public SectionListContinuation? SectionListContinuation { get; init; }
     [JsonPropertyName("musicPlaylistShelfContinuation")]
     public MusicPlaylistShelfContinuation? MusicPlaylistShelfContinuation { get; init; }
     [JsonPropertyName("musicShelfContinuation")] public MusicShelfRenderer? MusicShelfContinuation { get; init; }
+}
+internal sealed record SectionListContinuation
+{
+    [JsonPropertyName("contents")] public List<SectionListContent>? Contents { get; init; }
+    [JsonPropertyName("continuations")] public List<Continuation>? Continuations { get; init; }
 }
 
 internal sealed record MusicPlaylistShelfContinuation

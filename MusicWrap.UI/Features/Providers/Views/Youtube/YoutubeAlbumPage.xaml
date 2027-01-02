@@ -102,11 +102,12 @@
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
-                    <DataTemplate DataType="uimodels:AlbumTrack">
+                    <DataTemplate DataType="uimodels:NumberedTrack">
                         <Button
                             Style="{StaticResource CardButtonStyle}"
                             Foreground="{Binding Foreground, ElementName=YTMAlbumRoot}"
                             Padding="4,4,12,4"
+                            Height="48"
                             >
                             <Grid ColumnDefinitions="32,8,*">
                                 <TextBlock Grid.Column="0" 
@@ -117,7 +118,7 @@
                                 <ContentPresenter
                                     Grid.Column="2"
                                     Content="{Binding Song}"
-                                    ContentTemplate="{StaticResource YoutubeMusicSongTemplate}"
+                                    ContentTemplate="{StaticResource YoutubeMusicListSongTemplate}"
                                     />
                             </Grid>
                         </Button>
@@ -126,13 +127,13 @@
             </ItemsControl>
         </Border>
 
-        <Border Grid.Row="2" Margin="12,8">
+        <Border Grid.Row="2" Margin="12,8" Visibility="{Binding OtherVersions, Converter={StaticResource CollectionToVisibilityConverter}}">
             <StackPanel>
                 <controls:SectionTitleSeparator IconGlyph="&#xE93C;" Title="Related" Margin="0,0,0,16"/>
 
                 <ItemsControl
-                ItemsSource="{Binding OtherVersions}"
-                >
+                    ItemsSource="{Binding OtherVersions}"
+                    >
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
                             <controls:ResponsiveWrapPanel 

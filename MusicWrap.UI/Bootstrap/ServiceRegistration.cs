@@ -94,6 +94,7 @@ public static class ServiceRegistration
         services.AddScoped<YoutubeIndexViewModel>();
         services.AddTransient<YoutubeArtistViewModel>();
         services.AddTransient<YoutubeAlbumViewModel>();
+        services.AddTransient<YoutubePlaylistViewModel>();
         
 
         // Metadata Editor scoped vms
@@ -133,6 +134,7 @@ public static class ServiceRegistration
         services.AddTransient<YoutubeProviderPage>();
         services.AddTransient<YoutubeArtistPage>();
         services.AddTransient<YoutubeAlbumPage>();
+        services.AddTransient<YoutubePlaylistPage>();
 
         // Startup
         services.AddSingleton<IStartupInitializer>(sp => sp.GetRequiredService<ThemeService>());

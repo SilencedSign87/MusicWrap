@@ -67,10 +67,15 @@
             </Grid>
             <StackPanel Orientation="Horizontal" Opacity="0.5">
                 <TextBlock Text="{Binding Year, Mode=OneWay}" FontSize="11" TextTrimming="CharacterEllipsis"/>
-                <TextBlock Text=" • " FontSize="11" TextTrimming="CharacterEllipsis"/>
-                <TextBlock Text="{Binding ReleaseTypeText, Mode=OneWay}" FontSize="11" TextTrimming="CharacterEllipsis"/>
-                <TextBlock Text=" • " FontSize="11" TextTrimming="CharacterEllipsis"/>
-                <TextBlock Text="{Binding ArtistsText, Mode=OneWay}" FontSize="11" TextTrimming="CharacterEllipsis"/>
+
+                <TextBlock  FontSize="11" TextTrimming="CharacterEllipsis" Visibility="{Binding ReleaseTypeText,Converter={StaticResource StringNotEmptyToVisibilityConverter}}">
+                    <Run Text=" • "/>
+                    <Run Text="{Binding ReleaseTypeText, Mode=OneWay}"/>
+                </TextBlock>
+                <TextBlock FontSize="11" TextTrimming="CharacterEllipsis" Visibility="{Binding ArtistsText, Converter={StaticResource StringNotEmptyToVisibilityConverter}}">
+                    <Run Text=" • "/>
+                    <Run Text="{Binding ArtistsText, Mode=OneWay}"/>
+                </TextBlock>
             </StackPanel>
         </StackPanel>
         <DataTemplate.Triggers>
@@ -115,6 +120,43 @@
                 <!-- Force square in non video songs-->
                 <Setter TargetName="SongImage" Property="Width" Value="48" />
             </DataTrigger>
+            <DataTrigger Binding="{Binding Explicit}" Value="True">
+                <Setter TargetName="ExplicitTag" Property="Visibility" Value="Visible" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <DataTemplate x:Key="YoutubeMusicListSongTemplate" DataType="models:Song">
+        <Grid ColumnDefinitions="*,8,Auto">
+            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                <Grid ColumnDefinitions="Auto,*">
+                    <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                </Grid>
+                <Grid ColumnDefinitions="Auto,Auto,Auto,Auto">
+                    <Control
+                    x:Name="ExplicitTag"
+                    Grid.Column="0"
+                    Style="{StaticResource ExplicitLabelStyle}"
+                    Visibility="Collapsed"
+                    Width="12"
+                    Height="12"
+                    Opacity="0.5"
+                    HorizontalAlignment="Left"
+                    Margin="0,0,4,0"
+                    />
+                    <TextBlock Grid.Column="1" Text="{Binding ArtistsText}" FontSize="11" TextTrimming="CharacterEllipsis" Margin="0,0,4,0"/>
+                    <TextBlock Grid.Column="2" FontSize="11" TextTrimming="CharacterEllipsis" Margin="0,0,4,0" Visibility="{Binding DurationText, Converter={StaticResource StringNotEmptyToVisibilityConverter}}">
+                        <Run Text=" • "/>
+                        <Run Text="{Binding DurationText, Mode=OneWay}"/>
+                    </TextBlock>
+                    <TextBlock Grid.Column="3" FontSize="11" TextTrimming="CharacterEllipsis" Visibility="{Binding ViewCountText, Converter={StaticResource StringNotEmptyToVisibilityConverter}}">
+                        <Run Text=" • "/>
+                        <Run Text="{Binding ViewCountText}"/>
+                    </TextBlock>
+                </Grid>
+            </StackPanel>
+        </Grid>
+        <DataTemplate.Triggers>
             <DataTrigger Binding="{Binding Explicit}" Value="True">
                 <Setter TargetName="ExplicitTag" Property="Visibility" Value="Visible" />
             </DataTrigger>

@@ -26,10 +26,12 @@
                 x:Key="TopResultTemplate"
                 DataType="models:SearchItem">
                 <Button
-                    Click="OnResultPageClick">
+                    Click="OnResultPageClick"
+                    ContextMenuOpening="Button_ContextMenuOpening"
+                    >
 
                     <Grid ColumnDefinitions="Auto,*" Margin="16">
-                        <Image
+                        <controls:ImageContainer
                             x:Name="TopResultArtistImage"
                             Grid.Column="0"
                             Height="100"
@@ -189,6 +191,7 @@
                                             Style="{StaticResource CardButtonStyle}"
                                             Foreground="{Binding Foreground, ElementName=RootUserControl}"
                                             Padding="4,4,8,4"
+                                            ContextMenuOpening="Button_ContextMenuOpening"
                                             >
                                             <ContentPresenter
                                                 Content="{Binding}"
@@ -227,6 +230,7 @@
                                             Foreground="{Binding Foreground, ElementName=RootUserControl}"
                                             VerticalContentAlignment="Top"
                                             Click="OnResultPageClick"
+                                            ContextMenuOpening="Button_ContextMenuOpening"
                                             >
                                             <ContentPresenter
                                                 Content="{Binding}"
@@ -264,6 +268,7 @@
                                             Style="{StaticResource SubtleButton}"
                                             Foreground="{Binding Foreground, ElementName=RootUserControl}"
                                             VerticalContentAlignment="Top"
+                                            ContextMenuOpening="Button_ContextMenuOpening"
                                             >
                                             <ContentPresenter
                                                 Content="{Binding}"
@@ -372,6 +377,7 @@
                                             Style="{StaticResource SubtleButton}"
                                             Foreground="{Binding Foreground, ElementName=RootUserControl}"
                                             VerticalContentAlignment="Top"
+                                            Click="OnResultPageClick"
                                             >
                                             <ContentPresenter
                                                 Content="{Binding}"
@@ -388,9 +394,6 @@
                     <ContentPresenter
                         x:Name="SelectedResultPresenter"
                         Visibility="Collapsed"
-                        ScrollViewer.CanContentScroll="True"
-                        ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                        ScrollViewer.VerticalScrollBarVisibility="Auto"
                         />
                 </Grid>
             </ScrollViewer>

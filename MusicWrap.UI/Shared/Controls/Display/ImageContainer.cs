@@ -1,6 +1,7 @@
 ﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 
 namespace MusicWrap.UI.Controls
 {
@@ -14,7 +15,8 @@ namespace MusicWrap.UI.Controls
                 new FrameworkPropertyMetadata(
                     null,
                     FrameworkPropertyMetadataOptions.AffectsMeasure |
-                    FrameworkPropertyMetadataOptions.AffectsRender
+                    FrameworkPropertyMetadataOptions.AffectsRender,
+                    OnSourceChanged
                     ));
 
         public ImageSource? Source
@@ -45,6 +47,7 @@ namespace MusicWrap.UI.Controls
                 typeof(ImageContainer),
                 new FrameworkPropertyMetadata(
                     Stretch.Uniform,
+                    FrameworkPropertyMetadataOptions.AffectsMeasure |
                     FrameworkPropertyMetadataOptions.AffectsRender));
 
         public Stretch Stretch
@@ -70,26 +73,94 @@ namespace MusicWrap.UI.Controls
         }
         #region Callbacks
 
+        private static void OnSourceChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+        {
+            var image = (ImageContainer)d;
+
+            image.DetachSourceEvents(e.OldValue as BitmapSource);
+
+            if (e.NewValue is BitmapSource source && source.CheckAccess() && !source.IsFrozen)
+            {
+                WeakEventManager<BitmapSource, EventArgs>.AddHandler(
+                    source, nameof(BitmapSource.DownloadCompleted), image.OnSourceDownloaded);
+                WeakEventManager<BitmapSource, ExceptionEventArgs>.AddHandler(
+                    source, nameof(BitmapSource.DownloadFailed), image.OnSourceFailed);
+                WeakEventManager<BitmapSource, ExceptionEventArgs>.AddHandler(
+                    source, nameof(BitmapSource.DecodeFailed), image.OnSourceFailed);
+            }
+        }
+        private void DetachSourceEvents(BitmapSource? source)
+        {
+            if (source is null)
+                return;
+
+            WeakEventManager<BitmapSource, EventArgs>.RemoveHandler(
+                source, nameof(BitmapSource.DownloadCompleted), OnSourceDownloaded);
+            WeakEventManager<BitmapSource, ExceptionEventArgs>.RemoveHandler(
+                source, nameof(BitmapSource.DownloadFailed), OnSourceFailed);
+            WeakEventManager<BitmapSource, ExceptionEventArgs>.RemoveHandler(
+                source, nameof(BitmapSource.DecodeFailed), OnSourceFailed);
+        }
+
+        private void OnSourceDownloaded(object? sender, EventArgs e)
+        {
+            InvalidateMeasure();
+            InvalidateVisual();
+        }
+
+        private void OnSourceFailed(object? sender, ExceptionEventArgs e)
+        {
+            SetCurrentValue(SourceProperty, null);
+        }
         #endregion
         #region Life Cycle
         protected override Size MeasureOverride(Size availableSize)
         {
-            if (Source is null || Source.Width <= 1 || Source.Height <= 1)
+            if (Source is null)
+                return default;
+
+            Size sourceSize;
+            try
             {
-                return new Size(0, 0);
+                sourceSize = new Size(Source.Width, Source.Height);
+            }
+            catch (Exception)
+            {
+                return default;
             }
 
-            var sourceSize = new Size(Source.Width, Source.Height);
+            if (sourceSize.Width <= 0 || sourceSize.Height <= 0)
+                return default;
 
-            return CollapseToAxis switch
+            return Stretch switch
             {
-                ImageCollapseAxis.Horizontal => MessureFromWidth(sourceSize, availableSize),
-                ImageCollapseAxis.Vertical => MesureFromHeight(sourceSize, availableSize),
-                _ => new Size(
-                    Math.Min(sourceSize.Width, availableSize.Width),
-                    Math.Min(sourceSize.Height, availableSize.Height)
-                )
+                Stretch.None => sourceSize,
+                Stretch.Fill => new Size(
+                    double.IsPositiveInfinity(availableSize.Width) ? sourceSize.Width : availableSize.Width,
+                    double.IsPositiveInfinity(availableSize.Height) ? sourceSize.Height : availableSize.Height),
+                _ => ScaleToFit(sourceSize, availableSize, Stretch),
             };
+        }
+        private static Size ScaleToFit(Size sourceSize, Size availableSize, Stretch stretch)
+        {
+            var constrainedWidth = !double.IsPositiveInfinity(availableSize.Width);
+            var constrainedHeight = !double.IsPositiveInfinity(availableSize.Height);
+
+            var scaleX = 1.0;
+            var scaleY = 1.0;
+
+            if (constrainedWidth || constrainedHeight)
+            {
+                scaleX = constrainedWidth ? availableSize.Width / sourceSize.Width : 0;
+                scaleY = constrainedHeight ? availableSize.Height / sourceSize.Height : 0;
+
+                if (!constrainedWidth) scaleX = scaleY;
+                else if (!constrainedHeight) scaleY = scaleX;
+                else if (stretch == Stretch.Uniform) scaleX = scaleY = Math.Min(scaleX, scaleY);
+                else scaleX = scaleY = Math.Max(scaleX, scaleY);
+            }
+
+            return new Size(sourceSize.Width * scaleX, sourceSize.Height * scaleY);
         }
 
         protected override void OnRender(DrawingContext dc)

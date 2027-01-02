@@ -96,6 +96,11 @@ namespace MusicWrap.UI.Features.Providers.Views
                         ShowPage(albumView);
                         await albumView.InitializeAsync(nav.Id);
                         break;
+                    case YoutubePageType.Playlist when !string.IsNullOrWhiteSpace(nav.Id):
+                        var playlistView = _scope.ServiceProvider.GetRequiredService<YoutubePlaylistPage>();
+                        ShowPage(playlistView);
+                        await playlistView.InitializeAsync(nav.Id);
+                        break;
                 }
             }
             catch (Exception ex)
@@ -149,7 +154,20 @@ namespace MusicWrap.UI.Features.Providers.Views
                 case Album album:
                     _workspace?.Navigate(YoutubePageType.Album, album.Id);
                     break;
+                case MusicWrap.Core.Services.YoutubeMusic.Models.Playlist playlist:
+                    _workspace?.Navigate(YoutubePageType.Playlist, playlist.Id);
+                    break;
             }
+        }
+
+        private void Button_ContextMenuOpening(object sender, ContextMenuEventArgs e)
+        {
+            if (sender is not Button button || button.DataContext is not SearchItem track) return;
+
+            button.ContextMenu = YoutubeModelsContextMenuFactory.CreateFor(track, _workspace!);
+            button.ContextMenu.IsOpen = true;
+
+            e.Handled = true;
         }
     }
 }

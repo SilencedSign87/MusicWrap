@@ -40,6 +40,7 @@ internal sealed record SearchTabContent
 internal sealed record SectionListRenderer
 {
     [JsonPropertyName("contents")] public List<SectionListContent>? Contents { get; init; }
+    [JsonPropertyName("continuations")] public List<Continuation>? Continuations { get; init; }
 }
 
 internal sealed record SectionListContent
@@ -56,6 +57,13 @@ internal sealed record SectionListContent
     public MusicResponsiveHeaderRenderer? MusicResponsiveHeaderRenderer { get; init; }
     [JsonPropertyName("musicEditablePlaylistDetailHeaderRenderer")]
     public MusicEditablePlaylistDetailHeaderRenderer? MusicEditablePlaylistDetailHeaderRenderer { get; init; }
+    [JsonPropertyName("musicDescriptionShelfRenderer")]
+    public MusicDescriptionShelfRenderer? MusicDescriptionShelfRenderer { get; init; }
+}
+
+internal sealed record MusicDescriptionShelfRenderer
+{
+    [JsonPropertyName("description")] public Runs? Description { get; init; }
 }
 
 internal sealed record ItemSectionRenderer
@@ -120,9 +128,21 @@ internal sealed record MusicShelfContent
 {
     [JsonPropertyName("musicResponsiveListItemRenderer")]
     public MusicResponsiveListItemRenderer? MusicResponsiveListItemRenderer { get; init; }
+    [JsonPropertyName("musicMultiRowListItemRenderer")]
+    public MusicMultiRowListItemRenderer? MusicMultiRowListItemRenderer { get; init; }
     [JsonPropertyName("continuationItemRenderer")]
     public ContinuationItemRenderer? ContinuationItemRenderer { get; init; }
 }
+
+internal sealed record MusicMultiRowListItemRenderer
+{
+    [JsonPropertyName("title")] public Runs? Title { get; init; }
+    [JsonPropertyName("subtitle")] public Runs? Subtitle { get; init; }
+    [JsonPropertyName("thumbnail")] public ThumbnailRenderer? Thumbnail { get; init; }
+    [JsonPropertyName("onTap")] public NavigationEndpoint? OnTap { get; init; }
+    [JsonPropertyName("overlay")] public Overlay? Overlay { get; init; }
+}
+
 #endregion
 
 #region continuation
@@ -256,6 +276,7 @@ internal sealed record Icon
 internal sealed record PlaylistItemData
 {
     [JsonPropertyName("videoId")] public string? VideoId { get; init; }
+    [JsonPropertyName("playlistSetVideoId")] public string? PlaylistSetVideoId { get; init; }
 }
 
 internal sealed record Overlay
@@ -337,6 +358,9 @@ internal sealed record WatchEndpoint
 {
     [JsonPropertyName("videoId")] public string? VideoId { get; init; }
     [JsonPropertyName("playlistId")] public string? PlaylistId { get; init; }
+    [JsonPropertyName("playlistSetVideoId")] public string? PlaylistSetVideoId { get; init; }
+    [JsonPropertyName("index")] public int? Index { get; init; }
+
     [JsonPropertyName("watchEndpointMusicSupportedConfigs")]
     public WatchEndpointMusicSupportedConfigs? WatchEndpointMusicSupportedConfigs { get; init; }
 
